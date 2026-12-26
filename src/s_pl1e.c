@@ -469,12 +469,12 @@ static Uint8 ashura_b_ck( PLAYER_WORK *pl_w )
 static Uint8 kuujin_ck( PLAYER_WORK *pl_w )
 {
 	if( !com_nml_ck( pl_w, com_kuujin, &pl_w->com_w10 ) ) return 0 ;
+	if( !( pl_w->act_st == N_NML_ATCK && pl_w->atck_no == pl1e_at_fwd_hk ) ){
+		if( pl_w->pos.y - pl_w->ground_y < DOT_Y( 48.0f ) ) return 0 ;
+	}
 	if( !pl_w->sjump_flag ){
 		if( pl_w->jump_com_cnt ) return 0 ;
 		pl_w->jump_com_cnt ++ ;
-	}
-	if( !( pl_w->act_st == N_NML_ATCK && pl_w->atck_no == pl1e_at_fwd_hk ) ){
-		if( pl_w->pos.y - pl_w->ground_y < DOT_Y( 48.0f ) ) return 0 ;
 	}
 	com_sw_set( pl_w, &pl_w->com_w10 ) ;
 	pl_w->pl_sp_type = pl1e_sp_kuujin ;

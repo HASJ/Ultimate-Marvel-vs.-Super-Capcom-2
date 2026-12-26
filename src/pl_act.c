@@ -11,6 +11,7 @@
 #include "pl_pds.h"
 #include "pl_mod.h"
 #include "pl_punish.h"
+#include "pl_unfly.h"
 #include "pl1e_def.h"
 
 static void jump_ret_set( PLAYER_WORK *pl_w );
@@ -23,6 +24,7 @@ static Uint8 nml_dir_cls( const PLAYER_WORK *pl_w, Uint16 bit );
 static Uint8 nml_id( Uint8 stance, Uint8 pk, Sint8 lv, Uint8 dircls );
 static Uint8 nml_used_ck( const PLAYER_WORK *pl_w, Uint8 id );
 static void nml_used_set( PLAYER_WORK *pl_w, Uint8 id );
+static Sint8 chain_step( const Sint8 *chain, Uint16 sw, Uint16 *bit );
 static Sint8 rbeat_level( const PLAYER_WORK *pl_w, Uint16 bit );
 static void rbeat_mark( PLAYER_WORK *pl_w, Uint8 st, Sint8 no, Uint8 dc, Uint8 pct, Uint8 beat );
 static Uint8 rbeat_air_ck( const PLAYER_WORK *pl_w );
@@ -31,6 +33,8 @@ static Uint8 rbeat_air_ck( const PLAYER_WORK *pl_w );
    pl_stop_now until the next normal starts, so without the drop a used one is refused on every frame and blocks the
    cancel the player wanted. 0 turns it off: the first used press refuses the cancel, as before. */
 #define RBEAT_DROP_USED		1
+#define RB_STEP		0x80	/* in rb_no: the normal under way is a chain step (chain_step) */
+#define FULL_HITS	3		/* the hits at 100% after a chain is left (pl_chain_leave_ck) */
 #ifdef HOST_PORT
 static void rbeat_refuse_log( const PLAYER_WORK *pl_w, const char *why, Uint16 keys );
 #endif
@@ -142,6 +146,8 @@ void pl_sjump_ret( PLAYER_WORK *pl_w )
 /*==============================================================*/
 static void jump_ret_set( PLAYER_WORK *pl_w )
 {
+	pl_w->rot[2] = 0 ;	/* upright: a grip can leave him turned, and nothing else clears it before the landing (pl_act_set) */
+	pl_w->rot_ofs_y = 0 ;
 	pl_w->pl_stance = STANCE_AIR ;
 	pl_w->acc.y = -DOT_Y( 0.375f ) ;
 	pl_w->routine_1 = PL_NORM ;
@@ -203,7 +209,7 @@ Uint8 pl_nml_atck_ck( PLAYER_WORK *pl_w )
 		   (Zangief's j.8MP) keeps its chain table, so no ground normal follows it */
 		air_src = pl_w->atck_type == 1 || pl_w->atck_type == 2 ;	/* the normal under way is a jump attack */
 		if( !rule_src && ( air_src ? pl_w->pl_stance == STANCE_AIR : ( pl_w->pl_stance != STANCE_AIR || rb_air ) ) ) rb_pct = pl_rbeat_pct( pl_w ) ;
-		if( rb_pct ) rb_from = pl_w->rb_no ;	/* as the normal started: Guile's back LK and HK rewrite nml_no */
+		if( rb_pct ) rb_from = pl_w->rb_no & ~RB_STEP ;	/* as the normal started: Guile's back LK and HK rewrite nml_no */
 		chain = pl_chain_on( pl_w ) ? pl_w->chain_tbl : 0 ;	/* chain_off_rules (pl_com.c): a character with its chains off never uses chain_tbl */
 		if( !rule_src && !rb_pct && !chain ) return 0 ;
 		/* a command normal in a reverse-beat string ignores its no-cancel frames (rb_cmd); it still needs a hit or a block */
@@ -222,8 +228,9 @@ Uint8 pl_nml_atck_ck( PLAYER_WORK *pl_w )
 			no = pl_nml_rule_level( pl_w, nml_stance_pred( pl_w ), ( bit & KEY_PUNCH ) ? 0 : 1, ( bit & KEY_LIGHT ) ? 0 : 1, nml_dir_cls( pl_w, bit ) ) ;
 			if( no < 0 ) return 0 ;
 			if( nml_used_ck( pl_w, nml_id( nml_stance_pred( pl_w ), ( bit & KEY_PUNCH ) ? 0 : 1, no, nml_dir_cls( pl_w, bit ) ) ) ) return 0 ;
-		} else if( rb_pct ){	/* reverse beat: any normal not yet in the string */
-			while( ( no = rbeat_level( pl_w, bit ) ) < 0 ){
+		} else if( rb_pct ){	/* reverse beat: the next step of the character's own chain, else any normal not yet in the string */
+			no = rb_air ? -1 : chain_step( chain, sw, &bit ) ;	/* out of a hop: the hop's chain table is the ground's */
+			while( no < 0 && ( no = rbeat_level( pl_w, bit ) ) < 0 ){
 #ifdef HOST_PORT
 				rbeat_refuse_log( pl_w, "used", bit ) ;
 #endif
@@ -233,7 +240,7 @@ Uint8 pl_nml_atck_ck( PLAYER_WORK *pl_w )
 				if( !( sw &= ~bit ) ) return 0 ;
 				bit = ( sw & KEY_HK ) ? KEY_HK : ( sw & KEY_HP ) ? KEY_HP : ( sw & KEY_LK ) ? KEY_LK : KEY_LP ;
 			}
-			rb_beat = ( Uint8 )( no < rb_from && !( pl_w->hit_flag & HR_GUARD ) ) ;
+			rb_beat = ( Uint8 )( no < rb_from && !( pl_w->hit_flag & HR_GUARD ) ) ;	/* never for a chain step (no 3 and up) */
 			if( rb_air ){	/* the hop becomes a jump, and the normal a jump attack (atck_type_set) */
 				pl_w->pl_stance = STANCE_STAND ;
 				pl_air_set( pl_w ) ;
@@ -247,8 +254,8 @@ Uint8 pl_nml_atck_ck( PLAYER_WORK *pl_w )
 			if( bit == KEY_HK ) no = tbl[3] ;
 			if( no == -1 ) return 0 ;
 		}
-		/* nml_from_rules (pl_com.c): a target with from-rows takes a cancel only from a listed source */
-		if( !pl_nml_from_ck( pl_w, nml_stance_pred( pl_w ), ( bit & KEY_PUNCH ) ? 0 : 1, ( Uint8 )no, nml_dir_cls( pl_w, bit ) ) ){
+		/* nml_from_rules (pl_com.c): a target with from-rows takes a cancel only from a listed source; a chain step is no target */
+		if( no <= 2 && !pl_nml_from_ck( pl_w, nml_stance_pred( pl_w ), ( bit & KEY_PUNCH ) ? 0 : 1, ( Uint8 )no, nml_dir_cls( pl_w, bit ) ) ){
 #ifdef HOST_PORT
 			rbeat_refuse_log( pl_w, "from", bit ) ;
 #endif
@@ -282,10 +289,10 @@ Uint8 pl_nml_atck_ck( PLAYER_WORK *pl_w )
 	id = nml_id( st, pl_w->atck_pk, no, dc ) ;
 	if( pl_w->pl_stance != STANCE_AIR || pl_w->pl_stance == STANCE_AIR && pl_w->sjump_flag ) pl_dir_set( pl_w ) ;
 	pl_w->nml_chained = pl_w->act_st == N_NML_ATCK ; nml_atck_set( pl_w ) ;	/* nml_chained: the act before this normal is a normal, so it is a chain (or a rule's cancel) */
-	nml_used_set( pl_w, id ) ;
-	pl_w->rb_no = ( Uint8 )no ;
+	if( no <= 2 ) nml_used_set( pl_w, id ) ;	/* a chain step (chain_step) has no id */
+	pl_w->rb_no = ( Uint8 )( no <= 2 ? no : RB_STEP | ( pl_w->atck_level ? 2 : 0 ) ) ;	/* a chain step is as strong as its button */
 	pl_w->rb_cmd = 0 ;
-	if( pl_rbeat_pct( pl_w ) ){
+	if( no <= 2 && pl_rbeat_pct( pl_w ) ){
 		/* a listed input that gave the character's own move, not the plain normal (Hayato's 4HP after a light gives 5HP);
 		   in the air, the move's atck_no names it (a dive too low gives the plain normal) */
 		if( st != STANCE_AIR ){
@@ -307,9 +314,51 @@ Uint8 pl_nml_atck_ck( PLAYER_WORK *pl_w )
 /*==============================================================*/
 /*			Reverse beat (pl_rbeat_pct, pl_com.c)				*/
 /*==============================================================*/
-/* The strength a press gives in a reverse-beat string, -1 if that normal is used. A heavy button gives
-   the heavy. A light button gives what the chain table gives when it gives something, so every chain
-   of the game stays as it was; otherwise the medium once a light of that kind (punch or kick, any
+/* The next step of a chain of the character's own: a chain table's level above the heavy (Hayato's Plasma Combos, 3 to
+   12). Of the buttons pressed, the first in HK, HP, LK, LP order that gives one: its level, with the button in *bit; -1 if
+   none does. A step comes before any reverse beat and is none, so it brings no damage penalty. It marks nothing in
+   nml_used and needs no mark: each such chain starts at a command normal (4LP, 4HP), used once a string, and its tables
+   never lead back to a step already made. */
+static Sint8 chain_step( const Sint8 *chain, Uint16 sw, Uint16 *bit )
+{
+	if( !chain ) return -1 ;
+	if( sw & KEY_HK && chain[3] > 2 ){ *bit = KEY_HK ; return chain[3] ; }
+	if( sw & KEY_HP && chain[1] > 2 ){ *bit = KEY_HP ; return chain[1] ; }
+	if( sw & KEY_LK && chain[2] > 2 ){ *bit = KEY_LK ; return chain[2] ; }
+	if( sw & KEY_LP && chain[0] > 2 ){ *bit = KEY_LP ; return chain[0] ; }
+	return -1 ;
+}
+
+/****************************************************************/
+/*			pl_w starts the act (act_st_set; a normal's nml_no	*/
+/*			is already the new one). Out of a chain step		*/
+/*			(chain_step) into any attack but the next step, the	*/
+/*			next FULL_HITS hits of his in the combo do 100%		*/
+/*			(pl_full_hit_ck), once a combo						*/
+/****************************************************************/
+void pl_chain_leave_ck( PLAYER_WORK *pl_w, Uint8 act )
+{
+	PLAYER_WORK *em = pl_w->target_w ;
+
+	if( pl_w->old_act_st != N_NML_ATCK || !( pl_w->rb_no & RB_STEP ) ) return ;
+	if( act == N_NML_ATCK ? pl_w->nml_no > 2 : act != N_SPECIAL && act != N_SUPER && act != N_CMD_ATCK ) return ;
+	if( em && em->dm_hit_cnt && !em->full_hits ) em->full_hits = pl_w->work_no << 4 | ( FULL_HITS + 1 ) ;
+}
+
+/****************************************************************/
+/*			Whether at_w's next hit on dm_w is one of those:	*/
+/*			dm_calc (pl_dmg.c) then leaves out the combo's		*/
+/*			scaling and the reverse beat's penalty, and counts	*/
+/*			it. At 1 they are used up until the combo ends		*/
+/****************************************************************/
+int pl_full_hit_ck( const PLAYER_WORK *dm_w, const PLAYER_WORK *at_w )
+{
+	return ( dm_w->full_hits & 0x0f ) > 1 && dm_w->full_hits >> 4 == at_w->work_no ;
+}
+
+/* The strength a press that is no chain step (chain_step) gives in a reverse-beat string, -1 if that normal is used.
+   A heavy button gives the heavy. A light button gives what the chain table gives when it gives something, so every
+   chain of the game stays as it was; otherwise the medium once a light of that kind (punch or kick, any
    ground stance on the ground, the air in the air) is in the string, else the light, as the game makes a
    medium from a repeated light. If that one is used, the other of the two. */
 static Sint8 rbeat_level( const PLAYER_WORK *pl_w, Uint16 bit )
@@ -392,7 +441,7 @@ static Uint8 rbeat_air_ck( const PLAYER_WORK *pl_w )
 /* A normal is named by the input that starts it, not by atck_no: stance, P or K, strength (0 L, 1 M,
    2 H) and the stick's direction class, so nml_id is 0 to 89 and fits the four words of nml_used.
    Every normal that starts through pl_nml_atck_ck is recorded, whether it began the string, was a
-   chain or came from a rule. act_st_set clears the mask whenever the fighter is not staying in
+   chain or came from a rule; a chain step above the heavy (chain_step) has no name here. act_st_set clears the mask whenever the fighter is not staying in
    N_NML_ATCK, which is the one place a string ends, so nml_used is only ever read inside a string.
    The normal-cancel rules ask nml_used_ck before they cancel (a rule never enters a normal twice).
    A reverse-beat character (pl_rbeat_pct, pl_com.c) checks its ground and air strings here too: rbeat_level
@@ -937,35 +986,61 @@ void pl_catch_pass( PLAYER_WORK *pl_w, PLAYER_WORK *ew )
 }
 
 /****************************************************************/
-/*			Whether a special move's hit can turn into a		*/
-/*			throw												*/
+/*			Whether the last hit em took came from a partner	*/
+/*			of w's fighter (w: a fighter or his shot). Such a	*/
+/*			hit, landed between w's own and w's test for a		*/
+/*			catch, does not undo the catch. w's own shots do	*/
+/*			not count: their hits are their player's too		*/
+/*			(HIT_OWNER), from any distance						*/
 /****************************************************************/
-int pl_sp_catch_ck( PLAYER_WORK *pl_w )
+int pl_mate_hit_ck( PLAYER_WORK *w, PLAYER_WORK *em )
 {
-	if( ( pl_w->hit_flag & HR_HIT ) && pl_w != pl_w->em_w->dm_hit_w ) return 0 ;
-	return pl_sp_catch_team_ck( pl_w ) ;
+	PLAYER_WORK *at_w = em->dm_at_w ;
+
+	return at_w && at_w->work_no != w->work_no && at_w->pl_no == pl_work[w->work_no].pl_no ;
 }
 
 /****************************************************************/
-/*			The same, also when a teammate has hit the			*/
-/*			opponent since (during this hit's stop)				*/
+/*			The last question of a catch, after every other,	*/
+/*			when em is on the floor: whether w's hit takes him	*/
+/*			up. Only a hyper combo's does, and only when a		*/
+/*			partner of w's fighter put him there (floor_no).	*/
+/*			The hit then counts as one that struck him standing	*/
+/*			(pl_floor_react). w: a fighter or his shot, its		*/
+/*			atck_no still the hit's								*/
 /****************************************************************/
-int pl_sp_catch_team_ck( PLAYER_WORK *pl_w )
+int pl_floor_catch_ck( PLAYER_WORK *w, PLAYER_WORK *em )
+{
+	int no = em->floor_no - 1 ;
+
+	if( !( w->hit_data_tbl[w->atck_no & ATCK_NO_MASK].atck_kind & A_HYPER ) ) return 0 ;
+	if( em->team_no || !em->vital_new ) return 0 ;
+	if( no < 0 || no == w->work_no || pl_work[no].pl_no != pl_work[w->work_no].pl_no ) return 0 ;
+	pl_floor_react( em, w ) ;
+	return 1 ;
+}
+
+/****************************************************************/
+/*			Whether a special move's hit can turn into a		*/
+/*			throw. Ask it last: a 1 has already taken a lying	*/
+/*			opponent off the floor (pl_floor_catch_ck)			*/
+/****************************************************************/
+int pl_sp_catch_ck( PLAYER_WORK *pl_w )
 {
 	PLAYER_WORK *em, *ew ;
 
 	if( !( pl_w->hit_flag & HR_HIT ) ) return 0 ;
 	if( pl_w->em_w->chain_no ) return 0 ;
 	if( pl_w->hit_flag & ( HR_GUARD | HR_ARMOR ) ) return 0 ;
-	if( pl_w->pl_no != pl_w->em_w->dm_hit_w->pl_no ) return 0 ;
+	if( pl_w != pl_w->em_w->dm_hit_w && !pl_mate_hit_ck( pl_w, pl_w->em_w ) ) return 0 ;
 	em = pl_w->em_w ;
 	if( em->team_no ) return 0 ;
-	if( em->pl_stance == STANCE_DOWN ) return 0 ;
 	if( !em->vital_new ) return 0 ;
 	if( ABYSS_CK( em ) ) return 0 ;
 	if( em->routine_1 != PL_DAMAGE ) return 0 ;
 	ew = &pl_work[pl_w->work_no] ;
 	if( ew->routine_1 == 2 || ew->routine_1 == 1 ) return 0 ;
+	if( em->pl_stance == STANCE_DOWN && !pl_floor_catch_ck( pl_w, em ) ) return 0 ;
 	return 1 ;
 }
 
@@ -1000,7 +1075,7 @@ static Uint8 pl_air_guard_req_ck( PLAYER_WORK *pl_w )
 	combo_reset( pl_w ) ;
 	if( pl_w->armor_flag & ARMOR_HEAVY || pl_w->guard_ng_timer || pl_w->fly_flag || pl_w->team_no ) return 0 ;
 	if( !pl_guard_ok( pl_w ) ) return 0 ;
-	dir = pl_w->pos.x > pl_w->target_w->pos.x ? 0 : 1 ;
+	dir = pl_w->pos.x >= pl_w->target_w->pos.x ? 0 : 1 ;	/* as the hold (pl_guard_dir_ck): the key that starts it keeps it */
 	if( !( pl_w->pl_new_lvbt & 1 << ( dir + 10 ) ) ) return 0 ;
 	if( !em_atck_out_ck( pl_w->pl_no ) ) return 0 ;
 	return pl_act_set( pl_w, N_AIR_GUARD ) ;
@@ -1856,7 +1931,7 @@ static void act_sjump( PLAYER_WORK *pl_w )
 static void act_air_recover( PLAYER_WORK *pl_w )
 {
 	pl_w->pl_stance = STANCE_AIR ;
-	pl_w->jump_atk_cnt = -1 ;
+	pl_w->jump_atk_cnt = JATK_ONE ;
 	pl_w->routine_2 = 2 ;
 	pl_w->sjump_flag = 1 ;
 	pl_w->hop_stop_cnt = 0 ;
@@ -2073,6 +2148,7 @@ void pl_wait_com_ck( PLAYER_WORK *pl_w )
 	}
 	if( pl_counter_tag_ck( pl_w ) ) return ;
 	if( pl_super_tag_ck( pl_w ) ) return ;
+	if( pl_unfly_ck( pl_w ) ) return ;	/* the fliers' 22+KK (pl_unfly.c) */
 	pl_w->pl_tbl[TBL_COM_CK]( pl_w ) ;
 }
 

@@ -19,6 +19,9 @@ The changes this mod has made to the rules every character plays by. What one ch
   - Ken's dash cancels out of specials and hypers take the Dash button only, never LP+HP (`capcom/ken.md`)
 - [x] A normal can kara cancel into a dash, air dash or super jump during startup, before it hits or is blocked. The early cancel window follows the Button Timing setting (`pl_nml_atck_kara_ok`, `src/pl_main.c`)
   - Morrigan's 6HK is the one normal without it
+- [x] A refused command changes nothing. A command is refused when the gauge is empty, its shot is still out or the moment is wrong; the move and the jump under way then go on as if it had not been pressed, and the special of the same motion or the button's own attack comes out where it can. It used to spend the jump's one air special, with every attack left in the jump, or to change the strength of the move under way
+  - For everyone, a snapback without gauge (`pl_snapback_ck`, `src/pl_com.c`)
+  - The rest is in the characters' files: Akuma, Cable, Colossus, Dhalsim, Doctor Doom, Guile, Hayato, Iron Man, Magneto, Ruby Heart, Silver Samurai, SonSon, Spider-Man, Storm and War Machine; also the computer's M. Bison while he flies
 - [x] The camera follows a fighter above the ceiling, so a move that rises from the top of a super jump (Strider's LP Excalibur) stays on the screen. It used to stop 700 units lower (`EYE_TOP`, `include/scr.h`; `scr_y_limit`, `src/scr.c`)
   - The ceiling is where it was: how high a flyer goes and how high a move can start are unchanged (`stage_top`)
   - What drops in from the screen's top edge starts from the higher edge while the camera is up there
@@ -45,6 +48,7 @@ The changes this mod has made to the rules every character plays by. What one ch
 - [x] No limit of one air guard per normal jump
 - [x] A jump attack or an air special no longer stops the fighter from air guarding later in the same normal jump (`jump_guard_ck`, `src/pl_act.c`)
 - [x] In the air, back alone guards every hit. Overheads and lows are a matter of the ground only (`guard_ck`, `src/pl_dmg.c`)
+- [x] In the air, a fighter at exactly the same x as the opponent guards with right: the same key starts the guard and keeps it. Left started a guard that only right could keep, so it was dropped again and again, and right started none (`pl_air_guard_req_ck`, `src/pl_act.c`)
 - [x] No unblockable incoming setups: a fighter that jumps in (the incoming one, a snapped-in one, the counter-tag's air entries) gets 8 frames of auto guard on its landing frame when it lands holding left or right, or out of an air guard (`pl_entry_land_ck`, `src/pl_main.c`)
 - [x] Guard protection: when the first hit of a guard string is an overhead, a low or a crossup, the defender guards every hit from every side and height for that hit's hit stop (`guard_prot_ck`, `src/pl_dmg.c`)
   - Hits guarded while it runs do not start it again
@@ -57,11 +61,14 @@ The changes this mod has made to the rules every character plays by. What one ch
   - It pushes every opposing fighter on screen, the point and its assists, away from the defender, twice as far as a pushblock: about 707 units on the ground and 270 in the air, over the pushblock's 28 frames
   - The screen's edge still stops a fighter: a cornered defender's Red Pushblock drives the point to the far edge, about 570 units away
   - Its guard wave is red
+- [x] The variable counter is refused when the partner it asks for may not come in yet (after a snapback, a double assist call or an active tag), and works when only the other partner waits. It looked at the first partner alone: asking for a waiting second partner took the point off the screen with nobody coming in (`vcounter_ck`, `src/pl_com.c`)
 
 ## Assists
 
 - [x] A drop starts at a random point inside the called assist's remaining life and spreads across the bar over 32 frames. The metal frame starts taking on the called type's color after 5 frames (Alpha pink, Beta green, Gamma sky blue), including Up and Down calls. They fade back over 32 frames when the assist leaves or takes point (`gauge_col_set`, `gauge_bloom_draw`, `src/gauge.c`)
 - [x] Both assists can be called in one combo
+- [x] An assist's hit does not undo a grab: a move that turns its hit into a hold (Weapon X, Good Night Sugar, Crossfire Blitz, Lunch Rush and the others) still takes the opponent when the assist hits between the move's hit and the hold. It ended there as a miss (`pl_sp_catch_ck`, `pl_mate_hit_ck`, `src/pl_act.c`; `catch_hit_ck`, `src/s_pl10.c`)
+  - [x] A hyper combo's grab also takes an opponent on the floor when a partner's hit put him there, before the hyper's hit or between it and the hold (the user, 2026-12-24): he is held as if he had stood. Not one whom the attacker himself floored, and no grab of a special move (`pl_floor_catch_ck`, `src/pl_act.c`; `floor_no`, written by `dm_data_set`, `src/pl_dmg.c`). Cammy's Killer Bee Assault takes him up with any of her dives, the last one, the throw's, too (`killerbee_hit_ck`, `src/s_pl24.c`)
 - [x] Both assists can be called at the same time. Each then waits at least 3 seconds (180 frames) after it leaves before it can be called again (`pl_assist_out_lockout`, `src/pl_tag.c`)
 - [/] Calls during a super jump
   - [x] During a combo, at no cost (`partner_ck`, `src/pl_com.c`)
@@ -75,7 +82,8 @@ The changes this mod has made to the rules every character plays by. What one ch
   - Up gives the first of the other two in the order Alpha, Beta, Gamma, and Down the last
   - The stick is read on the press and for two frames after it, not while the call waits
   - Any other input calls the type picked at the character select, at no cost
-- The costs add up: an extra assist called during a special or a throw is 50%
+- [x] Calls while the caller has unfly on, for 25% more (`UNFLY_ASSIST_COST`, `include/pl_unfly.h`; `partner_ck`, `src/pl_com.c`)
+- The costs add up: an extra assist called during a special or a throw is 50%, and 75% with unfly on
 - [x] The items that heal or power up (Ruby Heart's power-up, Amingo's bite, SonSon's peach, Servbot's pieces) meet fighters only. An effect with a body, such as a team-mate's Mystic Smash after-images or Rocket Punch fists, no longer takes one and leaves no one with it (`hit_ck_side`, `src/hit.c`)
 
 ## Active tag
@@ -108,11 +116,11 @@ The changes this mod has made to the rules every character plays by. What one ch
       - [x] It can be hit, thrown and pushed from the first frame: the counter tag's invulnerability does not apply (`pl_counter_tag_invuln_ck`, `src/pl_tag.c`). A hit ends the lock
       - [x] Until the control it cannot attack, use specials, throw or call partners. It may block, jump and super jump, which end the run
       - [x] The camera stays on the old point while the partner runs in
-    - [x] The old point finishes its hyper combo as a non-point (Spider-Man's Maximum Spider and Cammy's Killer Bee Assault go on for as long as the side's combo lasts: `pl_combo_on_ck`, `src/pl_tag.c`; and Cammy's dives go on when a teammate hits the opponent too, or knocks them down with a hyper combo, while it runs and after it in the combo in which that teammate was tagged out, where a dive that hits a lying opponent otherwise ends hers: `killerbee_hit_ck`, `src/s_pl24.c`), then stays on the screen vulnerable for 2 seconds after reaching neutral and leaves, locked out for 2 more seconds, as after an active tag (`change_super_tag`, `src/pl_tag.c`). If its move has a second flash, that one stops the fight for its whole length too, though the fighter is no longer the point (`game_stop_ck`, `src/all_move.c`). It cannot be actively tagged back in the same combo, except by the one Delayed Assist Tag return the super tag opens, as an active tag does (`change_super_tag`, `src/pl_tag.c`). The combo count goes on with the new point
+    - [x] The old point finishes its hyper combo as a non-point (Spider-Man's Maximum Spider and Cammy's Killer Bee Assault go on for as long as the side's combo lasts: `pl_combo_on_ck`, `src/pl_tag.c`; and Cammy's dives go on when a teammate hits the opponent too, or knocks them down with a hyper combo, while it runs and after it in the combo in which that teammate was tagged out, where a dive that hits a lying opponent whom no teammate floored otherwise ends hers: `killerbee_hit_ck`, `src/s_pl24.c`), then stays on the screen vulnerable for 2 seconds after reaching neutral and leaves, locked out for 2 more seconds, as after an active tag (`change_super_tag`, `src/pl_tag.c`). If its move has a second flash, that one stops the fight for its whole length too, though the fighter is no longer the point (`game_stop_ck`, `src/all_move.c`). It cannot be actively tagged back in the same combo, except by the one Delayed Assist Tag return the super tag opens, as an active tag does (`change_super_tag`, `src/pl_tag.c`). The combo count goes on with the new point
     - [x] It does not use up the counter tag's once-a-match allowance for the partner and does not start the counter tag's wait. The entry spark is the active tag's blue, or gold in a Gold Tag
-    - [x] Gold Tag: a super tag out of a hyper combo whose assist button is pressed in one of the first two frames after the hyper combo's flash costs 50% instead of 100%, and its spark is gold (`gold_tag_ck`, `GOLD_TAG_COST`, `GOLD_TAG_FRAMES`, `src/pl_tag.c`)
-      - [x] The two frames are the first two displayed frames after the flash. They pass also while the other side stops the game: a press made in them during a tag freeze of the other side's (its counter tag or super tag) is carried out after the freeze as a Gold Tag, and one made after them is an ordinary super tag, however long the stop was (`gold_tag_count`, `src/pl_tag.c`). The extra game step that turbo runs in some frames reads no pad and does not count as a frame, so the window is as long at every speed
-      - [x] It has to be a press of that frame, never a kept one: an assist button pressed before the flash or during it makes an ordinary super tag (100%, blue), so mashing through the flash gives no Gold Tag, even when the gauge did not pay the ordinary one (`gold_tag_lost`, `src/pl_tag.c`). A button held down through the flash is no press; one that was down before the hyper combo began, let go in the flash and pressed again in the two frames is one. From the third frame on the super tag is an ordinary one
+    - [x] Gold Tag: a super tag out of a hyper combo whose assist button is pressed in one of the first three frames after the hyper combo's flash costs 50% instead of 100%, and its spark is gold (`gold_tag_ck`, `GOLD_TAG_COST`, `GOLD_TAG_FRAMES`, `src/pl_tag.c`)
+      - [x] The three frames are the first three displayed frames after the flash. They pass also while the other side stops the game: a press made in them during a tag freeze of the other side's (its counter tag or super tag) is carried out after the freeze as a Gold Tag, and one made after them is an ordinary super tag, however long the stop was (`gold_tag_count`, `src/pl_tag.c`). The extra game step that turbo runs in some frames reads no pad and does not count as a frame, so the window is as long at every speed
+      - [x] It has to be a press of that frame, never a kept one: an assist button pressed before the flash or during it makes an ordinary super tag (100%, blue), so mashing through the flash gives no Gold Tag, even when the gauge did not pay the ordinary one (`gold_tag_lost`, `src/pl_tag.c`). A button held down through the flash is no press; one that was down before the hyper combo began, let go in the flash and pressed again in the three frames is one. From the fourth frame on the super tag is an ordinary one
       - [x] With the hyper combo paid, half a bar is enough for a Gold Tag and not for an ordinary super tag (`super_tag_ok`, `src/pl_tag.c`)
       - [x] Not out of a snapback, whose flash opens no window (`pl_gold_tag_set` is called for the hyper combos' flashes alone, `src/pl_sub.c`). In a hyper combo with two flashes each one opens a window
       - [x] In a delayed hyper combo the window follows the delayed one's own flash. But the partner it replaced is still leaving the screen for about 20 frames then, and no super tag is possible until it has left, so out of a delayed hyper combo only an ordinary super tag can be done (`super_tag_ok`, `src/pl_tag.c`)
@@ -135,7 +143,7 @@ The changes this mod has made to the rules every character plays by. What one ch
 - [x] The entry, counted from the activation (`COUNTER_TAG_*`, `include/pl_tag.h`)
   - [x] Frames 0 to 12: the whole game freezes with the screen's colours inverted. The camera stands still
     - Buttons pressed during the freeze are kept (the stick is not) and come out on the first frame after it, so the attacker's next chain link, special or jump cancel still happens. A button held through the freeze is not counted twice
-    - The incoming fighter's own portrait, the picture the game shows beside a hyper combo's flash, shows on its player's side of the screen for the freeze, a third of the screen's height, with the slanted edge it has toward the middle, and fades out over its last frames (`pl_tag_portrait_show`, `src/pl_tag.c`). It is the first picture of the fighter's picture file (`PLxx_FAC.BIN`, read with the fighter when the fight loads and kept in its data buffer), put into the texture the hyper flash's picture uses (`pl_pic_send`, `src/sel_sub.c`), so it costs no memory and no file read. The desktop port shows the fighter's painting in its place, in the colours he wears (`nl_painting_draw`, `ports/port/nl/nl_painting.c`). The super tag shows it too
+    - The incoming fighter's own portrait, the picture the game shows beside a hyper combo's flash, shows on its player's side of the screen for the freeze, a third of the screen's height, with the slanted edge it has toward the middle, and fades out over its last frames (`pl_tag_portrait_show`, `src/pl_tag.c`). It is the first picture of the fighter's picture file (`PLxx_FAC.BIN`, read with the fighter when the fight loads and kept in its data buffer), put into the texture the hyper flash's picture uses (`pl_pic_send`, `src/sel_sub.c`), so it costs no memory and no file read. The desktop port shows the fighter's shouting drawing in its place, in the colours he wears (`nl_painting_draw`, `ports/port/nl/nl_painting.c`), and in those colours over the inverted screen (`nl_painting_turned`, the same file). It shows the same picture for the incoming fighter of a variable counter, for as long as the counter's stop lasts (`counter_picture`, `ports/port/game/disp_host.c`); the stop, its length and the fight are as without it. The super tag shows it too
   - [x] Frames 13 to 32: the partner is away, off the screen behind the point, hidden, and it cannot be hit, thrown or pushed
   - [x] Frames 33 to 49: it walks in from the edge of the screen with its forward dash animation at its own walking speed, and stops about a body width short of the opponent's point. The air entries fall in: from 192 dots to 140 at the incoming height, from 320 to 270 at super jump height
     - It may block, jump and super jump (the air entries: air guard only), and nothing else
@@ -144,10 +152,16 @@ The changes this mod has made to the rules every character plays by. What one ch
   - [x] The camera stays on the fighter that was tagged out until the partner is in
   - [x] The entry spark is red: the variable counter's spark, tinted, without its green ring
 
+## Snapback
+
+- [x] A snapback with the second assist button leaves nothing behind for the next moves. The button is kept in a field of its own (`snap_no`; `pl_snapback_ck`, `src/pl_com.c`), and the snapback is its heavy version with either button. It used to stay in the strength of the next move: Gambit's Cajun Strike flew off the top of the screen from the left wall, and Ruby Heart's ghost stayed on the screen for good, with no new ghost for her and an opponent who could not walk back
+
 ## Vital and stun
 
 - [x] Every character's vital is 200, up from 144 (`VITAL_MAX`, `include/pl_work.h`). What the game reads against the vital, such as the rates that change at low vital, keeps the same share of it (`VITAL_PART`)
 - [x] The stun count is full again when the combo on the fighter ends. The refill 60 frames after the last hit stays (`combo_reset`, `src/combo.c`)
+- [x] A fighter knocked out on their feet falls and is replaced like any other. A hold that no longer had them could take the last point (Venom's web into B.B. Hood's Beautiful Memory), and they then stood at 0 and fought on (`pl_stand_ko_ck`, `src/pl_main.c`)
+- [x] When the first partner is dead and the second is not, the second comes in. The game only looked at the first: nobody came in and the effects ran out (`change_next`, `src/pl_team.c`)
 
 ## Bounces and knockdowns
 
@@ -173,6 +187,9 @@ The changes this mod has made to the rules every character plays by. What one ch
     - [x] The spinning opponent flies head first: the body is turned to the way it moves and follows the path as it bends, up a rise and down a fall (`pl_bounce_turn`, `src/pl_bounce.c`)
       - On the flight to the wall, the fall to the floor and the rise and fall after a ground bounce. The rebound off the wall and the drop from it keep their own upright poses
       - The hit, push and catch boxes are not turned
+- [x] A hit that armour takes ends the reaction a throw left the fighter in: frozen by Iceman's or Magneto's punch throw, bouncing or on the wall, he is let go on that hit, standing, falling or on the floor, with his armour (`pl_damage`, `src/pl_dmg.c`). A snapback there made him invisible for the rest of the round, and a light attack could crash the game
+  - [x] Venom's web (`6HP`) shows him again at once when his armour takes a hit in it (`pls0e_04_mash`, `src/pls0e_04.c`)
+- [x] A fighter who goes back to the jump is upright: a throw's or a hold's turn no longer stays on him until he lands, his air specials and hyper combos included (`jump_ret_set`, `src/pl_act.c`)
 
 ## Wall splat
 
@@ -215,6 +232,8 @@ The changes this mod has made to the rules every character plays by. What one ch
   - [x] On the ground and in the air, in every jump (normal jump, super jump, flight, air dash)
   - [x] Each normal once a string. Forward or back does not make a plain normal a new one, nor up or down in the air. A command normal is a normal of its own (`rbeat_cmd_nmls[]` in `src/pl_com.c`, its rows in `src/rules/rbeat_cmd_nmls.h`), and in a string it cancels on hit or block even where its frames forbid a cancel
   - [x] Every chain of the original game still works: a light button gives what the chain table gives, else the medium once a light of that kind is in the string
+    - [x] A step of a character's own chain (a level above the heavy: Hayato's Plasma Combos) comes before any reverse beat, brings no penalty, and is not one of the normals counted once a string: its chain starts with a command normal, which is (`chain_step`, `src/pl_act.c`)
+      - [x] Leaving such a chain for any other attack, once a combo: the next three hits of that fighter do 100%, without the combo's scaling and the reverse beat penalty (`pl_chain_leave_ck`, `src/pl_act.c`)
   - [x] Damage penalty: after a cancel into a lighter normal on hit, every later hit of that combo does a percent of its damage, after the game's own scaling: 80% for a character whose original chain has all six normals, 5% less per normal short of six (75% for five, 65% for light > medium > heavy, 60% for light into medium or heavy only; an air string reads its own jump's chain, normal jump or super jump, so it is free of the ground chain's scaling unless the air chain is limited too; `RBEAT_DEFAULT_PCT`, `RBEAT_CHAIN_STEP_PCT`, `rbeat_chain_len[]`, its rows in `src/rules/rbeat_chain_len.h`)
   - [x] A ground command normal that leaves the ground (Guile's 4LK and 4HK) cancels into an air normal not yet used
   - [x] On trial: a press that would give a normal already used is dropped, and the next button held with it is tried (`RBEAT_DROP_USED`)
@@ -230,10 +249,32 @@ The changes this mod has made to the rules every character plays by. What one ch
   - [x] A super jump cancel (bit `0x08`, `CANCEL_SJUMP` in `src/pl_com.c`) gives only the super jump: a super jump input cancels the move once it has hit (not on guard or whiff), kept through the hitstop as the jump cancel's is, and `8` alone gives nothing (`pl_sjump_set`, `pl_cancel_jump_ck`, `src/pl_com.c`). The move editor has no checkbox for it and keeps it when another box of the move is changed
   - [x] A normal's row counts only while that normal is out
 
+## Unfly
+
+- [x] The unfly glitch is gone: an air recovery, or the recovery out of a hold, no longer leaves 15 punches and 15 kicks behind (`act_air_recover`, `src/pl_act.c`; `caught_blow_fix_fly`, `caught_slam_hard_fly`, `caught_shock_fly`, `src/pl_main.c`). A recovered fighter still attacks freely until it lands, flies or dives
+- [x] Unfly is a move of every character with a flight mode: Doctor Doom, Dhalsim (Yoga Float), M. Bison, Storm, Magneto, War Machine, Iron Man and Sentinel (`src/pl_unfly.c`)
+  - `22+KK` takes off in half the time of the normal flight (`214+KK`), to the same height, with unfly on. It works on the ground and in the air, wherever a special may start, with the stick still down when the kicks are pressed
+
+    | Start-up in frames | Doctor Doom | Dhalsim | M. Bison | Storm | Magneto | War Machine | Iron Man | Sentinel |
+    |---|---|---|---|---|---|---|---|---|
+    | `214+KK` | 14 | 20 | 20 | 37 | 24 | 13 | 10 | 16 |
+    | `22+KK` | 7 | 10 | 10 | 18 | 12 | 6 | 5 | 8 |
+
+  - In a flight `22+KK` only turns unfly on. With unfly on, `22+KK` only turns it off, on the ground, in a jump or in a flight
+  - `214+KK` is the normal flight, with unfly on or off: it takes off and ends a flight as before
+  - While it is on, air normals are not counted: in any jump, after any flight cancel, through landings and super jumps
+  - One air special a normal jump, and no normals after it or after an air guard, as without it
+  - It takes one gauge level every 300 frames, 5 seconds (`UNFLY_DRAIN_FRAMES`, `include/pl_unfly.h`; the user, 2026-12-24: it was 600), a point at a time. It needs at least one point to start. It does not drain during the opponent's hyper combo freeze
+  - It ends with `22+KK` again, with the gauge empty, when the character is hit, thrown or held, at a KO, when the character leaves the point, and at the round's end. A guarded or armoured hit does not end it
+  - A hit or a throw in the take-off ends it, and unfly, as it ends the normal one. Nothing cancels the take-off but an active tag; Sentinel can also leave his by a new press of a button or of the stick, after 3 frames at the earliest (after 7 in the normal flight)
+  - A badge, UNFLY, shows above the side's hyper meter while it is on (`ef12_badge_draw`, `src/ef12_bar.c`)
+  - In training it can be turned on from the CHARACTERS page (`MVC2_CS_UNFLY`), without a take-off. With the gauge set to infinite it does not drain
+  - The computer does not use it
+
 ## PDS: property deterioration
 
 - [x] PDS, the property deterioration system, against infinites and loops: a move used again in one combo deals less and loses its properties, the strongest first (`src/pl_pds.c`)
-  - [x] Counted once per use of a move, not per hit, on the fighter taking the combo. The count clears when the combo ends. Versions of a move can share one count. A hyper combo's hits are never counted (`pl_pds_on_hit`)
+  - [x] Counted once per use of a move, not per hit, on the fighter taking the combo. The count clears when the combo ends, but not at the landing of a doll of Anakaris's curse, which ends the combo and keeps the count and the spent bounces until the doll form ends (`pl_mod_combo_reset`, `src/pl_mod.c`). Versions of a move can share one count. A hyper combo's hits are never counted (`pl_pds_on_hit`)
   - [x] Each repeat deals 80% of the use before: 100, 80, 64, 51... after every other damage rate, at least 1 (`PDS_DMG_PCT`, `pl_pds_dmg`)
   - [x] Past its free uses, each use loses the strongest property the hit still has (`pds_strip_set`, `src/pl_bounce.c`):
     1. Its ground or wall bounce
@@ -251,6 +292,11 @@ The changes this mod has made to the rules every character plays by. What one ch
   - [x] At step 3, S2, S3 and step 5, press LP, LK, HP or HK to recover when the bar fills. Hold any of the eight directions to steer or leave the stick neutral for normal recovery. S1 takes precedence over an earlier step 3.
   - [x] A small translucent hitstun bar under the hit counter shows TECH OK when ready and D-TECH OK when direction is available (`ef12_bar_draw`, `src/ef12_bar.c`).
   - [x] The hit counter's number turns grey for a combo the victim could have teched out of by hand: a hit landed while its manual air tech was open (`missed` in `pl_pds_on_hit` and `pl_pds_combo_techable`, `src/pl_pds.c`; drawn by `ef12_disp`, `src/ef12.c`, with a grey copy of the counter's colour texture that `obj_col_grey_make`, `src/tex_load.c`, loads after dm00's on the port; the Dreamcast build dims the counter's colour instead). The grey stays until the next combo's count starts. A "?" after HIT, in HIT's colour (dm00's object 43), fades in from invisible over the 120 frames (`EF12_ASK_FRAMES`) the combo goes on after it turned grey, and holds where it got to once the combo ends. A hit while the recovery is still automatic (before deterioration, or S1) does not count.
+- [x] Snapback juggles fall faster as the same move repeats (the user, 2026-12-16; `pds_snap_hit`, `src/pl_pds.c`, and `dm_blow_move`, `src/pl_dmg.c`)
+  - [x] Each repeat in a row of the move that hit last adds 25% to the pull that brings the victim down (`PDS_SNAP_FALL`, `include/pl_pds.h`): after one repeat the fall is 11% shorter, after two 18%, after three 24%, after four 29%. The launch, the rise and the height stay. The fall after an air recovery counts too
+  - [x] Any other move that hits sets the fall back to normal: a normal, a special, an assist or a hyper combo. The same move is what PDS counts as one; two hits of one use are not a repeat
+  - [x] Only in a snapback juggle: the combo on a fighter a snapback has hit and who stays (the assist of a double snap, or a team's last fighter), or on a partner while his point is being sent off the screen. It ends with the combo. While the point is still off the screen waiting for his partner to leave, it goes on over the end of the combo: the partner recovers in the air between the hits, and PDS starts again each time
+  - The snapback's own flight and the time the next fighter takes to come in are unchanged
 
 ## Hit properties
 

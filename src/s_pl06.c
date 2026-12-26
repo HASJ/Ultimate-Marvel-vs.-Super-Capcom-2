@@ -1303,9 +1303,9 @@ static void super_start( PLAYER_WORK *pl_w, PL06_LOCAL_W *lw )
 		}else{
 			pos[1].y += 56.0f ;
 		}
-		dir = ( caldir_pos_256( &pos[0], &pos[1] ) / 16 ) & 15 ;
-		if( pl_w->disp_dir ) dir = ( 16 - dir ) & 15 ;
-		lw->beam_dir = dir ;
+		dir = caldir_pos_256( &pos[0], &pos[1] ) ;
+		if( pl_w->disp_dir ) dir = 256 - dir ;	/* mirrored before it is rounded, so both sides aim alike */
+		lw->beam_dir = ( ( dir + 8 ) / 16 ) & 15 ;	/* the nearest of the 16 steps */
 		super_char_set( pl_w, lw ) ;
 		shl06_01_set( pl_w, 0, 0, 2 ) ;
 	}

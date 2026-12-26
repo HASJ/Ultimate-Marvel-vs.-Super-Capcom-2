@@ -169,11 +169,11 @@ static int hail_ck( PLAYER_WORK *pl_w )
 static int typhoon_ck( PLAYER_WORK *pl_w )
 {
 	if( !com_nml_ck( pl_w, com_typhoon, &pl_w->com_w ) ) return 0 ;
-	com_sw_set( pl_w, &pl_w->com_w ) ;
 	if( pl_w->pl_stance == STANCE_AIR && !pl_w->sjump_flag ){
 		if( pl_w->jump_com_cnt ) return 0 ;
 		pl_w->jump_com_cnt ++ ;
 	}
+	com_sw_set( pl_w, &pl_w->com_w ) ;
 	pl_w->pl_sp_type = pl2a_sp_typhoon ;
 	pl_w->routine_1 = PL_NORM ;
 	pl_w->routine_2 = pl_w->routine_3 = 0 ;
@@ -202,11 +202,11 @@ static int lstorm_ck( PLAYER_WORK *pl_w )
 static int dtyphoon_ck( PLAYER_WORK *pl_w )
 {
 	if( !com_nml_ck( pl_w, com_dtyphoon, &pl_w->com_w4 ) ) return 0 ;
-	com_sw_set( pl_w, &pl_w->com_w4 ) ;
 	if( pl_w->pl_stance == STANCE_AIR && !pl_w->sjump_flag ){
 		if( pl_w->jump_com_cnt ) return 0 ;
 		pl_w->jump_com_cnt ++ ;
 	}
+	com_sw_set( pl_w, &pl_w->com_w4 ) ;
 	pl_w->pl_sp_type = pl2a_sp_dtyphoon ;
 	pl_w->routine_1 = PL_NORM ;
 	pl_w->routine_2 = pl_w->routine_3 = 0 ;
@@ -223,8 +223,15 @@ static int lattack_ck( PLAYER_WORK *pl_w )
 		0x00, 0x02, 0x01, 0x03, 0x04, 0x06, 0x05, 0x07, 0x08, 0x0a, 0x09, 0x0b, 0x0c, 0x0e, 0x0d, 0x0f,
 	} ;
 	Uint16 sw ;
+	Uint8 again ;	/* a dash out of a dash */
 
 	if( !sw_now_ck( pl_w, 0x0140, &sw, 4 ) ) return 0 ;
+	if( pl_w->ground_y + DOT_Y( 32.0f ) > pl_w->pos.y && ( pl_w->pl_sw_new & KEY_DOWN ) ) return 0 ;
+	again = pl_w->act_st == N_SPECIAL && pl_w->pl_sp_type == pl2a_sp_lattack ;
+	if( again ){
+		if( pl_w->tlocal[TL_DASH_WAIT] || !pl_w->tlocal[TL_DASH_CNT] || !sp_ok_hyper_ck( pl_w ) ) return 0 ;
+		if( pl_w->hit_flag & ( HR_GUARD | HR_ARMOR ) ) return 0 ;
+	} else if( ( pl_w->pl_stance == STANCE_AIR && pl_w->jump_com_cnt ) || !sp_ok_ck( pl_w ) ) return 0 ;
 #ifdef HOST_PORT
 	{
 		/* cw->sw is 6 bytes past sw: on the board, the high half of the return address into pl2a_com_ck */
@@ -240,17 +247,10 @@ static int lattack_ck( PLAYER_WORK *pl_w )
 #else
 	com_sw_set( pl_w, ( COM_WORK * )&sw ) ;
 #endif
-	if( pl_w->ground_y + DOT_Y( 32.0f ) > pl_w->pos.y && ( pl_w->pl_sw_new & KEY_DOWN ) ) return 0 ;
-	if( pl_w->act_st == N_SPECIAL && pl_w->pl_sp_type == pl2a_sp_lattack ){
-		if( pl_w->tlocal[TL_DASH_WAIT] ) return 0 ;
-		if( !pl_w->tlocal[TL_DASH_CNT] ) return 0 ;
-		if( !sp_ok_hyper_ck( pl_w ) ) return 0 ;
-		if( pl_w->hit_flag & ( HR_GUARD | HR_ARMOR ) ) return 0 ;
+	if( again ){
 		pl_w->tlocal[TL_DASH_AGAIN] = 1 ;
 		pl_w->tlocal[TL_DASH_CNT] -- ;
 	} else {
-		if( pl_w->pl_stance == STANCE_AIR && pl_w->jump_com_cnt ) return 0 ;
-		if( !sp_ok_ck( pl_w ) ) return 0 ;
 		if( pl_w->cpu_flag ){
 			sw = pl_w->atck_lever >> 10 ;
 			if( pl_w->pl_dir ){
@@ -278,11 +278,11 @@ static int lattack_ck( PLAYER_WORK *pl_w )
 static int fly_ck( PLAYER_WORK *pl_w )
 {
 	if( !com_nml_ck( pl_w, com_fly, &pl_w->com_w2 ) ) return 0 ;
-	com_sw_set( pl_w, &pl_w->com_w2 ) ;
 	if( pl_w->fly_flag ){
 		pl_w->tlocal[TL_FLY_TM] = 1 ;
 		return 0 ;
 	}
+	com_sw_set( pl_w, &pl_w->com_w2 ) ;
 	pl_w->pl_sp_type = pl2a_sp_fly ;
 	pl_w->routine_1 = PL_NORM ;
 	pl_w->routine_2 = pl_w->routine_3 = 0 ;
@@ -317,11 +317,11 @@ static int snapback_ck( PLAYER_WORK *pl_w )
 static int jsphere_ck( PLAYER_WORK *pl_w )
 {
 	if( !com_nml_ck( pl_w, com_jsphere, &pl_w->com_w1 ) ) return 0 ;
-	com_sw_set( pl_w, &pl_w->com_w1 ) ;
 	if( pl_w->pl_stance == STANCE_AIR && !pl_w->sjump_flag ){
 		if( pl_w->jump_com_cnt ) return 0 ;
 		pl_w->jump_com_cnt ++ ;
 	}
+	com_sw_set( pl_w, &pl_w->com_w1 ) ;
 	pl_w->pl_sp_type = pl2a_sp_jsphere ;
 	pl_w->routine_1 = PL_NORM ;
 	pl_w->routine_2 = pl_w->routine_3 = 0 ;

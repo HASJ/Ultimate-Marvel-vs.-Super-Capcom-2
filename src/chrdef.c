@@ -139,7 +139,7 @@ Sint16 vital_rate_tbl[8][2] = {
 	{ 999, 32 },
 	{ VITAL_PART( 16 ), 16 },
 	{ VITAL_PART( 32 ), 20 },
-	{ 96, 30 },
+	{ VITAL_PART( 96 ), 30 },
 	{ 999, 33 }
 } ;
 /* the defence rate of each character */

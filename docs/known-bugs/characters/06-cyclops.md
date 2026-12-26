@@ -9,14 +9,14 @@
 - How: the hyper with the opponent on the ground, from each side.
 - Sources: GameFAQs 8167 afroshouji (combo o7).
 - Versions in the sources: not stated.
-- Cause: found. `super_start` (`src/s_pl06.c:1306-1308`) turns the bearing to the opponent into one of 16 beam steps by truncation, then mirrors for a left-facing Cyclops:
+- Cause: found. `super_start` (`src/s_pl06.c`) turned the bearing to the opponent into one of 16 beam steps by truncation, then mirrored it for a right-facing Cyclops (`disp_dir` 1):
   - `dir = ( caldir_pos_256( &pos[0], &pos[1] ) / 16 ) & 15 ; if( pl_w->disp_dir ) dir = ( 16 - dir ) & 15 ;`
-  - `caldir_pos_256` (`src/o_sub1.c:197`) is a compass bearing, 0 up and 64 right, so east is step 4 and 16 bearing units are one step.
-  - Facing right, an opponent 1 to 15 units below the horizontal truncates to step 4: straight ahead. Facing left, the same angle is bearing 191 to 177, which truncates to 11 and mirrors to 5: one step down. Above the horizontal it is the other way round (right-facing aims up at once, left-facing straight).
-  - So the aim is biased one step (22.5 degrees) to the up side for a right-facing Cyclops and to the down side for a left-facing one. Confidence: high.
-- In our build: yes, the code is the same; shown in round 1: the same Super Optic Blast from both sides of a standing Ryu, level with Cyclops's head from the left and tilted down toward Ryu's body from the right.
-- The mod today: nothing touches it (no balance file for Cyclops).
-- Fix idea: round to the nearest step before the mirror: `( ( bearing + 8 ) / 16 ) & 15`. The stick still steers the beam after the first frame (`super_aim`, `:1399-1414`).
+  - `caldir_pos_256` (`src/o_sub1.c`) is a compass bearing, 0 up and 64 right, so east is step 4 and 16 bearing units are one step.
+  - Facing left, an opponent 1 to 15 units below the horizontal truncates to one step down; facing right, the same angle truncates to the step under it on the compass and mirrors to straight ahead. Above the horizontal it is the same way round: facing right aims one step up, facing left straight ahead.
+  - So the aim was biased one step (22.5 degrees) to the up side for a right-facing Cyclops and to the down side for a left-facing one. Confidence: high.
+- In our build: fixed (F19). It showed whenever the opponent was higher or lower than the beam: he in the air or lying, or Cyclops himself in the air. The two sides then mostly differed by one step of `beam_dir`. With both on the ground a standing opponent is level with the beam and gave the same aim from both sides, also in the picture of round 1.
+- The mod today: the bearing is mirrored first and then rounded to the nearest step (docs/balance/marvel/cyclops.md).
+- Fix idea (done, with the mirror first, or the two sides still differ halfway between two steps): round to the nearest step. The stick still steers the beam after the first frame (`super_aim`, `src/s_pl06.c`).
 - Recommendation: **fix**: a left-right asymmetry in one line of code. It changes the opening of a known combo (o7), so say so in the change.
 
 ### 06-G2 A snapback during Optic Blast desynchronises the beam (extra hits or lost hits)

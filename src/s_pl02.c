@@ -136,8 +136,8 @@ static Uint8 sonic_ck( PLAYER_WORK *pl_w )
 	PL02_LOCAL_W *lw = ( PL02_LOCAL_W * )pl_w->tlocal ;
 
 	if( !com_tame_ck( pl_w, com_sonic, &pl_w->com_w0 ) ) return 0 ;
-	com_sw_set( pl_w, &pl_w->com_w0 ) ;
 	if( lw->shot_flag ) return 0 ;
+	com_sw_set( pl_w, &pl_w->com_w0 ) ;
 	pl_w->routine_1 = PL_NORM ;
 	pl_w->routine_2 = pl_w->routine_3 = 0 ;
 	pl_w->pl_sp_type = pl02_sp_sonic ;

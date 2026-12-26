@@ -371,7 +371,7 @@ Main purpose: balance tuning for the mod. Learning tools for players come later.
     - [x] Mod rules: bounces used (`GB`/`WB`), active-tag and counter-tag lockouts, counter-tags left (`CT`); anti-TOD floor readout `[-]` deferred until anti-TOD is implemented
 - [x] Character-specific settings (`F1 -> TRAINING DUMMY >` sub-page `CHARACTERS (3/3)`)
   - [x] Ruby Heart's γ buff: type (`ATK UP`, `DEF UP`, `SPD UP`, `ARMOR`), level and timer
-  - [x] Sentinel's unfly mode on or off
+  - [x] Unfly on or off (the eight characters with a flight mode)
   - [x] Rogue's stolen buff (`ATK`, `DEF`, `SPD`, `ARMOR`, `HEAL`, `METER`, `H.ARMOR`, `S.ARMOR`, `ALL UP`)
   - [x] Strider's Ouroboros
   - [x] Wolverine's Berserker Charge
@@ -477,11 +477,12 @@ Deferred from v0.6.50 on 2026-11-26: it came after the tools and the move editor
 
 # v0.6.90: The documented bugs, glitches and infinites fixed
 
-The user, 2026-12-16: the game's documented bugs, glitches and infinites are fixed before v0.7 starts for real. The catalog is [known-bugs/](known-bugs/README.md): 483 items from GameFAQs, the SuperCombo wiki, the Shoryuken forum archive, Joo's data and fan sites, each checked against the code; the fixes are grouped there as F1 to F33. Beads epic `mvc2-naomi-dc-0cra`.
+The user, 2026-12-16: the game's documented bugs, glitches and infinites are fixed before v0.7 starts for real. The catalog is [known-bugs/](known-bugs/README.md): 483 items from GameFAQs, the SuperCombo wiki, the Shoryuken forum archive, Joo's data and fan sites, each checked against the code; the fixes are grouped there as F1 to F40. Beads epic `mvc2-naomi-dc-0cra`.
 
 - [x] The version number of this step: v0.6.90 (the user, 2026-12-16)
+- [x] Every fix merged as v0.6.90 on 2026-12-26 (the user). The whole cast measured on the merged code: no move's measured numbers changed through the fixes
 - [x] Research: the catalog, with each item's cause in the code, whether the Dreamcast build has it and what the mod's rules already do to it
-- [ ] The fixes F1 to F33 of [known-bugs/README.md](known-bugs/README.md), The fixes, except F1, F3, F7 and F29 (dropped, the user, 2026-12-17: the system bugs SYS-G1, SYS-G3, SYS-G7, SYS-G11, SYS-U1 and SYS-I1 are kept); F21 is kept as it is (beads 0cra.2 to 0cra.34, 0cra.42 and 0cra.43 for F32 and F33)
+- [x] The fixes F1 to F40 of [known-bugs/README.md](known-bugs/README.md), The fixes, except F1, F3, F7 and F29 (dropped, the user, 2026-12-17: the system bugs SYS-G1, SYS-G3, SYS-G7, SYS-G11, SYS-U1 and SYS-I1 are kept); F21 is kept as it is; F34 to F40 came from what the work on the first ones found and from the user's rulings of 2026-12-22 and 2026-12-24 (each fix's bead and issue stand in its line there)
 - [/] The items marked decide (known-bugs/README.md, Decisions for the user; bead 0cra.28, issue #438): the user ruled on unfly, the switch glitch, Juggernaut, the snapbacks and eleven more on 2026-12-16, and on the dead body, holds and shots that outlive their owner, the unguardable hits after the super flash, the triple assist and Shuma-Gorath's Mystic Stare (F32, F33) on 2026-12-17; 88 are still open
 - [ ] The rest of the Shoryuken board's threads read for anything the catalog lacks (about 380 threads named after infinites, loops and tricks; bead 0cra.29, issue #465)
 
@@ -549,7 +550,7 @@ The user, 2026-12-16: the game's documented bugs, glitches and infinites are fix
     - The list is `pds_exempt_installs` (`src/pl_pds.c`, its rows in `src/rules/pds_exempt_installs.h`); it ships with Hayato's Plasma Field alone. The engine reads ten installs (`PDS_INST_...`, `include/pl_pds.h`), which are the ones that can be listed
     - During an exempt install each repeat still deals 80% of the one before, and the damage floor still frees the opponent (the supervisor's reading, not ruled)
   - [x] The move editor saves move exemptions, group and free-use overrides, and the exempt install list in `src/pl_pds.c`.
-  - [x] Every character's vital is 200, up from 144 (`VITAL_MAX`). The heals and the characters' own vital limits keep their point values
+  - [x] Every character's vital is 200, up from 144 (`VITAL_MAX`). The heals keep their point values. The characters' own vital limits keep their share of the bar (`VITAL_PART`)
   - [x] Training display: under the combat readouts, a row for each counted move the combo has used: its group, its uses, the damage percent of the latest use, its step and what that use lost. The rows stay until the next combo uses a counted move
     - The move is named by its group number: the engine has no move names
   - [x] Move editor: properties set per strength of one move, such as a soft knockdown on the light version and a hard one on the heavy, or a different knock-back power or launch angle. Against an opponent in the air: the "Against an Airborne Opponent" block (knockdown, launch angle and power per version, `air_hit_rules` in `src/rules/air_hit_rules.h`), shown in blue on the canvas, where the arrow's tip can be dragged. Against a grounded opponent: the "Against a Grounded Opponent" block (`ground_hit_rules`, the same fields per version), named on the canvas. The move list reads each version's own knockdown

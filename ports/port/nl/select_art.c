@@ -62,8 +62,8 @@ static int in_use;
 static struct { int made; float ms, most; } sum;     /* for the log, since the scene opened */
 
 #define PLACES (2 + POOL)
-#define FIRST (SELECT_PLACES + SELECT_SHEET_PLACES)
-_Static_assert(SELECT_PLACES == 2 * PICTURES && RD_AHEAD >= FIRST + PLACES, "a place for each picture, after the fight's and the layers'");
+#define FIRST SELECT_SHEET_PLACES
+_Static_assert(SELECT_PLACES == FIRST + PLACES, "a place for each picture, after the layers'");
 
 static int state_of(int* state) {
     return __atomic_load_n(state, __ATOMIC_ACQUIRE);

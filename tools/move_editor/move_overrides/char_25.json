@@ -3,6 +3,7 @@
   "traits": [
     "Yoga Teleport (623 or 421 + PP/KK) goes four ways by the button: it vanishes and comes out by the opponent, in front or behind, near or far.",
     "Yoga Float (214+KK) rises and stays in the air for a while.",
+    "Unfly (22+KK, ground or air): takes off in half the time of the normal Yoga Float, with unfly on; in a float it only turns unfly on. While it is on, air normals are not counted, in any jump and after Yoga Float. It takes a gauge level every 300 frames; assist calls cost 25% of a level more. 22+KK again ends it, and so do a hit and an empty gauge.",
     "Yoga Inferno (236+PP) is a long flame the stick turns up and down; the air version is a separate hyper.",
     "Yoga Strike (236+KK) leaps and, if it catches the opponent, slams them down.",
     "The command throw (63214+HP) can be mashed out of until its time runs out."

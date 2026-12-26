@@ -555,6 +555,22 @@ void pl03_main( PLAYER_WORK *pl_w )
 	PL03_LOCAL_W *lw = ( PL03_LOCAL_W * )pl_w->tlocal ;
 
 	pl03_mirror_main( pl_w ) ;
+	/* Shell Pierce: once it has touched the opponent, hit or guarded, her air attacks are not counted until she lands, is hit
+	   or is caught. In a hit stop too, so it is set before the bounce (jump_hk_dive) */
+	if( pl_w->pl_stance != STANCE_AIR || pl_w->routine_1 == PL_DAMAGE || pl_w->routine_1 == PL_CAUGHT ){
+		if( lw->pierce_free ){
+			lw->pierce_free = 0 ;
+			pl_w->jump_atk_cnt = JATK_ONE ;	/* nothing is kept for the next jump */
+		}
+	} else {
+		if( pl_w->routine_1 == PL_NORM && pl_w->act_st == N_NML_ATCK
+		 && ( pl_w->atck_no & ATCK_NO_MASK ) == pl03_at_jdown_hk && pl_w->hit_flag ){
+			lw->pierce_free = 1 ;
+			pl_w->jump_com_cnt = 0 ;	/* nor does an air special or an air guard from before it stop them */
+			pl_w->air_guard_cnt = 0 ;
+		}
+		if( lw->pierce_free ) pl_w->jump_atk_cnt = -1 ;
+	}
 	if( pl_w->combo_cnt <= 0 ) lw->shot_dash_cnt = 0 ;	/* the combo is over: the shot dash cancels start over (shot_dash_ck) */
 	if( lw->dash_up && !( pl_w->routine_1 == PL_NORM && pl_w->act_st == N_AIR_DASH ) ) lw->dash_up = 0 ;	/* the cancelled dash never started */
 	if( lw->shot_out && !shot_move_ck( pl_w ) ) lw->shot_out = 0 ;	/* the move is over, or was cut off: no more dash cancel */

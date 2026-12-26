@@ -22,10 +22,10 @@ Common cause of 0e-G1 to 0e-G7: Venom's web grabs the victim with `catch_type` 1
 - How: nearly dead opponent; Bison's Beta assist called; Venom's web; DHC into Hood's HCF+KK (FAQ "Grave Yard Glitch"). Storm version: web on a near-KO Storm, DHC into Hood.
 - Sources: FAQ (Will Moose, "Grave Yard Glitch"); GameFAQs 8306 (Akuma Hokoru, "Life After Death"); SRK thread 44893 (a CPU Venom/Anakaris interaction that left a player at zero health but alive, not reproduced); web-community.md (Jmcrofts video, EventHubs 2021); web-official.md (EventHubs 2025-08-12, Khanage video; Neoseeker summary).
 - Versions in the sources: not stated.
-- Cause: the last Memory hits go through `catch_damage` -> `catch_hit_set` -> `dm_life_take` (`src/pl_dmg.c:2449-2455`, `2281-2297`) onto a fighter the stale effect already set to `PL_NORM`. Vital reaches 0, `ko_flag = 0xff` and `dm_ko_req` run (KO counter, KO effect), but nothing moves the fighter to `N_DOWN`. A KO is carried out only by the fighter's own `act_down` (`src/pl_main.c:1434-1478`: `pl_appear_set`, `change_req = 2`, then `change_next`, `src/pl_team.c:952-986`). `ko_ck` (`src/vs_sys.c:225-246`) sums team vital; `pl_change_ck` (`src/pl_com.c:1181-1235`) checks the partner's vital; no command check reads own vital. Confidence: medium for "stays standing"; low for Bison's part (not found; two untested ideas: the assist's hit changes the timing, or the second fighter on screen changes `team_no` bookkeeping in `change_hyper`, `src/pl_team.c:1101-1108`).
-- In our build: yes, shown in round 2: Ryu at 1 vitality (no-KO rule off), Venom's Web and a DHC into B.B. Hood's Beautiful Memory; the last hits take him to 0 (tick 520) and he is not knocked out: he gets up with an empty bar and acts for the 350 ticks left. The `team_ko_set` code in `src/pl_dmg.c` is a home rule for shared vital and does not catch it.
-- The mod today: nothing. Vital is 200 for all and does not change the path.
-- Fix idea: a safety net in `pl_main`: any fighter with `routine_1 == PL_NORM`, `vital_new == 0` and `ko_flag` is put through `dm_ko_set3` (the blow a throw KO gets). Together with 0e-G1's fix. It also covers other stale-release bugs.
+- Cause: the last Memory hits go through `catch_damage` -> `catch_hit_set` -> `dm_life_take` (`src/pl_dmg.c`) onto a fighter the stale effect already set to `PL_NORM`. Vital reaches 0, `ko_flag = 0xff` and `dm_ko_req` run (KO counter, KO effect), but nothing moves the fighter to `N_DOWN`. A KO is carried out only by the fighter's own `act_down` (`src/pl_main.c`: `pl_appear_set`, `change_req = 2`, then `change_next`, `src/pl_team.c`). `ko_ck` (`src/vs_sys.c`) sums team vital; `pl_change_ck` (`src/pl_com.c`) checks the partner's vital; no command check reads own vital. Confidence: medium for "stays standing"; low for Bison's part (not found; two untested ideas: the assist's hit changes the timing, or the second fighter on screen changes `team_no` bookkeeping in `change_hyper`, `src/pl_team.c`).
+- In our build: fixed (F2). Before, shown in round 2: Ryu at 1 vitality (no-KO rule off), Venom's Web and a DHC into B.B. Hood's Beautiful Memory; the last hits take him to 0 (tick 520) and he is not knocked out: he gets up with an empty bar and acts for the 350 ticks left. The `team_ko_set` code in `src/pl_dmg.c` is a home rule for shared vital and does not catch it.
+- The mod today: `pl_stand_ko_ck` (`src/pl_main.c`): he falls and the next fighter comes in.
+- Fix idea: done.
 - Recommendation: **fix**: a dead fighter that fights on can decide a match.
 
 ### 0e-G3 Slow Death
@@ -33,10 +33,10 @@ Common cause of 0e-G1 to 0e-G7: Venom's web grabs the victim with `catch_type` 1
 - How: Venom and B.B. Hood; kill with 0e-G2; P2 tags out the dead point; repeat (FAQ).
 - Sources: FAQ (Will Moose, "Slow Death Glitch").
 - Versions in the sources: not stated.
-- Cause: first half explained (tagging out a dead standing point is allowed: `pl_change_ck` has no own-vital test). The slowdown is not found. KO slow motion is `hyper_ef_ko_*` (`src/hyper_ef.c:218-238`, `SLOW_HALF` for 64 frames, only when `vital_new == 0 && team_no == 0`) and does not stay on. Round 3 saw the second kill leave the dead fighter lying in `N_DOWN` with a growing pile of one effect's works (about 32 of `ef` 0501), and the work pool emptying (`work_rest_cnt` 173 down to 3 or 4 and staying there), so no new effect can come out; `slow_bit` stays 0, so no slowdown was seen. Whether the real game's slowdown follows from the empty pool is not shown. Confidence: low for the slowdown, high for the pool.
-- In our build: yes for the second kill and the pool: shown in round 3 (Strider killed the same way after Ryu is tagged out, the screen filling with his effect sprites); the slowdown itself was not seen.
-- The mod today: nothing.
-- Fix idea: the 0e-G2 safety net removes the precondition.
+- Cause: first half explained (tagging out a dead standing point is allowed: `pl_change_ck` has no own-vital test). The dead fighter who tags out goes to the first partner's place. The next one to die asks for the partner every frame (`act_down`), `change_next` (`src/pl_team.c`) saw the dead first partner and did nothing, and each ask made one appearance effect (`pl_appear_set`). The pool of works empties in about 100 frames (174 to 3) and nobody comes in, also when a living fighter is in the second place. The real game's slowdown is not seen in the port (`slow_bit` stays 0). Confidence: high.
+- In our build: fixed (F2). Before: yes for the second kill and the pool: shown in round 3 (Strider killed the same way after Ryu is tagged out, the screen filling with his effect sprites); the slowdown itself was not seen.
+- The mod today: `pl_stand_ko_ck` (`src/pl_main.c`) and `change_next` (`src/pl_team.c`).
+- Fix idea: done, in two places: a fighter a hold knocked out can no longer tag out (he falls), and `change_next` takes the living partner. The Leaf Shield's corpse (1c-G2, 1c-G3) still can; that is the open question there.
 - Recommendation: **fix**: by 0e-G2; **decide** nothing else. Needs a test run with the work-pool count and `slow_bit` logged if it still shows after 0e-G2.
 
 ### 0e-G4 Mega Man glitch (the charged Buster comes out after Mega Man's death)
@@ -44,10 +44,10 @@ Common cause of 0e-G1 to 0e-G7: Venom's web grabs the victim with `catch_type` 1
 - How: P1 Venom and Hood; P2 Mega Man charges HP; P1 takes him to low vital, then uses the glitch to kill him (FAQ "Megaman Glitch").
 - Sources: FAQ (Will Moose, lines 767-775).
 - Versions in the sources: not stated.
-- Cause: a consequence of 0e-G2. Mega Man stands at vital 0 in `PL_NORM`, so `pl1c_com_ck` (`src/s_pl1c.c:466`) runs and `buster_ck` (`:481-492`, `com_buster[]` at `:54`) releases the held HP. `sp_ok_common_ck` (`src/pl_com.c:1862-1884`) does not test `vital_new` or `ko_flag`. `shl1c_01_set` (`src/shl1c_01.c:19`) uses `lw->charge_lv` as the hit count (`obj_flag`). `pls1c_02_move` (`src/pls1c_02.c:154-159`) stops the glow on death but keeps `charge_lv`. Confidence: medium-high for the chain.
-- In our build: yes (follows 0e-G2), shown in round 2: Mega Man at 1 vitality charging HP, webbed by Venom and DHC'd into Hood's Beautiful Memory; the last hits take him to 0 (tick 519) without a knock-out, he lets go of the charge, the charged Buster fires (tick 525) and hits Hood 4 times while he stands with an empty bar.
-- The mod today: nothing.
-- Fix idea: 0e-G2's safety net; or `sp_ok_common_ck` returns 0 when `pl_w->vital_new <= 0` (check that no code relies on a dead fighter acting, for example the SonSon/Servbot armour code in `dm_ko_req`).
+- Cause: a consequence of 0e-G2. Mega Man stands at vital 0 in `PL_NORM`, so `pl1c_com_ck` runs and `buster_ck` (`com_buster`; all in `src/s_pl1c.c`) releases the held HP. `sp_ok_common_ck` (`src/pl_com.c`) does not test `vital_new` or `ko_flag`. `shl1c_01_set` (`src/shl1c_01.c`) uses `lw->charge_lv` as the hit count (`obj_flag`). `pls1c_02_move` (`src/pls1c_02.c`) stops the glow on death but keeps `charge_lv`. Confidence: medium-high for the chain.
+- In our build: fixed (F2). Before, shown in round 2 (it follows 0e-G2): Mega Man at 1 vitality charging HP, webbed by Venom and DHC'd into Hood's Beautiful Memory; the last hits take him to 0 (tick 519) without a knock-out, he lets go of the charge, the charged Buster fires (tick 525) and hits Hood 4 times while he stands with an empty bar.
+- The mod today: `pl_stand_ko_ck` (`src/pl_main.c`): he falls before the Buster starts.
+- Fix idea: done by 0e-G2's.
 - Recommendation: **fix**: by 0e-G2.
 
 ### 0e-G5 Web DHC into Strider's Ragnarok (the opponent can move)
@@ -66,10 +66,10 @@ Common cause of 0e-G1 to 0e-G7: Venom's web grabs the victim with `catch_type` 1
 - How: Venom and Omega Red (Alpha assist, Coil); call the assist, Venom's web from full screen; P2 holds up, then does any move (FAQ). SRK thread 9265 (System_1, 2004, Dreamcast): "once the web comes off P2 can attack or do specials and they will come out upside down". SRK thread 44893 (2008, DC): the web can be applied while the assist's hit pushes the target; Omega Red's Coil leaves the target webbed, flung, upside down.
 - Sources: FAQ (Will Moose, "Upside Down Glitch"); SRK 9265, 44893.
 - Versions in the sources: Dreamcast (SRK 9265, 44893).
-- Cause: `shl30_01_catch_pos` (`src/shl30_01.c:1547-1590`) calls `catch_pos_set` (`src/pl_dm.c:40-70`), which writes the victim's `rot[2]` (`:69`), and the Coil's chase and throw phases have no `PL_CAUGHT` check (only the hold phase has, `shl30_01_head_hold`, `:770-780`). The web's `pl_stand_ret` frees the victim while the Coil still writes. Only `pl_act_set` (`src/pl_act.c:1545`), `pl_damage` (`:374`) and the caught-init functions clear `rot[2]`; `pl_jump_ret`/`pl_jump_ret2` (`:113-143`) do not. Confidence: low-medium (hypothesis; the Coil's later phases `:1100-1300` not traced).
-- In our build: the double catch yes, shown in round 1: Omega Red's alpha assist (Coil) called 4 ticks before Venom's Web; both hold Ryu, he is tumbled sideways and his height goes below the floor line (y down to -64) before they let him fall. Not shown: a lasting upside-down pose; he is up at once after the release, so the page's last step (`rot[2]` left set) did not happen in this run.
-- The mod today: nothing.
-- Fix idea: stop calling `shl30_01_catch_pos` when the victim is not `PL_CAUGHT` by this Coil; and clear `rot[2]` and `rot_ofs_y` in `pl_jump_ret2` (cheap, cures any stale rotation).
+- Cause: the coil takes the webbed fighter over (`catch_w` becomes Omega Red's); the web's effect still ends by its own timer and frees him (`pl_stand_ret` in `pls0e_04_mash`, `src/pls0e_04.c`), while the coil's throw went on placing him: `shl30_01_catch_pos` (`src/shl30_01.c`) calls `catch_pos_set` (`src/pl_dm.c`), which writes `rot[2]`. Only the hold phase (`shl30_01_head_hold`) asked whether he was still caught. In the air nothing cleared `rot[2]`: `pl_act_set` does, `jump_ret_set` (`src/pl_act.c`) did not. Confidence: high (traced).
+- In our build: fixed (F10). Before, the double catch shown in round 1: Omega Red's alpha assist (Coil) called 4 ticks before Venom's Web; both hold Ryu, he is tumbled sideways and his height goes below the floor line (y down to -64) before they let him fall. Round 3 (30-G1) showed the lasting pose too.
+- The mod today: the coil lets go as soon as he is not its own (`shl30_01_held_ck`, `src/shl30_01.c`), and every return to the jump is upright (`jump_ret_set`, `src/pl_act.c`).
+- Fix idea: done, both halves. It was: stop calling `shl30_01_catch_pos` when the victim is not `PL_CAUGHT` by this Coil; and clear `rot[2]` and `rot_ofs_y` in `pl_jump_ret2` (cheap, cures any stale rotation).
 - Recommendation: **fix**: small and local; the `rot[2]` clear is harmless.
 
 ### 0e-G7 Web with other catchers and DHCs (Iron Man assist, Jin Cyclone, Anakaris, Spider-Man and Magneto capture assists)

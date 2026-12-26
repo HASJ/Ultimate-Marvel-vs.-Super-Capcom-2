@@ -6,6 +6,7 @@
 #include <windows.h>
 
 #include "build_inputs.h"
+#include "game_data.h"
 #include "game_run.h"
 #include "measure.h"
 #include "netplay_test.h"
@@ -177,21 +178,23 @@ static void free_inputs(TestInputs *in)
 static bool take_inputs(Probe *p, TestInputs *out, char **err)
 {
     char *patch = test_files_format("patches/%s", p->patch), judge[32], *text;
-    const char *const folders[] = {"disc", "movelists", "paintings", "sections", "selects", patch};
+    GameData data;
     Inputs l = {0};
     StrList files = {0}, settings = {0};
-    bool ok = test_files_list(p->dist, false, &files);
-    if (!ok) *err = test_files_format("%s cannot be listed", p->dist);
+    bool ok = game_data_read(p->dist, &data, err);
+    if (ok && !(ok = test_files_list(p->dist, false, &files))) *err = test_files_format("%s cannot be listed", p->dist);
+    strlist_push(&data.folders, "disc");
+    strlist_push(&data.folders, patch);
     for (size_t i = 0; ok && i < files.n; i++)
         if (_stricmp(files.v[i], GAME_RUN_EXE) == 0 || (strlen(files.v[i]) > 4 && _stricmp(files.v[i] + strlen(files.v[i]) - 4, ".dll") == 0))
             ok = add_file(p, &l, files.v[i], err);
     strlist_free(&files);
-    for (size_t k = 0; ok && k < N(folders); k++) {
-        char *dir = test_files_join(p->dist, folders[k]);
+    for (size_t k = 0; ok && k < data.folders.n; k++) {
+        char *dir = test_files_join(p->dist, data.folders.v[k]);
         TestFilesState state = test_files_state(dir);
         if (state == TEST_FILES_FOLDER && (ok = test_files_walk(dir, &files))) {
             for (size_t i = 0; ok && i < files.n; i++) {
-                char *path = test_files_join(folders[k], files.v[i]);
+                char *path = test_files_join(data.folders.v[k], files.v[i]);
                 ok = add_file(p, &l, path, err);
                 free(path);
             }
@@ -202,6 +205,7 @@ static bool take_inputs(Probe *p, TestInputs *out, char **err)
         }
         free(dir);
     }
+    game_data_free(&data);
     free(patch);
     game_run_settings(&settings, p->o->sound);
     strlist_push(&settings, p->o->trace ? "trace" : "no trace");

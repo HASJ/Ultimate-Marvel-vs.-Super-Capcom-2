@@ -68,7 +68,8 @@ typedef struct {
     uint16_t palette;       /* the first entry the texels index */
     uint8_t hires;          /* the port's own art, its texels finer than the game's pixels: a back end that draws larger
                                reads it bilinear where it falls, with none of the pixel art's filters; 2: and its shape is
-                               not put on the game's pixels either */
+                               not put on the game's pixels either; 3: but for its corners, which go to whole ones, as
+                               those of the game's own picture in its frame do */
 } RD_STATE;
 
 /* the palette drawn with: the game's own RD_PALETTE_GAME colours, then the port's; the PSP and the 3DS have only the
@@ -91,6 +92,9 @@ void rd_fog_density(uint32_t reg);
 void rd_begin_frame(void);
 /* set by a front end for a frame it won't show: its strips are dropped, and the library's models not made */
 extern int rd_discard;
+/* with rd_discard: the frames lead to a fight that is shown next (a replay's select and loading), so that what takes long
+   to make for it is begun */
+extern int rd_lead_in;
 /* set by a front end whose pixels' centres aren't the game's columns' (the 3DS stretched): an upright quad's sides
    are moved to the game's pixel edges, so that it covers the columns it does at 640 wide and tiles the game puts a
    fraction apart meet as they do there */
@@ -205,10 +209,10 @@ static inline int rd_flat_side(const RD_FLAT* p, const RD_FLAT* q) {
 #if !defined(__PSP__) && !defined(__3DS__)
 /* The port's own large pictures, which would hold up the frame that first draws them: set before a frame, a back end
    with textures of its own (rd_gpu.c, rd_gl1.c) takes them ahead, about rd_ahead_bytes a frame, and keeps them while
-   they are here, the first ones first. 16 bits a texel, drawn bilinear and clamped. A NULL is skipped. The fight's
-   pictures have the first 16 places (nl_painting.c), the select screens' layers the next 6 (select_sheet.c), and their
-   paintings the others (select_art.c) */
-#define RD_AHEAD 36
+   they are here, the first ones first. 16 bits a texel, drawn bilinear and clamped. A NULL is skipped. The select
+   screens' have the first SELECT_PLACES (select_art.h), as the player is looking at them; then the fight's, which are
+   made from the pick on (nl_painting.c) */
+#define RD_AHEAD 56
 #define RD_AHEAD_BYTES (1u << 20)
 extern const RD_TEXTURE* rd_ahead[RD_AHEAD];
 extern uint32_t rd_ahead_bytes;        /* RD_AHEAD_BYTES; a screen that has little else to draw may ask for more */

@@ -11,6 +11,7 @@
 #include "pl_pds.h"
 #include "pl_pbgc.h"
 #include "pl_punish.h"
+#include "pl_unfly.h"
 #include <stddef.h>
 #include <stdint.h>
 #include "pl05_def.h"
@@ -800,6 +801,7 @@ static int dc_training_get_snapshot( MVC2_TRAINING_SNAPSHOT *out )
 			if( lv > 19 ) lv = 19 ;
 		}
 		pct = ( float )dm_hit_rate_tbl[0][lv] / 32.0f * 100.0f ;
+		if( opp != NULL && pt != NULL && pl_full_hit_ck( opp, pt ) ) pct = 100.0f ;	/* after a Plasma Combo is left (src/pl_act.c) */
 		if( opp != NULL && ( m = pl_wall_splat_next_pct( opp, pct ) ) ) pct = ( float )m ;	/* the move after a wall splat: the step in the scaling's place (src/pl_bounce.c) */
 		if( pt != NULL && pt->v_combi_cnt >= 2 ) pct *= 0.875f ;
 		sd->damage_scale_pct = ( short )( pct + 0.5f ) ;
@@ -1172,7 +1174,7 @@ static const TR_WATCH_FIELD tr_watch_fields[] = {
 	/* timers */
 	TRW_AUTO( timer0 ), TRW_AUTO( timer1 ), TRW_AUTO( delay_flag ), TRW_AUTO( delay_timer ), TRW_AUTO( hyper_bg ),
 	TRW_AUTO( hyper_bg_tm ), TRW_AUTO( hyper_stop_flag ), TRW_AUTO( hyper_stop_timer ), TRW_AUTO( wall_hit_flag ),
-	TRW_AUTO( wall_ng_timer ), TRW_AUTO( wall_wide_timer ), TRW_AUTO( jump_atk_cnt ), TRW_AUTO( jump_com_cnt ),
+	TRW_AUTO( wall_ng_timer ), TRW_AUTO( wall_wide_timer ), TRW_AUTO( jump_atk_cnt ), TRW_AUTO( jump_com_cnt ), TRW_AUTO( unfly_on ), TRW_AUTO( unfly_acc ),
 	TRW_AUTO( jump_dash_cnt ), TRW_AUTO( air_jump_cnt ), TRW_AUTO( sp_ng_timer ), TRW_AUTO( atck_ng_timer ),
 	TRW_AUTO( team_ng_timer ), TRW_AUTO( push_ng_timer ), TRW_AUTO( guard_ng_timer ), TRW_AUTO( cancel_timer ),
 	TRW_AUTO( atck_plus_timer ), TRW_AUTO( def_plus_timer ), TRW_AUTO( speed_up_timer ), TRW_AUTO( speed_plus_timer ),
@@ -1907,15 +1909,9 @@ static int dc_training_set_char_state( int side, int kind, int a, int b )
 		}
 		return 0 ;
 	}
-	case MVC2_CS_SENTINEL_UNFLY :
-		if( w->pl_type != PL_SENTINEL ) return 0 ;
-		if( a ){
-			w->jump_atk_cnt = -1 ;
-			w->jump_com_cnt = 0 ;
-			w->air_guard_cnt = 0 ;
-		} else {
-			w->jump_atk_cnt = JATK_ONE ;
-		}
+	case MVC2_CS_UNFLY :
+		if( !pl_unfly_flight( w ) ) return 0 ;
+		pl_unfly_set( w, a != 0 ) ;
 		return 1 ;
 	case MVC2_CS_ROGUE_BUFF : {
 		Sint32 *tm = NULL ;
@@ -2282,10 +2278,9 @@ static int dc_training_get_char_state( int side, int kind, int *out_a, int *out_
 		else if( w->speed_plus_timer > 0 ){ a = 3 ; b = w->speed_plus_timer ; }
 		else if( w->armor_timer_flag && w->armor_timer > 0 ){ a = 4 ; b = w->armor_timer ; }
 		break ;
-	case MVC2_CS_SENTINEL_UNFLY :
-		if( w->pl_type != PL_SENTINEL ) return 0 ;
-		a = ( ( ( ( Uint8 )w->jump_atk_cnt ) & JATK_P_MASK ) > 1 ||
-		      ( ( ( Uint8 )w->jump_atk_cnt ) & JATK_K_MASK ) > 0x10 ) ? 1 : 0 ;
+	case MVC2_CS_UNFLY :
+		if( !pl_unfly_flight( w ) ) return 0 ;
+		a = w->unfly_on ;
 		b = ( int )( Uint8 )w->jump_atk_cnt ;
 		break ;
 	case MVC2_CS_ROGUE_BUFF :

@@ -8,13 +8,13 @@ Paths in this page are relative to `tools/c`.
 | In the run folder | How |
 |---|---|
 | `mvc2dc.exe`, every DLL beside it, `patches/<id>/` of the build | copied; the program and the patch's DLL must have the hashes that `build_inputs.txt` lists |
-| `disc`, `sections`, `paintings`, `movelists`, `selects` | junctions to the build's folders |
+| `disc`, and every folder that the install's `game_data.txt` names ([game_data](game_data.md)) | junctions to the build's folders |
 | `mvc2.cfg` | `mode = dc` and `log = on`, all else at the game's defaults; never the player's |
 
 - There is no memory card file.
 - A build without `build_inputs.txt` does not say which patch is its own, so all its patches are junctions and nothing is compared.
 - `patches` itself is the run's own folder, because the game's `--patch-check` makes `patches/_tmp_tamper_test` in it.
-  `disc`, `sections`, `paintings`, `movelists` and `selects` are only read by the game.
+  The linked folders are only read by the game.
 - **Removing a run folder removes the junctions, never what they lead to.**
   `game_folder_strip` takes the junctions out first and deletes copies only when no junction is left; `np_rmtree`, which clears the folder of a killed run, stops at junctions.
   Use nothing else on such a folder.

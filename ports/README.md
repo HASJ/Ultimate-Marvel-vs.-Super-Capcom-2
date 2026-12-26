@@ -103,6 +103,11 @@ That makes the Dreamcast version alone, `mvc2dc.exe`. The arcade version is swit
     ninja -C build
     build/mvc2 [--arcade | --dc] [FOLDER]
 
+In a new git worktree one command does all of it, from nothing to an installed `ports/build-dist` that the tests can use
+(it builds `tools/c`, finds the main checkout's SDL3 and copies its disc data; run again, it builds only what changed):
+
+    pwsh -NoProfile -NonInteractive -File ports/tools/worktree_build.ps1
+
 The game's C, symbols and pointer tables come from the folder above. To use a separate checkout of the decomp, pass
 `-DMVC2_DECOMP=FOLDER` and make its tables with `tools/pointers.py` (and `PROGRAM=dc`).
 
@@ -117,6 +122,7 @@ the move editor has not saved into gets the mod's data of every character. A cha
 the install and is named. The install prints one line for each file it rebuilt and a last line with the counts
 (`character data: 56 characters checked, 0 rebuilt`); a second install changes nothing (`docs/SPRITE_TOOLS.md`).
 The install also runs `tools/c/build/state_list_check.exe` (GekkoNet's state list against the build's names, `ports/NETPLAY.md`, "The state list"): it stops when a line of `port/naomi/state_mod.c` names nothing in the build or when more bss than it allows is named by no line.
+It writes `game_data.txt` as well, the data files it put in folders (movelists, sections, paintings) and what each is made from, which `mvc2_test` goes by (`tools/c/docs/lib/game_data.md`): install such a file with `install_data_copy` or `install_data_made` (`ports/CMakeLists.txt`), or the install stops and names it.
 Last of all it copies `build_inputs.txt`: what the installed `mvc2dc.exe` and `dc_game.dll` were made from, each file with its
 hash. Every full Windows build in the repository writes it (`build/build_inputs.txt`, `tools/c/docs/lib/build_inputs.md`).
 
@@ -148,14 +154,16 @@ end-to-end test of their own, `ports/tools/sections_test.ps1`: scripted fights o
 compared pixel by pixel. It needs an installed build and Node.js.
 `tools/c/build/mvc2_test run sections` runs it in its parts; by itself it writes `ports/build/sections_test/report.txt`.
 
-The hyper cut-in, the tag freeze and the team hyper show the fighters' paintings, and the life bars of the port's looks
-their faces (`port/nl/nl_painting.c`). The build packs
-the colour maps (`assets/portraits/maps/v2`), the frames and the glow (`assets/portraits/cutin`) into `build/paintings`,
-again only when they change, and the install puts them in the prefix's `paintings` folder (about 53 MB, half
-of it the paintings in their own colours and the faces, for the new select screens, `port/nl/select_art.c`). The PSP, the
-3DS and the MiSTer show the game's own pictures. `ports/tools/paintings_test.ps1` is their end-to-end test: it needs an
-installed build and Node.js.
-`tools/c/build/mvc2_test run paintings` runs it; by itself it writes `ports/build/paintings_test/report.txt`.
+The hyper cut-in, the tag freeze, the team hyper, the variable counter and the versus screen show the fighters'
+shouting drawings, and the life bars their paintings' faces (`port/nl/nl_painting.c`). The build packs the colour maps
+(`assets/portraits/maps/v2`; `assets/portraits/shout`, only the fighters whose `.lut` is there), the frames and the
+glow (`assets/portraits/cutin`) into `build/paintings`, again only when they change, and the install puts them in the
+prefix's `paintings` folder (about 27 MB of paintings and 2 MB for each drawing, and
+for the new select screens, `port/nl/select_art.c`, about 26 MB of the paintings in their own colours and the faces). A fighter without a packed drawing
+shows his painting in its places. The PSP, the 3DS and the MiSTer show the game's own pictures.
+`ports/tools/paintings_test.ps1` is their end-to-end test: it needs an installed build and Node.js.
+`tools/c/build/mvc2_test run paintings` runs it; by itself it writes `ports/build/paintings_test/report.txt`, and
+`-Part NAME` does one of its parts, `-Only NAMES` the named runs alone.
 
 The SDL builds' own screens (the controls screen, the training HUD and notes, the name boxes, the playback list and the
 netplay menu) draw text in any language. ASCII is the 5 by 7 font; every other character is GNU Unifont 18.0.01's
@@ -404,7 +412,7 @@ guard/pushblock/air & ground tech/incoming/variable counter/counter-tag (`COUNTE
 for 8 facing-normalized slots, `ONCE`/`LOOP`/`RANDOM`/`WEIGHTED` playback, `AS RECORDED`/`INSTANT` timing,
 `MANUAL`/`ON BLOCK`/`ON HIT`/`ON WAKEUP`/`ON TECH` reversal triggers, per-slot weights `0..10` as `td_rec_*`, and
 `.mvc2d` export/import in `recordings/slot_1.mvc2d`..`slot_8.mvc2d`; and `CHARACTERS (3/3)` for the 11
-character-specific states `MVC2_CS_*` — Ruby Heart buff, Sentinel unfly, Rogue buff, Strider Ouroboros, Wolverine
+character-specific states `MVC2_CS_*` — Ruby Heart buff, unfly (every flier), Rogue buff, Strider Ouroboros, Wolverine
 charge, Juggernaut power-up, Silver Samurai install, Zangief mech, Colossus armor, Spiral install, Morrigan's Mirror
 Image (on at no gauge cost, the drain still running; `src/pls03_mirror.c`) — set
 through ABI 5 `port/include/mvc2_training_api.h` / `src/dc/training_api.c`, with native dummy

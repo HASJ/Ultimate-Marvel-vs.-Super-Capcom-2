@@ -100,6 +100,7 @@ A module's text goes in its page, and this README stays the index: a new module 
 - [sha256](docs/lib/sha256.md): SHA-256 of a buffer, a stream and a file
 - [code_hash](docs/lib/code_hash.md): The content hash of a file, exact or as code (comments and blanks reduced)
 - [build_inputs](docs/lib/build_inputs.md): What a finished build read: every file with its hash, the compiler and its options
+- [game_data](docs/lib/game_data.md): The data files of an install and what each is made from, as the install lists them
 - [char_reach](docs/lib/char_reach.md): Which source files are one character's own, and which can run in anybody's match
 - [test_files](docs/lib/test_files.md): UTF-8 paths, lists, patterns and file states for the modules of `mvc2_test`
 - [test_registry](docs/lib/test_registry.md): The registered tests: the form of the files in `tests/registry`
@@ -139,13 +140,14 @@ A module's text goes in its page, and this README stays the index: a new module 
 - [gen_build_inputs](docs/cmd/gen_build_inputs.md): Writes what the programs of a build were made from (`host/build_inputs_main.c`)
 - [gen_patch_api](docs/cmd/gen_patch_api.md): Writes `patch_api_gen.h`, `host_api_fill.c`, `dll_thunks.c` and `patch_id.txt` from `dc.o`
 - [gen_unifont](docs/cmd/gen_unifont.md): Writes the overlays' glyph table from GNU Unifont
-- [paint_pack](docs/cmd/paint_pack.md): Packs the fighters' paintings, their glow and the select screens' faces for the port
+- [paint_pack](docs/cmd/paint_pack.md): Packs the fighters' paintings and shouting drawings, the glow behind them, and the select screens' faces for the port
 - [make_filter_sheet](docs/cmd/make_filter_sheet.md): Builds RGB PNG sheets from 24- or 32-bit BMP captures
 - [sprite_export](docs/cmd/sprite_export.md): Exports sprites or an animation from a `PLxx_DAT.BIN`, with an optional rotated polygon
 - [sprite_import](docs/cmd/sprite_import.md): Adds new sprites to a character file from a recipe
 - [char_dat_build](docs/cmd/char_dat_build.md): Builds a character's `PLxx_DAT.BIN` from its sources, or checks the installed one
 - [state_list_check](docs/cmd/state_list_check.md): Checks GekkoNet's state list against the build's bss variables
 - [shot_coverage](docs/cmd/shot_coverage.md): Measures how well the move runner knows where a move's shots are
+- [trace_compare](docs/cmd/trace_compare.md): Shows where the move runner's preview of one move leaves the game's per-tick trace of it
 - [hit_audit](docs/cmd/hit_audit.md): Lists what decides a hit's outcome outside its hit row
 - [decl_audit](docs/cmd/decl_audit.md): Lists the functions that two files of the game's source declare differently
 - [rule_rows_dump](docs/cmd/rule_rows_dump.md): Writes what the tools read of the mod's 17 rule tables into a folder

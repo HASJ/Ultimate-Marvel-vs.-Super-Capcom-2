@@ -499,27 +499,34 @@ typedef struct PLAYER_WORK {
 	Float	dash_slide_acc;	/* 578: and its brake */
 	Uint8	rb_pen;	/* 57c: reverse beat (pl_rbeat_pct): set on the fighter taking a combo once the attacker cancels into a lighter normal on hit, the percent of damage every later hit of the combo does (dm_calc); 0 none; cleared by combo_reset with dm_hit_cnt */
 	Uint8	rb_cmd;	/* 57d: reverse beat: 1 while the normal under way is one of the character's command normals (rbeat_cmd_nmls, pl_com.c: on the ground by input, in the air by atck_no), whose CG_ATCK_NG frames then do not stop a cancel out of it; a ground one may be cancelled into an air normal once it has left the ground (rbeat_air_ck, pl_act.c); written as each normal starts in pl_nml_atck_ck, cleared by act_st_set when the string ends */
-	Uint8	rb_no;	/* 57e: reverse beat: the strength (0 L, 1 M, 2 H) pl_nml_atck_ck started the normal under way with (a move may rewrite nml_no: Guile's back LK and HK) */
+	Uint8	rb_no;	/* 57e: reverse beat: the strength (0 L, 1 M, 2 H; 0x80 with it for a chain step) pl_nml_atck_ck started the normal under way with (a move may rewrite nml_no: Guile's back LK and HK) */
 	Uint8	pds_pct;	/* 57f: PDS (pl_pds.c): on the fighter taking a hit, the percent of damage this hit of a flagged move deals (0 none); set by pl_pds_on_hit, used once by dm_calc */
 	Uint8	pds_step;	/* 580: PDS: on the fighter taking a hit, how many uses past its free ones this hit's flagged move is on (0 none): the reactions take that many properties off */
-	Uint8	unk_581;	/* 581: was pds_at_vict: only zeroed, never read */
+	Uint8	full_hits;	/* 581: on the fighter taking a combo, once the attacker has left a Plasma Combo in it (pl_chain_leave_ck): his work_no << 4 and 1 + the hits of his still to do 100% (pl_full_hit_ck); 0 not yet; cleared by combo_reset with rb_pen */
 	Uint8	pds_strip;	/* 582: PDS: on the fighter taking a hit, what this hit of a flagged move has lost (PDS_NO_BOUNCE, PDS_NO_HARD, PDS_TECH, the hit stun's cuts in PDS_STUN_MASK, PDS_END; pl_pds.h); 0 nothing. Worked out by pl_bounce_on_damage_pre from pds_step */
 	Uint8	pds_tick;	/* 583: PDS: on a fighter pushed back by a hit whose hit stun is cut, the part of an animation step carried to the next frame (dm_zuri_move) */
-	Uint8	unk_584[20];	/* 584: was pds_at_key, pds_key[6] and pds_cnt[6] (the combo's counts are in pl_pds.c's pds_victims): only zeroed, never read */
+	Sint16	unfly_acc;	/* 584: unfly (pl_unfly.c): the drain's part of a gauge point, in 300ths (UNFLY_DRAIN_FRAMES) */
+	Uint8	unfly_on;	/* 586: unfly (pl_unfly.c): 1 while a flier has the mode on (22+KK) */
+	Uint8	unfly_up;	/* 587: unfly (pl_unfly.c): 1 while 22+KK's take-off runs, two of the flight's steps a frame */
+	Uint8	unk_588[16];	/* 588: was pds_at_key, pds_key[6] and pds_cnt[6] (the combo's counts are in pl_pds.c's pds_victims): only zeroed, never read */
 	Uint8	pds_slot;	/* 598: PDS: on the fighter taking a hit, 1 + the slot of pds_key this hit's flagged move is in; 0 when the hit is of no flagged move */
-	Uint8	unk_599[6];	/* 599: was pds_lost[6] (kept in pl_pds.c's pds_victims): only zeroed, never read */
+	Uint8	snap_fall_on;	/* 599: the combo on the fighter is a snapback juggle (pds_snap_hit, pl_pds.c): the snapback has struck it, or its point while it was on the field */
+	Uint8	snap_fall_cnt;	/* 59a: how many times in a row that juggle has used its latest move again: the fighter falls that much faster (dm_blow_move) */
+	Uint8	snap_fall_key[3];	/* 59b: that move, as PDS knows it: the character, the kind and the number; all 0 none */
+	Uint8	floor_no;	/* 59e: who puts the fighter on the floor: 1 + the work_no of the fighter behind the last hit or throw he took off it, or that lifted him from it (dm_data_set); a hit that leaves him lying keeps it. 0 none. pl_floor_catch_ck reads it */
 	Uint8	pbgc_stun;	/* 59f: PBGC (pl_main.c): the guard stun a blow guarded during the advancing guard's push would still have, counted down with the push; at the push's end, any left opens pbgc_arm */
 	Uint8	pbgc_arm;	/* 5a0: PBGC: frames left in which the first action the fighter starts gets pbgc_inv (pbgc_action_ck) */
 	Uint8	pbgc_inv;	/* 5a1: PBGC: frames left in which nothing can hit or throw the fighter (pl_move_fight sets dm_flag and the throw timers) */
 	Uint8	fwd_hk_cancel_used;	/* 5a2: Akuma 6HK -> jumping normal cancel used once per combo */
-	Uint8	unk_5a3[0x5a4 - 0x5a3];
+	Uint8	snap_no;	/* 5a3: the partner this fighter's snapback asks for, 1 or 2 (pl_snapback_ck); dm_snap gives it to the fighter it hits */
 } PLAYER_WORK;
 
 #ifdef HOST_PORT
 /* The size and the offsets of PLAYER_WORK are read by files that do not see this header: ports/port/naomi/state_min.c (the
    GekkoNet state list repeats the work at the stride 0x5a4) and ports/port/tools/mtrace.py (POOLS); the move runner takes the
-   offsets of the comments. A field added in the middle moves all of them: take a new field from unk_5a3, or change those lists
-   in the same commit. SHC cannot compile _Static_assert, so the checks are for the port only. */
+   offsets of the comments. A field added in the middle moves all of them, and the end has no free byte: a new field takes the
+   place of one that is only zeroed, never read (unk_588), or change those lists in the same commit. SHC
+   cannot compile _Static_assert, so the checks are for the port only. */
 _Static_assert( sizeof( PLAYER_WORK ) == 0x5a4, "PLAYER_WORK is not 0x5a4 bytes" ) ;
 _Static_assert( __builtin_offsetof( PLAYER_WORK, act_st ) == 0x1d0, "PLAYER_WORK.act_st is not at 0x1d0" ) ;
 _Static_assert( __builtin_offsetof( PLAYER_WORK, disp_x ) == 0xe0, "PLAYER_WORK.disp_x is not at 0xe0" ) ;
@@ -537,9 +544,11 @@ _Static_assert( __builtin_offsetof( PLAYER_WORK, em_atck_w ) == 0x4b8, "PLAYER_W
 _Static_assert( __builtin_offsetof( PLAYER_WORK, hop_stop_cnt ) == 0x55d, "PLAYER_WORK.hop_stop_cnt is not at 0x55d" ) ;
 _Static_assert( __builtin_offsetof( PLAYER_WORK, nml_used ) == 0x560, "PLAYER_WORK.nml_used is not at 0x560" ) ;
 _Static_assert( __builtin_offsetof( PLAYER_WORK, pds_slot ) == 0x598, "PLAYER_WORK.pds_slot is not at 0x598" ) ;
+_Static_assert( __builtin_offsetof( PLAYER_WORK, snap_fall_on ) == 0x599, "PLAYER_WORK.snap_fall_on is not at 0x599" ) ;
 _Static_assert( __builtin_offsetof( PLAYER_WORK, pbgc_stun ) == 0x59f, "PLAYER_WORK.pbgc_stun is not at 0x59f" ) ;
 _Static_assert( __builtin_offsetof( PLAYER_WORK, pbgc_inv ) == 0x5a1, "PLAYER_WORK.pbgc_inv is not at 0x5a1" ) ;
 _Static_assert( __builtin_offsetof( PLAYER_WORK, fwd_hk_cancel_used ) == 0x5a2, "PLAYER_WORK.fwd_hk_cancel_used is not at 0x5a2" ) ;
+_Static_assert( __builtin_offsetof( PLAYER_WORK, snap_no ) == 0x5a3, "PLAYER_WORK.snap_no is not at 0x5a3" ) ;
 #endif
 
 /* pl_tbl: a character's routines */

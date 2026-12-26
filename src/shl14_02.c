@@ -130,12 +130,35 @@ static void shl14_02_grow( PLAYER_WORK *ew );
 static void shl14_02_fly( PLAYER_WORK *ew );
 
 /*==============================================================*/
+/*			The hit check strikes the fighters first and the	*/
+/*			projectiles after them, so em_w is left at the		*/
+/*			projectile when the fruit meets both on one tick:	*/
+/*			it goes back to the fighter (the point first), who	*/
+/*			is then caught, not hit again						*/
+/*==============================================================*/
+static void shl14_02_em_set( PLAYER_WORK *ew )
+{
+	PLAYER_WORK *w ;
+	int i ;
+
+	if( !ew->hit_flag || !ew->em_w->chain_no ) return ;
+	for( i = 0 ; i < 3 ; i ++ ){
+		w = vs_sys_w->team_w[ew->pl_no ^ 1][i] ;
+		if( w->hit_box_no && w->dm_hit_w == ew ){
+			ew->em_w = w ;
+			return ;
+		}
+	}
+}
+
+/*==============================================================*/
 static void shl14_02_shot( PLAYER_WORK *ew )
 {
 	static void ( *shl14_02_shot_jmp[] )( PLAYER_WORK *ew ) = {
 		shl14_02_grow, shl14_02_fly,
 	} ;
 
+	shl14_02_em_set( ew ) ;
 	shl14_02_shot_jmp[ew->routine_2]( ew ) ;
 }
 

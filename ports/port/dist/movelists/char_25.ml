@@ -5,6 +5,7 @@ ASSIST	beta	Yoga Flame (L)	Ground	Yoga Inferno	Pos:-32,Dmg:18,Mid,KD,Projectile
 ASSIST	gamma	Yoga Blast (L)	Anti-air	Yoga Inferno	Pos:-16,Dmg:18,Mid,KD,Projectile
 TRAIT	Yoga Teleport (623 or 421 + PP/KK) goes four ways by the button: it vanishes and comes out by the opponent, in front or behind, near or far.
 TRAIT	Yoga Float (214+KK) rises and stays in the air for a while.
+TRAIT	Unfly (22+KK, ground or air): takes off in half the time of the normal Yoga Float, with unfly on; in a float it only turns unfly on. While it is on, air normals are not counted, in any jump and after Yoga Float. It takes a gauge level every 300 frames; assist calls cost 25% of a level more. 22+KK again ends it, and so do a hit and an empty gauge.
 TRAIT	Yoga Inferno (236+PP) is a long flame the stick turns up and down; the air version is a separate hyper.
 TRAIT	Yoga Strike (236+KK) leaps and, if it catches the opponent, slams them down.
 TRAIT	The command throw (63214+HP) can be mashed out of until its time runs out.

@@ -157,11 +157,11 @@ static Uint8 shock_ck( PLAYER_WORK *pl_w )
 static Uint8 tempest_ck( PLAYER_WORK *pl_w )
 {
 	if( !com_nml_ck( pl_w, com_tempest, &pl_w->com_w0 ) ) return 0 ;
+	if( !*pl_w->gauge_level ) return 0 ;
 	if( pl_w->pl_stance == STANCE_AIR && !pl_w->sjump_flag ){
 		if( pl_w->jump_com_cnt ) return 0 ;
 		pl_w->jump_com_cnt ++ ;
 	}
-	if( !*pl_w->gauge_level ) return 0 ;
 	com_sw_set( pl_w, &pl_w->com_w0 ) ;
 	pl_w->routine_1 = PL_NORM ;
 	act_st_set( pl_w, N_SUPER ) ;
@@ -194,11 +194,11 @@ static Uint8 disrupt_ck( PLAYER_WORK *pl_w )
 static Uint8 grav_ck( PLAYER_WORK *pl_w )
 {
 	if( !com_nml_ck( pl_w, com_grav, &pl_w->com_w2 ) ) return 0 ;
+	if( PL2C_LW( pl_w )->magnet_flag ) return 0 ;
 	if( pl_w->pl_stance == STANCE_AIR && !pl_w->sjump_flag ){
 		if( pl_w->jump_com_cnt ) return 0 ;
 		pl_w->jump_com_cnt ++ ;
 	}
-	if( PL2C_LW( pl_w )->magnet_flag ) return 0 ;
 	com_sw_set( pl_w, &pl_w->com_w2 ) ;
 	pl_w->routine_1 = PL_NORM ;
 	act_st_set( pl_w, N_SPECIAL ) ;

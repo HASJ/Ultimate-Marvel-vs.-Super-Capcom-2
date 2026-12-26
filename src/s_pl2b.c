@@ -235,7 +235,7 @@ static Uint8 snapback_ck( PLAYER_WORK *pl_w )
 /****************************************************************/
 int pl2b_delay_ck( PLAYER_WORK *pl_w )
 {
-	if( clawx_delay_ck( pl_w ) || hbirdie_delay_ck( pl_w ) || weapon_delay_ck( pl_w ) ) return 1 ;
+	if( weapon_delay_ck( pl_w ) || clawx_delay_ck( pl_w ) || hbirdie_delay_ck( pl_w ) ) return 1 ;
 	return 0 ;
 }
 
@@ -253,6 +253,7 @@ static int hbirdie_delay_ck( PLAYER_WORK *pl_w )
 {
 	if( !com_nml_ck( pl_w, com_hbirdie, &pl_w->com_w2 ) ) return 0 ;
 	if( !*pl_w->gauge_level ) return 0 ;
+	if( PL2B_LW( pl_w )->birdie_flag ) return 0 ;
 	pl_w->delay_sp_type = pl2b_sp_hbirdie ;
 	return 1 ;
 }
@@ -1640,7 +1641,7 @@ static void hbirdie_move( PLAYER_WORK *pl_w, PL2B_LOCAL_W *lw )
 			pl_w->cg_type = 0 ;
 			shl2b_00_set( pl_w, 1 ) ;
 		}
-	} else if( !lw->birdie_flag ){
+	} else if( !lw->hbirdie_w ){
 		pl_w->delay_flag = 0 ;
 		pl_w->delay_timer = 0 ;
 		pl_w->hyper_bg = 0 ;

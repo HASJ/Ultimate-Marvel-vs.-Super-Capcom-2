@@ -131,6 +131,7 @@ typedef struct PL03_LOCAL_W {
 	Uint8	shot_gen;		/* which shot owns shot_flag: every shot keeps this number in its sub_type when it is made, and a shot's end frees shot_flag only if the numbers match; a dash cancel adds one, so the shots it leaves flying cannot free the next one's flag */
 	Uint16	dash_lever;		/* the stick a dash cancel was made with: the air dash that is starting goes that way (dash_up is set) */
 	Uint8	shot_dash_cnt;	/* the dash cancels out of a shot move she has made in this combo (shot_dash_ck, PL03_SHOT_DASH_COMBO_MAX); pl03_main sets it to 0 once her combo count is 0, and pl03_tlocal_init clears it with the rest on a tag-in */
+	Uint8	pierce_free;	/* her Shell Pierce (j.2HK) has touched the opponent in this jump, hit or guarded: her air attacks are not counted until she lands, is hit or is caught (pl03_main) */
 } PL03_LOCAL_W;
 
 #endif

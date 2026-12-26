@@ -493,6 +493,20 @@ static void shl30_01_head_wind( PLAYER_WORK *ew, SHL30_01_LOCAL_W *lw );
 static void shl30_01_head_hold( PLAYER_WORK *ew, SHL30_01_LOCAL_W *lw );
 static void shl30_01_head_throw( PLAYER_WORK *ew, SHL30_01_LOCAL_W *lw );
 static void shl30_01_head_drain( PLAYER_WORK *ew, SHL30_01_LOCAL_W *lw );
+static void shl30_01_head_wind_set( PLAYER_WORK *ew, SHL30_01_LOCAL_W *lw );
+
+/*==============================================================*/
+/*			Whether the coil still has the opponent: caught,	*/
+/*			and by this player. Another catch of its side can	*/
+/*			let him go, or take him, while the coil holds or	*/
+/*			throws him (Venom's web ends in pl_stand_ret)		*/
+/*==============================================================*/
+static int shl30_01_held_ck( PLAYER_WORK *pl_w )
+{
+	PLAYER_WORK *em_w = pl_w->catch_w ;
+
+	return em_w->routine_1 == PL_CAUGHT && em_w->catch_w->work_no == pl_w->work_no ;
+}
 
 /*==============================================================*/
 /*			The head, while the player is still in the move		*/
@@ -524,6 +538,11 @@ static void shl30_01_head_move( PLAYER_WORK *ew, SHL30_01_LOCAL_W *lw )
 	for( i = 14 ; i > 0 ; i -- ){
 		w = w->work_next ;
 		w->disp_flag = 0 ;
+	}
+	if( ew->routine_1 >= 3 && !shl30_01_held_ck( pl_w ) ){	/* hold, throw or drain, and he is gone: the coil winds back */
+		if( pl_w->routine_2 != 6 ) pl_w->routine_2 = 2 ;	/* 6, the throw, goes on to 7 by itself (shl30_01_head_wind) */
+		shl30_01_head_wind_set( ew, lw ) ;
+		return ;
 	}
 	shl30_01_head_jmp[ew->routine_1]( ew, lw ) ;
 }

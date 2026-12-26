@@ -87,6 +87,7 @@
 #include "c_data.h"
 #include "char_props.h"
 #include "csrc.h"
+#include "engine_values.h"
 #include "pyre.h"
 #include "routine_run.h"
 #include "routine_run_effects.h"
@@ -173,7 +174,8 @@ static StrList and_parts(const char *cond)
  * parameter) and the fighter's values at the move's end (f):
  *   - a test of hit_flag: the preview holds no hit (rr_on_hit, as the move's own run does);
  *   - fp->hit_stop with hit_stop held at 0: hit stop comes only from a hit (main_writes_float_out_of_hit_stop);
- *   - fp->vital_new < N with vital_new held at N or more: only damage lowers it, and the preview holds no hit;
+ *   - fp->vital_new < N (a number or VITAL_PART( N )) with vital_new held at the limit or more: only damage lowers it,
+ *     and the preview holds no hit;
  *   - fp->fly_flag with fly_flag held at 0: a flight starts only on the player's command (the character's fly_ck,
  *     src/s_pl26.c:126 for one), and nothing is pressed in the tail. */
 static bool part_never(RrWork *f, const char *fp, const char *part)
@@ -192,11 +194,13 @@ static bool part_never(RrWork *f, const char *fp, const char *part)
     if (csrc_re_fullmatch(pat, 0, part)) return rrv_get_int(f, "hit_stop", &v) && !v;
     snprintf(pat, sizeof pat, "\\(*\\s*%s\\s*->\\s*fly_flag\\s*\\)*", fp);
     if (csrc_re_fullmatch(pat, 0, part)) return rrv_get_int(f, "fly_flag", &v) && !v;
-    snprintf(pat, sizeof pat, "^\\(*\\s*%s\\s*->\\s*vital_new\\s*<\\s*(\\d+)\\s*\\)*$", fp);
+    snprintf(pat, sizeof pat, "^\\(*\\s*%s\\s*->\\s*vital_new\\s*<\\s*(?:VITAL_PART\\s*\\(\\s*(\\d+)\\s*\\)|(\\d+))\\s*\\)*$", fp);
     if ((z = pyre_match(pyre_cached(pat, 0), part, 0, PYRE_END))) {
-        char *k = pyre_m_group(z, 1);
-        never = rrv_get_int(f, "vital_new", &v) && v >= strtoll(k, NULL, 10);
-        free(k);
+        char *part_n = pyre_m_group(z, 1), *plain_n = pyre_m_group(z, 2); /* VITAL_PART( n ), include/pl_work.h, or a number */
+        int64_t lim = part_n ? ENGINE_VITAL_PART(strtoll(part_n, NULL, 10)) : strtoll(plain_n, NULL, 10);
+        never = rrv_get_int(f, "vital_new", &v) && v >= lim;
+        free(part_n);
+        free(plain_n);
         pyre_match_free(z);
     }
     return never;

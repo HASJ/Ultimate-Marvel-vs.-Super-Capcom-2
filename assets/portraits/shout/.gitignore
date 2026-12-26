@@ -1,0 +1,4 @@
+/art/
+*.parts
+*.parts.json
+__pycache__/

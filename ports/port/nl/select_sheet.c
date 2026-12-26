@@ -247,7 +247,7 @@ uint32_t select_sheet_now(void) {
 }
 
 void select_sheet_frame(void) {
-    const RD_TEXTURE** place = &rd_ahead[SELECT_PLACES];
+    const RD_TEXTURE** place = rd_ahead;
     int waiting = 0;
     for (int i = 0; i < SHEETS; i++) {
         SLOT* s = &slots[i];
@@ -259,7 +259,7 @@ void select_sheet_frame(void) {
             s->took = -1;
         }
         for (int k = 0; k < SHEET_PAGES; k++) {
-            if (k < s->pages && state == MADE) whole &= p[k] == &s->tex[k] && rd_ahead_whole[SELECT_PLACES + i * SHEET_PAGES + k] == s->tex[k].serial;
+            if (k < s->pages && state == MADE) whole &= p[k] == &s->tex[k] && rd_ahead_whole[i * SHEET_PAGES + k] == s->tex[k].serial;
             p[k] = state == MADE && k < s->pages && s->shown && frame_no - s->asked <= KEEP ? &s->tex[k] : NULL;
         }
         s->whole = state == MADE && s->shown && (s->whole || whole);

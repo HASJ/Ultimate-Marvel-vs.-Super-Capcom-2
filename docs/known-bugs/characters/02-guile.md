@@ -9,11 +9,11 @@
 - How: Guile on point with the Alpha (anti-air) assist; snapback with assist 2 (QCF + A2); then the triple-team super (A1 + A2). The "Guile team hyper (Somersault Strike) trick" that the SuperCombo summary says was patched out of the American Dreamcast version is, by the code, this same glitch.
 - Sources: FAQ (Will Moose 2001, "Guiles Blade Lock Glitch"); oocities warganic page, glitch 7 (Gilley); SRK thread 14348 (suki state from the blades, "DC/arcade only", "doesn't work on some versions"); EventHubs/SuperCombo summaries; `code-flint.md` "Guile blade lock glitch".
 - Versions in the sources: "DC/Arcade" (web); US Dreamcast patched, Japanese Dreamcast, Xbox 360 and PS3 still have it (summary); the FAQ gives none.
-- Cause: `pl_snapback_ck` (`src/pl_com.c:1276-1287`) leaves the attacker's `atck_level` at 2 after an A2 snapback; the snapback move does not reset it. The team hyper (`pl02_sp_unison`, `pl02_sp_gattai`, `src/s_pl02.c:2458-2497`) starts the Somersault Strike without setting the level. `shl02_06_init` (`src/shl02_06.c:39-94`) copies `atck_level` and reads `shl02_06_spd[ew->atck_level]` (`:88-90`), a two-entry table: index 2 is past the end. The speed read is garbage (near zero is the likely case), so the crescents never leave the screen or reach the floor, and `shl02_06_move` (`:97-114`) never ends them. Confidence: high for the path, medium for the stuck speed (the bytes after the table were not read).
-- In our build: no. `#if BUILD_DATE >= 20000412` blocks set `atck_level = 1` in `pl02_sp_unison` and `pl02_sp_gattai` (`src/s_pl02.c:2464-2466, 2485-2487`), in `strike_ck` (`:188-190`) and in `strike_delay_ck` (`:278-280`). The Dreamcast build is 20000529; the arcade build (20000225) lacks them. `ports/CMakeLists.txt` lines 730 and 750.
-- The mod today: nothing; the original fix is the only thing that closes it.
-- Fix idea: for any build, clamp the index in `shl02_06_init` (`lvl = ew->atck_level ? 1 : 0`) and in `smr_spd[atck_level]` (`src/s_pl02.c:1269, 1361, 2038`); better, have the snapback restore `atck_level`. The same stale 2 would also break Ruby Heart (`shl13_00.c`) and Gambit (`s_pl28.c:1593`); see `code-flint.md`.
-- Recommendation: **not in our build**: closed by the `BUILD_DATE >= 20000412` blocks. Residual risk: a delayed Crossfire Assault (`crossfire_delay_ck`, `:264-270`) sets no level; whether a stale 2 can reach its crescent (`shl02_06_set( pl_w, 2 )`, `:2059`) was not traced. A test run (A2 snapback, then delayed Crossfire) would settle it.
+- Cause: `pl_snapback_ck` (`src/pl_com.c`) left the attacker's `atck_level` at 2 after an A2 snapback until F4, and the snapback move did not reset it. The team hyper (`pl02_sp_unison`, `pl02_sp_gattai`, `src/s_pl02.c`) starts the Somersault Strike, and the older discs do not set the level there. `shl02_06_init` (`src/shl02_06.c`) copies `atck_level` and reads `shl02_06_spd[ew->atck_level]`, a two-entry table: index 2 is past the end. The speed read is garbage (near zero is the likely case), so the crescents never leave the screen or reach the floor, and `shl02_06_move` never ends them. Confidence: high for the path, medium for the stuck speed (the bytes after the table were not read).
+- In our build: no. `#if BUILD_DATE >= 20000412` blocks set `atck_level = 1` in `pl02_sp_unison`, `pl02_sp_gattai`, `strike_ck` and `strike_delay_ck` (`src/s_pl02.c`). The Dreamcast build is 20000529; the arcade build (20000225) lacks them (`BUILD_DATE` in `ports/CMakeLists.txt`).
+- The mod today: a second lock on top of the original fix. A snapback leaves the level at 1 with either button (F4, [SYS-G4](../system.md); `pl_snapback_ck`, `src/pl_com.c`), so it hands no 2 to the blades or to a delayed Crossfire Assault, which sets no level of its own (`crossfire_delay_ck`, `src/s_pl02.c`).
+- Fix idea: none needed: the snapback, where the 2 came from, no longer writes it (F4). The same 2 broke Ruby Heart ([13-G1](13-ruby-heart.md)) and Gambit ([28-G1](28-gambit.md)).
+- Recommendation: **not in our build**: closed by the `BUILD_DATE >= 20000412` blocks, and at its source by F4.
 
 ### 02-G2 Persistent, stacking Flash Kick (Somersault Strike) projectiles
 - What happens: the Flash Kick super's projectiles stay on screen at the bottom with active hit boxes; "repeating adds more, enough repetitions slow the game heavily".
@@ -22,7 +22,7 @@
 - Versions in the sources: patched out of the Western Dreamcast release and the 2024 collection; present in the arcade and (by implication) Japanese Dreamcast versions. This is exactly the `BUILD_DATE` split of 02-G1.
 - Cause: the same as 02-G1 (my reading; the notes did not link them): crescents with an out-of-range speed are never ended, and each strike spawns three more, which fills the work pool and slows the game. Confidence: low (the link is a reading, not a trace).
 - In our build: no, for the same reason as 02-G1.
-- The mod today: nothing.
+- The mod today: as 02-G1.
 - Fix idea: as 02-G1.
 - Recommendation: **not in our build**: closed with 02-G1 by the `BUILD_DATE >= 20000412` blocks.
 

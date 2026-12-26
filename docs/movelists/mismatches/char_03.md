@@ -204,8 +204,8 @@ Harness note: st_from_hit,contact_cut,keep_act,keep_rec
 - code timer: `shl03_03_illusion_appear:109 timer0 {'LK': 1, 'HK': 1}`
 - code timer: `shl03_03_illusion_land:192 timer0 {'LK': 30, 'HK': 30}`
 - code timer: `shl03_03_jillusion_appear:230 timer0 {'LK': 1, 'HK': 1}`
-- code timer: `illusion_wait:2824 timer0 {'LK': 40, 'HK': 40}`
-- code timer: `jillusion_wait:3226 timer0 {'LK': 30, 'HK': 30}`
+- code timer: `illusion_wait:2840 timer0 {'LK': 40, 'HK': 40}`
+- code timer: `jillusion_wait:3242 timer0 {'LK': 30, 'HK': 30}`
 
 ## Morrigan (03): Finishing Shower `sp_shower:*`
 
@@ -228,9 +228,9 @@ Harness note: st_from_hit
 - code timer: `pls03_00_a_fly:202 timer0 {'LP': 4, 'HP': 4}`
 - code timer: `pls03_00_a_fly:204 timer0 {'LP': 1, 'HP': 1}`
 - code timer: `pls03_00_a_fly:206 timer0 {'LP': 1, 'HP': 1}`
-- code timer: `shower_init:2475 timer0 {'LP': 114, 'HP': 114}`
-- code timer: `shower_wait:2498 timer0 {'LP': 44, 'HP': 44}`
-- code timer: `shower_pose:2525 timer0 {'LP': 70, 'HP': 70}`
+- code timer: `shower_init:2491 timer0 {'LP': 114, 'HP': 114}`
+- code timer: `shower_wait:2514 timer0 {'LP': 44, 'HP': 44}`
+- code timer: `shower_pose:2541 timer0 {'LP': 70, 'HP': 70}`
 
 ## Morrigan (03): Silhouette Blade `sp_silhouette:*`
 
@@ -247,7 +247,7 @@ Input `623+PP`, status OK.
 | vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit
-- code timer: `silhouette_wait:2732 timer0 {'LP': 300, 'HP': 300}`
+- code timer: `silhouette_wait:2748 timer0 {'LP': 300, 'HP': 300}`
 
 ## Morrigan (03): Soul Fist (air) (LP) `sp_soul_air:LP`
 
@@ -320,5 +320,5 @@ Input `air 236+KK`, status OK.
 - code timer: `shl03_03_illusion_appear:109 timer0 {'LK': 1, 'HK': 1}`
 - code timer: `shl03_03_illusion_land:192 timer0 {'LK': 30, 'HK': 30}`
 - code timer: `shl03_03_jillusion_appear:230 timer0 {'LK': 1, 'HK': 1}`
-- code timer: `illusion_wait:2824 timer0 {'LK': 40, 'HK': 40}`
-- code timer: `jillusion_wait:3226 timer0 {'LK': 30, 'HK': 30}`
+- code timer: `illusion_wait:2840 timer0 {'LK': 40, 'HK': 40}`
+- code timer: `jillusion_wait:3242 timer0 {'LK': 30, 'HK': 30}`

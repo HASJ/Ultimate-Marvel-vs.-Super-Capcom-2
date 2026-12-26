@@ -4,6 +4,7 @@
 #ifndef COM_H
 #define COM_H
 
+#define COM_FIX_TIME	0x0010	/* a motion's steps wait 15 frames each: no random number is drawn (com_nml_start, com_nml_lever) */
 #define COM_ATCK_NG	0x0020	/* not while cg_atck_flag & CG_ATCK_ALL: an attack under way */
 #define COM_SW_NOW	0x0040	/* the buttons need no time left on the clock (com_sw_ok) */
 #define COM_NO_SW	0x0080	/* done on the stick alone */

@@ -1793,7 +1793,7 @@ const Sint32 pl04_extra_15[] = {
 
 /* Char_Super 6: coffins_init (Coffin Fall (hyper)) */
 const Sint32 pl04_super_06[] = {
-	CG_FRAME(    0,    2,    4,           0,   627, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
+	CG_FRAME(    0,    2,    4,           0,   627, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,   1 ),
 };
 
 const Sint32 pl04_super_06_loop[] = {
@@ -1839,7 +1839,7 @@ const Sint32 pl04_special_01[] = {
 
 /* Char_Super 8: coffins_init (Coffin Fall (hyper)) */
 const Sint32 pl04_super_08[] = {
-	CG_FRAME(    0,    2,    4,           0,   656, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   3 ),
+	CG_FRAME(    0,    2,    4,           0,   656, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,   3 ),
 };
 
 const Sint32 pl04_super_08_loop[] = {

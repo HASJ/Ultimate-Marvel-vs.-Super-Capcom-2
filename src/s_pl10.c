@@ -2654,14 +2654,13 @@ static int catch_hit_ck( PLAYER_WORK *pl_w )
 	if( !( pl_w->hit_flag & HR_HIT ) ) return 0 ;
 	if( pl_w->em_w->chain_no ) return 0 ;
 	if( pl_w->hit_flag & ( HR_GUARD | HR_ARMOR ) ) return 0 ;
-	if( pl_w != pl_w->em_w->dm_hit_w ) return 0 ;
+	if( pl_w != pl_w->em_w->dm_hit_w && !pl_mate_hit_ck( pl_w, pl_w->em_w ) ) return 0 ;
 	em = pl_w->em_w ;
 	if( em->team_no ) return 0 ;
-	if( em->pl_stance == STANCE_DOWN ) return 0 ;
 	if( !em->vital_new ) return 0 ;
 	if( em->routine_1 != PL_DAMAGE ) return 0 ;
-	em = &pl_work[pl_w->work_no] ;
-	if( em->routine_1 == PL_CATCH ) return 0 ;
+	if( pl_work[pl_w->work_no].routine_1 == PL_CATCH ) return 0 ;
+	if( em->pl_stance == STANCE_DOWN && !pl_floor_catch_ck( pl_w, em ) ) return 0 ;
 	return 1 ;
 }
 

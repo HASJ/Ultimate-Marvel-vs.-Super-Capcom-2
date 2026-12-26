@@ -4,6 +4,7 @@ Sentinel (0x34) — Full Page
 Unique traits
 -------------
   * Flight (214+KK) lasts 900 frames; done again, it ends.
+  * Unfly (22+KK, ground or air): takes off in half the time of the normal flight, with unfly on; in a flight it only turns unfly on. While it is on, air normals are not counted, in any jump and after a flight cancel. It takes a gauge level every 300 frames; assist calls cost 25% of a level more. 22+KK again ends it, and so do a hit and an empty gauge.
   * Rocket Punch (236+P) works on the ground and in the air, once a jump; 623+P is the same move at its strongest.
   * Sentinel Force (236+K) and Hyper Sentinel Force (236+KK) send out drones; he cannot start the hyper while one is out.
   * Plasma Storm (236+PP) is three shots, one every 30 frames; Hard Drive (air 236+PP) is a rush that hits up to nine times, then a fall.

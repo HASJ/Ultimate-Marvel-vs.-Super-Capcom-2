@@ -329,7 +329,7 @@ static int shl17_01_hold( PLAYER_WORK *ew, PLAYER_WORK *pl_w, SHL17_01_LOCAL_W *
 
 	if( lw->catch_flag ){
 		pl_w->catch_flag = 1 ;
-		em = pl_w->catch_w ;
+		em = ew->catch_w ;	/* the grenade's own: a capture that takes Cable meanwhile overwrites his */
 		if( em->vital_new && ( !em->hit_box_no || em->routine_1 != PL_DAMAGE ) ){
 			catch_pos_set( ew, em ) ;
 			em->pos.y = lw->catch_y ;

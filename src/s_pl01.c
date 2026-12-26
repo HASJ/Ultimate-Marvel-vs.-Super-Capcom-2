@@ -2828,6 +2828,23 @@ static void fab_g_wait( PLAYER_WORK *pl_w )
 }
 
 /*==============================================================*/
+/*			The last grab is lost: Zangief is back on the floor	*/
+/*			and the opponent never fell past him. The camera	*/
+/*			and the background go as at the last hit, and the	*/
+/*			step of his fall (fall) lands him					*/
+/*==============================================================*/
+static void ab_g_lost( PLAYER_WORK *pl_w, Uint8 fall )
+{
+	SCR_EXCEP_SET ;
+	pl_w->delay_flag = 0 ;
+	pl_w->delay_timer = 0 ;
+	pl_w->hyper_bg = 0 ;
+	pl_w->hyper_bg_tm = 0 ;
+	pl_w->pos.y = pl_w->ground_y ;
+	pl_w->routine_3 = fall ;
+}
+
+/*==============================================================*/
 /*			Catches the opponent again as they fall past		*/
 /*==============================================================*/
 static void fab_g_catch( PLAYER_WORK *pl_w )
@@ -2851,6 +2868,7 @@ static void fab_g_catch( PLAYER_WORK *pl_w )
 		pl_char_set( pl_w, Char_Catch, 17 ) ;
 		pl_sp_catch_set( pl_w, em ) ;
 	}
+	else if( pl_w->pos.y <= pl_w->ground_y ) ab_g_lost( pl_w, 14 ) ;
 }
 
 /*--------------------------------------------------------------*/
@@ -3584,6 +3602,7 @@ static void uab_g_catch( PLAYER_WORK *pl_w )
 		pl_char_set( pl_w, Char_Catch, 29 ) ;
 		pl_ef_catch_set( pl_w, em ) ;
 	}
+	else if( pl_w->pos.y <= pl_w->ground_y ) ab_g_lost( pl_w, 18 ) ;
 }
 
 /*--------------------------------------------------------------*/

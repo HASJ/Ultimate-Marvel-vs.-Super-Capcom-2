@@ -8,6 +8,7 @@
 #include <winioctl.h>
 
 #include "build_inputs.h"
+#include "game_data.h"
 #include "netplay_test.h"
 #include "proc.h"
 #include "sha256.h"
@@ -16,8 +17,6 @@
 #define N(a) (sizeof(a) / sizeof((a)[0]))
 #define PATCH_DLL "dc_game.dll"
 
-/* What the game only reads, and where its patches lie. */
-static const char *const LINKED[] = {"disc", "sections", "paintings", "movelists", "selects"};
 static const char CONFIG[] = "mode = dc\nlog = on\n";
 
 /* ---- links and copies ---- */
@@ -205,11 +204,15 @@ static char *add_patches(const char *dist, const char *folder, const BuildInputs
     return why;
 }
 
+/* What the game only reads: the disc's data, and the folders of the install's own (game_data.h). */
 static char *add_links(const char *dist, const char *folder)
 {
+    GameData data;
     char *why = NULL;
-    for (size_t i = 0; i < N(LINKED) && !why; i++) {
-        char *from = test_files_join(dist, LINKED[i]), *to = test_files_join(folder, LINKED[i]);
+    if (!game_data_read(dist, &data, &why)) return why;
+    for (size_t i = 0; i <= data.folders.n && !why; i++) {
+        const char *name = i ? data.folders.v[i - 1] : "disc";
+        char *from = test_files_join(dist, name), *to = test_files_join(folder, name);
         if (test_files_state(from) == TEST_FILES_FOLDER) {
             if (!make_link(to, from)) why = test_files_format("%s cannot be linked to (Windows error %lu)", from, GetLastError());
         } else if (i == 0) {
@@ -218,6 +221,7 @@ static char *add_links(const char *dist, const char *folder)
         free(from);
         free(to);
     }
+    game_data_free(&data);
     return why;
 }
 

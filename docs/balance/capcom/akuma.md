@@ -76,3 +76,4 @@
   - [x] frame 3: Duration (ctr) 6 to 3 (move editor)
   - [x] frame 4: Duration (ctr) 4 to 2 (move editor)
   - [x] frame 5: Duration (ctr) 4 to 2 (move editor)
+- [x] Tenma Kuujinkyaku (j236K) pressed too low no longer costs him the jump's attacks and air special (`kuujin_ck`, `src/s_pl1e.c`)

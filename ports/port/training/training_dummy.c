@@ -210,7 +210,7 @@ static const char* const td_atrig_cfg[TDUMMY_ATRIG_COUNT] = {
 static const char* const td_cs_names[] = {
     "NONE",
     "RUBY BUFF",
-    "SENTINEL UNFLY",
+    "UNFLY",
     "ROGUE BUFF",
     "STRIDER OUROBOROS",
     "WOLVERINE CHARGE",
@@ -515,10 +515,11 @@ static void cmd_dirs(const MVC2_TR_FIGHTER* df, uint32_t* out_fwd, uint32_t* out
     }
 }
 
-/* Position-relative guard direction matching pl_guard_req_ck / pl_air_guard_req_ck for crossups. */
+/* Position-relative guard direction matching pl_guard_req_ck / pl_air_guard_req_ck for crossups. In the air the same x
+ * counts as the right side. */
 static uint32_t guard_back_dir(const MVC2_TR_FIGHTER* df, const MVC2_TR_FIGHTER* of) {
-    float ofs = (df->y <= 0.5f) ? (df->dir != 0 ? TD_CROSSUP_OFS : -TD_CROSSUP_OFS) : 0.0f;
-    return (df->x > of->x + ofs) ? JVS_RIGHT : JVS_LEFT;
+    if (df->y > 0.5f) return (df->x >= of->x) ? JVS_RIGHT : JVS_LEFT;
+    return (df->x > of->x + (df->dir != 0 ? TD_CROSSUP_OFS : -TD_CROSSUP_OFS)) ? JVS_RIGHT : JVS_LEFT;
 }
 
 static int opp_has_airborne_attack(const MVC2_TRAINING_SNAPSHOT* snap, int player_side, const MVC2_TR_FIGHTER* of) {
@@ -1166,7 +1167,10 @@ int training_dummy_query_char_state(int side, int kind, int* out_a, int* out_b) 
 int training_dummy_char_state_eligible(int kind) {
     static const struct { int kind, id0, id1; } who[] = {
         { MVC2_CS_RUBY_BUFF, 0x13, 0x15 },              /* Ruby Heart, Amingo */
-        { MVC2_CS_SENTINEL_UNFLY, 0x34, -1 },           /* Sentinel */
+        { MVC2_CS_UNFLY, 0x34, 0x0f },                  /* Sentinel, Doctor Doom */
+        { MVC2_CS_UNFLY, 0x25, 0x26 },                  /* Dhalsim, M. Bison */
+        { MVC2_CS_UNFLY, 0x2a, 0x2c },                  /* Storm, Magneto */
+        { MVC2_CS_UNFLY, 0x2e, 0x33 },                  /* War Machine, Iron Man */
         { MVC2_CS_ROGUE_BUFF, 0x0a, -1 },               /* Rogue */
         { MVC2_CS_STRIDER_OUROBOROS, 0x05, -1 },        /* Strider */
         { MVC2_CS_WOLVERINE_CHARGE, 0x07, 0x39 },       /* Wolverine, Bone Wolverine */
@@ -1186,8 +1190,10 @@ int training_dummy_char_state_eligible(int kind) {
         if (who[i].kind != kind) {
             continue;
         }
-        return api->menu_native(MVC2_TR_NM_HAS_CHAR, who[i].id0, -1) > 0 ||
-               (who[i].id1 >= 0 && api->menu_native(MVC2_TR_NM_HAS_CHAR, who[i].id1, -1) > 0);
+        if (api->menu_native(MVC2_TR_NM_HAS_CHAR, who[i].id0, -1) > 0 ||
+            (who[i].id1 >= 0 && api->menu_native(MVC2_TR_NM_HAS_CHAR, who[i].id1, -1) > 0)) {
+            return 1;
+        }
     }
     return 0;
 }

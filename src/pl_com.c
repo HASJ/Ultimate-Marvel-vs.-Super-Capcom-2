@@ -12,6 +12,7 @@
 #include "pl05_def.h"
 #include "pl2f_def.h"
 #include "pl_act.h"
+#include "pl_unfly.h"
 
 /* each character's least height for an air dash, in 256ths of 2.142857 */
 extern Sint16 air_dash_y_tbl[];
@@ -952,6 +953,7 @@ cpu :
 		Sint8 extra = -1 ;
 		if( excal_assist ) cost += 29 ;
 		else if( throw_assist || pl_w->act_st == N_SPECIAL ) cost += 36 ;
+		if( pl_w->unfly_on ) cost += UNFLY_ASSIST_COST ;
 		if( !pl_w->cpu_flag ){
 			Uint16 dir = latched_dir ? latched_dir : live_dir ;
 			assist_dir_latched[pl_w->pl_no][slot] = 0 ;
@@ -1051,13 +1053,12 @@ Uint8 pl_assist_ck( PLAYER_WORK *pl_w )
 static Uint16 com_vcounter[] = { 3, COM_GROUND | COM_CUT, 0x007d, 0, KEY_BACK, KEY_DOWN | KEY_BACK, KEY_DOWN, KEY_ASSIST } ;
 
 /*==============================================================*/
-static int vcounter_ck( PLAYER_WORK *pl_w, int no )
+static int vcounter_ck( PLAYER_WORK *pl_w )
 {
 	Uint8 tm ;
 
 	if( pl_w->act_st != N_GUARD ) return 0 ;
 	if( vs_sys_work.vs_st >= VS_END_WAIT ) return 0 ;
-	if( vs_sys_work.team_w[pl_w->pl_no][no]->vital_red_wait ) return 0 ;
 	if( vs_sys_work.be_cnt[pl_w->pl_no] != 1 ) return 0 ;
 	if( !com_nml_ck( pl_w, com_vcounter, &pl_w->vcounter_w ) ) return 0 ;
 	if( !*pl_w->gauge_level ) return 0 ;
@@ -1067,9 +1068,9 @@ static int vcounter_ck( PLAYER_WORK *pl_w, int no )
 	else tm = 2 ;
 	if( !vs_sys_work.team_w[pl_w->pl_no][tm]->vital_new ){
 		tm ^= 3 ;
-		if( vs_sys_work.team_w[pl_w->pl_no][tm]->vital_red_wait ) return 0 ;
 		if( !vs_sys_work.team_w[pl_w->pl_no][tm]->vital_new ) return 0 ;
 	}
+	if( vs_sys_work.team_w[pl_w->pl_no][tm]->vital_red_wait ) return 0 ;	/* the partner who comes in, not always the first */
 	pl_w->hit_stop = 0 ;
 	pl_w->partner_no = tm ;
 	pl_w->change_type = 4 ;
@@ -1083,7 +1084,7 @@ static int vcounter_ck( PLAYER_WORK *pl_w, int no )
 /****************************************************************/
 Uint8 pl_vcounter_ck( PLAYER_WORK *pl_w )
 {
-	if( vcounter_ck( pl_w, 1 ) ) return 1 ;
+	if( vcounter_ck( pl_w ) ) return 1 ;
 	return 0 ;
 }
 
@@ -1100,7 +1101,9 @@ int pl_snapback_ck( PLAYER_WORK *pl_w )
 	if( pl_w->cpu_flag ) no = cpu_snapback_sel( pl_w ) ;
 	else if( pl_w->snapback_w.sw & 0x0080 ) no = 1 ;
 	else no = 2 ;
-	pl_w->atck_level = no ;
+	if( !*pl_w->gauge_level ) return 0 ;	/* before the writes: a refused snapback leaves the move under way as it is */
+	pl_w->snap_no = no ;
+	pl_w->atck_level = 1 ;	/* the heavy version with either button: only 0 and 1 index the moves' tables */
 	return 1 ;
 }
 
@@ -1150,7 +1153,8 @@ static Uint8 com_nml_start( PLAYER_WORK *pl_w, Uint16 *com, COM_WORK *cw )
 {
 	cw->cnt = 0 ;
 	if( ( pl_w->pl_sw_new & KEY_LEVER ) == com[4] ){
-		com_timer_set( pl_w, cw ) ;
+		if( com[1] & COM_FIX_TIME ) cw->timer = 15 + COM_TIME_ADD( pl_w ) ;	/* and no Rnd(): see COM_FIX_TIME */
+		else com_timer_set( pl_w, cw ) ;
 		cw->step = 1 ;
 		cw->cnt = 1 ;
 	}
@@ -1162,7 +1166,8 @@ static Uint8 com_nml_lever( PLAYER_WORK *pl_w, Uint16 *com, COM_WORK *cw )
 {
 	if( -- cw->timer <= 0 ) return cw->step = 0 ;
 	if( ( pl_w->pl_sw_new & KEY_LEVER ) == com[cw->cnt + 4] ){
-		com_timer_set( pl_w, cw ) ;
+		if( com[1] & COM_FIX_TIME ) cw->timer = 15 + COM_TIME_ADD( pl_w ) ;	/* and no Rnd(): see COM_FIX_TIME */
+		else com_timer_set( pl_w, cw ) ;
 		if( ++ cw->cnt == com[0] ){
 			if( com[1] & COM_NO_SW ) return com_ok( pl_w, com, cw, pl_w->pl_sw_new ) ;
 			cw->step = 2 ;

@@ -230,6 +230,14 @@ RrStatus rr_bee_call(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, 
         *out = calc_none();
         return RS_OK;
     }
+    if (!strcmp(name, "pl_combo_on_ck") && n == 1 && args[0].kind == CV_WORK && args[0].u.work == m->fighter) {
+        /* src/pl_tag.c: the fighter is the point here, never tagged out, so her own count answers */
+        int64_t cnt;
+        if (!rrv_get_int(m->fighter, "combo_cnt", &cnt)) return rr_unknown("pl_combo_on_ck: the fighter's combo_cnt is unknown");
+        *handled = true;
+        *out = calc_int(cnt != 0);
+        return RS_OK;
+    }
     if (!strcmp(name, "pl_sp_catch_ck") && n == 1 && args[0].kind == CV_WORK && args[0].u.work == m->fighter) {
         /* pl_act.c:777-794 with the fighter as the attacker */
         int64_t hf, fr1;

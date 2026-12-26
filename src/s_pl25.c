@@ -149,11 +149,11 @@ static Uint8 fire_ck( PLAYER_WORK *pl_w )
 	PL25_LOCAL_W *lw = ( PL25_LOCAL_W * )pl_w->tlocal ;
 
 	if( !com_nml_ck( pl_w, com_fire, &pl_w->com_w0 ) ) return 0 ;
+	if( lw->shot_flag ) return 0 ;
 	if( pl_w->pl_stance == STANCE_AIR && !pl_w->sjump_flag ){
 		if( pl_w->jump_com_cnt ) return 0 ;
 		pl_w->jump_com_cnt ++ ;
 	}
-	if( lw->shot_flag ) return 0 ;
 	com_sw_set( pl_w, &pl_w->com_w0 ) ;
 	pl_w->routine_1 = PL_NORM ;
 	pl_w->routine_2 = pl_w->routine_3 = 0 ;
@@ -1559,7 +1559,7 @@ static void sp_frei_shot( PLAYER_WORK *pl_w )
 		pl_w->routine_2 ++ ;
 		pl_w->cg_type = 0 ;
 		pl25_local_w->ef_end_flag = 0 ;
-		shl25_01_set( pl_w ) ;
+		if( !shl25_01_set( pl_w ) ) pl25_local_w->ef_end_flag = 1 ;	/* no work left for a flame: nothing to wait for */
 	}
 }
 
@@ -1622,7 +1622,7 @@ static void sp_brast_shot( PLAYER_WORK *pl_w )
 		pl_w->routine_2 ++ ;
 		pl_w->cg_type = 0 ;
 		pl25_local_w->ef_end_flag = 0 ;
-		shl25_03_set( pl_w ) ;
+		if( !shl25_03_set( pl_w ) ) pl25_local_w->ef_end_flag = 1 ;	/* no work left for a flame: nothing to wait for */
 	}
 }
 

@@ -21,7 +21,7 @@ TEMPEST = "236+KK"
 SUPER_TAG_FREEZE, SUPER_TAG_RUN = 6, 20
 COUNTER_TAG_FREEZE, COUNTER_TAG_TOTAL = 13, 50
 BAR = 144
-GOLD_COST, GOLD_FRAMES = BAR // 2, 2  # a Gold Tag: the assist button pressed in the first two frames after the hyper combo's flash
+GOLD_COST, GOLD_FRAMES = BAR // 2, 3  # a Gold Tag: the assist button pressed in the first three frames after the hyper combo's flash
 # Level 3 in the gauge: the hyper costs a bar, and the super tag the bar after it.
 SETUP = "probe,mid,gauge_off,noheal,cs:37:{level},seed:1,tail:{tail}"
 WATCH = "p1.act_st,p1.team_no,p1.dm_flag,p1.atck_flag,p1a.be_flag,p1a.act_st,p1a.team_type,p1b.be_flag,p1b.act_st,p1b.team_type,p1.routine_1,p1.vital_new,p1.w+4e0:2,p1.hyper_stop_flag,p1a.hyper_stop_flag,p1b.hyper_stop_flag,p2.combo_dm_cnt,p1.combo_cnt"
@@ -244,21 +244,21 @@ def main():
         # the button is down before the hyper combo begins, is let go in its flash and pressed again on the first frame after it
         "gold_again": ("w:65,h:2:2:A1,h:3:2:A1,h:6:1:A1,h:6:20:A1+LK+HK,w:30,A1,w:100", SETUP.format(level=3, tail=400), "1e,27", "early", {"points": [MAGNETO, AKUMA], "costs": [BAR, GOLD_COST], "stops": [FLASH], "golds": [(1, GOLD_COST)]}),
         # P2 (Ryu, in his Shinku Hadoken, which Magneto jumps over) super tags on the first frame after the flash of P1's Tempest,
-        # so the second to the seventh frame are P2's tag freeze: a press in the second is still gold, one in the others is not
+        # so the second to the seventh frame are P2's tag freeze: a press in the second or third is still gold, one in the others is not
         "gold_freeze_steps": ([f"w:62,8,w:66,236+KK,w:{k},A1,w:60" for k in range(48, 58)], SETUP.format(level=3, tail=260).replace("tail:", "gauge2:3,p2at:5:8:3,p2on:land:0:236+PP,p2at:187:A1:1,tail:"), "1e,27", "gold_steps", {"presses": range(1, 10), "freeze": True}),
-        # the mashes have a press in the two frames too; the gauge pays no return to Magneto after the tag
+        # the mashes have a press in the three frames too; the gauge pays no return to Magneto after the tag
         "gold_mash": (f"w:65,{TEMPEST},w:20,m:5:A1:20,w:100", SETUP.format(level=2, tail=400), "1e,27", "early", {"points": [MAGNETO, AKUMA], "costs": [BAR, BAR], "stops": [FLASH], "golds": [(0, BAR)], "mash": True}),
         "gold_early_press": (f"w:65,{SHOCKWAVE},w:3,A1,w:100", SETUP.format(level=3, tail=400) + ",on:flashend:0:A1", "1e,27", "early", {"points": [MAGNETO, AKUMA], "costs": [BAR, BAR], "stops": [FLASH], "golds": [(0, BAR)]}),
         "gold_exact": (f"w:65,{TEMPEST},w:200", SETUP.format(level=2, tail=400) + ",on:flashend:0:A2", "1e,27", "early", {"points": [MAGNETO, KEN], "costs": [BAR, GOLD_COST], "stops": [FLASH], "golds": [(1, GOLD_COST)]}),
         # two extra assists first (36 each), so that the gauge pays the hyper combo and half a bar
         "gold_poor": (POOR + ",w:200", SETUP.format(level=2, tail=1100) + ",on:flashend:0:A1", "1e,27", "early", {"points": [MAGNETO, AKUMA], "costs": [36, 36, BAR, GOLD_COST], "stops": [FLASH], "golds": [(1, GOLD_COST)]}),
-        "gold_poor_late": (POOR + ",w:200", SETUP.format(level=2, tail=1100) + ",on:flashend:1:A1", "1e,27", "early", {"points": [MAGNETO], "costs": [36, 36, BAR], "stops": [FLASH], "golds": []}),
+        "gold_poor_late": (POOR + ",w:200", SETUP.format(level=2, tail=1100) + ",on:flashend:2:A1", "1e,27", "early", {"points": [MAGNETO], "costs": [36, 36, BAR], "stops": [FLASH], "golds": []}),
         "gold_poor_held": (POOR + ",w:30,h:5:40:A1,w:100", SETUP.format(level=2, tail=1100), "1e,27", "early", {"points": [MAGNETO], "costs": [36, 36, BAR], "stops": [FLASH], "golds": []}),
         "gold_poor_mash": (POOR + ",w:20,m:5:A1:20,w:100", SETUP.format(level=2, tail=1100), "1e,27", "early", {"points": [MAGNETO], "costs": [36, 36, BAR], "stops": [FLASH], "golds": [], "mash": True}),
         # the press before the flash loses the Gold Tag also when the gauge does not pay the ordinary one
         "gold_poor_early": (POOR.replace(TEMPEST, SHOCKWAVE) + ",w:3,A1,w:100", SETUP.format(level=2, tail=1100) + ",on:flashend:0:A1", "1e,27", "early", {"points": [MAGNETO], "costs": [36, 36, BAR], "stops": [FLASH], "golds": [], "mash": True}),
         "gold_snapback": ("w:65,236+A1,w:200", SETUP.format(level=3, tail=400) + ",on:flashend:0:A2", "1e,27", "early", {"points": [MAGNETO, KEN], "costs": [BAR, BAR], "stops": [FLASH], "golds": [(0, BAR)]}),
-        # A delayed hyper combo: Magneto is still leaving in the two frames after Akuma's own flash, so no super tag is
+        # A delayed hyper combo: Magneto is still leaving in the three frames after Akuma's own flash, so no super tag is
         # possible then; once he has left, one is, and it is an ordinary one
         "gold_delayed": (f"w:65,{TEMPEST},w:300", SETUP.format(level=4, tail=520) + f",on:flashend:0:{SHOCKWAVE},on:flashend#2:0:A1", "1e,27", "early", {"points": [MAGNETO, AKUMA], "costs": [BAR, BAR], "stops": [FLASH, DELAYED_FLASH], "golds": []}),
         "gold_delayed_late": (f"w:65,{TEMPEST},w:300", SETUP.format(level=4, tail=520) + f",on:flashend:0:{SHOCKWAVE},on:flashend#2:30:A1", "1e,27", "early", {"points": [MAGNETO, AKUMA, KEN], "costs": [BAR, BAR, BAR], "stops": [FLASH, DELAYED_FLASH], "golds": [(0, BAR)]}),
@@ -335,7 +335,7 @@ def main():
                 golds = golds_of(log)
                 problems += [] if golds == expect.get("golds", golds) else [f"super tags (gold, cost) {golds}"]
                 if expect.get("mash"):
-                    problems += [] if {press - flash_end(rows) for press in presses_of(rows)} & {1, GOLD_FRAMES} else ["no press in the two frames"]
+                    problems += [] if {press - flash_end(rows) for press in presses_of(rows)} & set(range(1, GOLD_FRAMES + 1)) else ["no press in the three frames"]
                 if expect.get("at_once"):
                     change = next((t for t in sorted(rows) if rows[t]["P1.ch"] != expect["points"][0]), None)
                     press = max((t for t in presses_of(rows) if change is not None and t <= change), default=None)
@@ -452,9 +452,9 @@ def main():
             results[name] = (rows, log)
             failed |= bool(problems)
             lines.append(f"- {name} {'failed' if problems else 'passed'}. {note}" + (f" Problems: {problems}." if problems else ""))
-        # The Gold Tag at turbo speed: the window is two displayed frames wherever turbo's extra steps fall
+        # The Gold Tag at turbo speed: the window is three displayed frames wherever turbo's extra steps fall
         if not only or "gold_turbo" in only:
-            waits, seen, problems = range(36, 42), {}, []
+            waits, seen, problems = range(37, 43), {}, []
             for shift in range(TURBO_STEPS):
                 seen[shift] = golds = turbo_golds(home, out, env_base, shift, waits)
                 first = golds.index(1) if 1 in golds else 0

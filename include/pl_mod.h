@@ -8,10 +8,11 @@
    What is reset, where it lives, and the function that resets it (and from which Capcom function):
 
    - bounce_state[6] (src/pl_bounce.c): pl_bounce_reset_all, from pl_mod_round_reset (vs_round_init); the spent
-     bounces of a combo by pl_bounce_combo_reset, from pl_mod_combo_reset (combo_reset).
+     bounces of a combo by pl_bounce_combo_reset, from pl_mod_combo_reset (combo_reset), but not at the landing of
+     Anakaris's doll.
    - pds_victims, pds_tech, pds_act_seq, pds_pool_owner, pds_pool_seq, pds_pool_sp and the pds_ctx_ statics
      (src/pl_pds.c): pl_pds_reset_all, from pl_mod_round_reset; a victim's slots and tech state by
-     pl_pds_combo_reset, from pl_mod_combo_reset; pds_act_seq steps by pl_pds_move_start, from pl_mod_move_start
+     pl_pds_combo_reset, from pl_mod_combo_reset (the slots stay at the landing of Anakaris's doll); pds_act_seq steps by pl_pds_move_start, from pl_mod_move_start
      (act_st_set), which leaves a work with no fighter's number (work_no 6 and up) alone. env_test and the other env_ statics are caches of the environment, never reset.
    - The counter tag's statics (src/pl_tag.c): counter_tag_req, counter_tag_pos_req, counter_tag_used,
      counter_tag_out_pending, counter_tag_in_pos, counter_tag_from_left, counter_tag_left, counter_tag_freeze,
@@ -40,15 +41,23 @@
    - hop_stop_cnt, hop_active: cleared at move starts, throws and hits (behaviour, not a reset, pinned by
      tools/c/tests/test_char_props.c); also cleared at fighter init by the memset above.
    - nml_used, rb_cmd: pl_mod_move_start, when the string of normals ends (act_st_set).
-   - rb_pen: pl_mod_combo_reset (combo_reset), on the fighter whose combo ends.
+   - rb_pen, full_hits (0x581): pl_mod_combo_reset (combo_reset), on the fighter whose combo ends.
    - rb_no: set by pl_nml_atck_ck before it is read; no reset.
    - dash_slide, dash_slide_spd: cleared in pl_act_set for any act but crouch, crouching, stand-up and dash, before
      act_jmp[act] (inline: it must run there); dash_slide_acc is read only while dash_slide_spd is not 0.
    - entry_land, guard_prot_timer, pbgc_stun, pbgc_arm, pbgc_inv: set and counted down by their systems (src/pl_main.c,
      src/hit.c); cleared at fighter init by the memset above.
+   - unfly_on, unfly_acc, unfly_up (src/pl_unfly.c): cleared by pl_unfly_main when the mode ends or the take-off is cut, and
+     unfly_up by pl_unfly_rise when the flight begins; at fighter init by the memset above.
    - pds_pct, pds_step, pds_strip, pds_tick, pds_slot: pl_pds_combo_reset, from pl_mod_combo_reset.
+   - snap_fall_on, snap_fall_cnt, snap_fall_key (0x599 to 0x59d): pl_pds_combo_reset, but not while the side's point is
+     still on his way off the screen after a snapback (pds_snap_out).
+   - floor_no (0x59e): written by every hit that finds the fighter off the floor (dm_data_set) and read only while he lies
+     on it (pl_floor_catch_ck), so it needs no reset; cleared at fighter init by the memset above.
    - fwd_hk_cancel_used (Akuma, 0x5a2): pl_work_init (fighter init, also for the demo's direct calls) and combo_reset on
-     the side that made the combo (inline, behind Capcom's early returns). */
+     the side that made the combo (inline, behind Capcom's early returns).
+   - snap_no (0x5a3): pl_snapback_ck, before every snapback; read by dm_snap when the snapback hits. Cleared at fighter
+     init by the memset above. */
 #ifndef PL_MOD_H
 #define PL_MOD_H
 

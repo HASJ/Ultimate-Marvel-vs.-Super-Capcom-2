@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "code_timing.h"
+#include "engine_values.h"
 #include "routine_run.h"
 #include "routine_run_priv.h"
 #include "routine_run_float.h"
@@ -931,6 +932,14 @@ RrStatus routine_run_write(RrMachine *m, CalcVal obj, CalcSym name, CalcVal v)
         }
         return rr_unknown("coil tail pointer has no live owner");
     }
+    /* shl2b_00.c shl2b_00_init: PL2B_LOCAL_W::hbirdie_w keeps the claw of the Hyper Birdie under way, which hbirdie_move
+     * waits for and shl2b_00_move compares with itself. Only the claw's own live work. */
+    if (m->preview && m->data->char_id == 0x2b && m->fx && m->fx->cur_file && !strcmp(m->fx->cur_file->stem,"shl2b_00") &&
+        obj.kind == CV_LOCAL && obj.u.local->work == m->fighter && !strcmp(name,"hbirdie_w") &&
+        v.kind == CV_WORK && v.u.work->fx && v.u.work->fx->linked && !strcmp(v.u.work->fx->stem,"shl2b_00")) {
+        calc_map_set(m->fighter->local, name, v);
+        return RS_OK;
+    }
     /* SHL36_04_LOCAL_W::pl_w holds the owning point fighter,
      * shared by the hand, root and six trailing parts. */
     if (m->preview && m->data->char_id == 0x36 && m->entry && !strcmp(m->entry,"sp_soul") &&
@@ -942,6 +951,14 @@ RrStatus routine_run_write(RrMachine *m, CalcVal obj, CalcSym name, CalcVal v)
                 return RS_OK;
             }
         return rr_unknown("Soul Gem owner overlay is not live");
+    }
+    /* s_pl20.c help_wait: PL20_LOCAL_W::help_w keeps the first effect of this Please Help Me, which shl20_01_0_back and
+     * shl20_01_0_out compare with themselves. Only the live work that shl20_01_set returned. */
+    if (m->preview && m->data->char_id == 0x20 && m->entry && !strcmp(m->entry,"help_main") &&
+        obj.kind == CV_LOCAL && obj.u.local->work == m->fighter && !strcmp(name,"help_w") &&
+        v.kind == CV_WORK && v.u.work->fx && v.u.work->fx->linked && !strcmp(v.u.work->fx->stem,"shl20_01")) {
+        calc_map_set(m->fighter->local, name, v);
+        return RS_OK;
     }
     /* A pointer member of a live effect's own area (its obj_flag or obj_mtx overlay, such as SHL06_01_LOCAL_W's
      * parent): it keeps the work the code stores, when that work is the fighter or a live effect work. */
@@ -2521,10 +2538,22 @@ RrStatus routine_run_bin(RrMachine *m, const RrExpr *n, CalcMap *vars, const CFu
             *out = calc_int(routine_run_val_eq(a,b) == !strcmp(op,"=="));
             return RS_OK;
         }
+        /* shl2b_00.c: a claw that leaves asks whether it is the one of the Hyper Birdie under way (hbirdie_w). */
+        if (m->data->char_id == 0x2b && m->fx && m->fx->cur_file && !strcmp(m->fx->cur_file->stem,"shl2b_00") &&
+            a.kind == CV_WORK && b.kind == CV_WORK) {
+            *out = calc_int((a.u.work == b.u.work) == !strcmp(op,"=="));
+            return RS_OK;
+        }
         /* Hyper Grav: shl2c_03_fly:150 compares the hit's owner (em_w) with the fighter's target, shl2c_03_hold:203 the
          * catch pair's back link with the magnet; all are the scenario's own concrete works, so identity is the
          * answer. */
         if (m->grav && fn && (!strcmp(fn->name,"shl2c_03_fly") || !strcmp(fn->name,"shl2c_03_hold")) &&
+            a.kind == CV_WORK && b.kind == CV_WORK) {
+            *out = calc_int((a.u.work == b.u.work) == !strcmp(op,"=="));
+            return RS_OK;
+        }
+        /* shl20_01.c: Please Help Me's first effect asks whether it is the one Felicia's work keeps (help_w). */
+        if (m->data->char_id == 0x20 && m->fx && m->fx->cur_file && !strcmp(m->fx->cur_file->stem,"shl20_01") &&
             a.kind == CV_WORK && b.kind == CV_WORK) {
             *out = calc_int((a.u.work == b.u.work) == !strcmp(op,"=="));
             return RS_OK;
@@ -2801,6 +2830,13 @@ static RrStatus rr_call_expr(RrMachine *m, const RrExpr *n, CalcMap *vars, const
         }
         if (!strcmp(name, "DOT_X") || !strcmp(name, "DOT_Y") || !strcmp(name, "DOT_Z")) {
             *out = calc_none();
+            return RS_OK;
+        }
+        if (!strcmp(name, "VITAL_PART") && n->n == 1) { /* VITAL_PART( n ), include/pl_work.h */
+            CalcVal v;
+            if ((st = routine_run_ev(m, n->items[0], vars, fn, &v)) != RS_OK) return st;
+            if (v.kind != CV_INT) return rr_unknown("VITAL_PART of a value the run does not hold");
+            *out = calc_int(ENGINE_VITAL_PART(v.u.i));
             return RS_OK;
         }
         if ((!strcmp(name, "HI_BYTE") || !strcmp(name, "LO_BYTE")) && n->n == 1) {

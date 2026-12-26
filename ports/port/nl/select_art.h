@@ -8,8 +8,9 @@
 #include <stdint.h>
 #include "rd.h"
 
-/* whose places of rd_ahead (rd.h) are whose: from SELECT_PLACES on the layers' pages (select_sheet.c), then the pictures' */
-enum { SELECT_PLACES = 16, SELECT_SHEET_PLACES = 6 };
+/* whose places of rd_ahead (rd.h) are whose: first the layers' pages (select_sheet.c), then the pictures' (select_art.c),
+   and from SELECT_PLACES on the fight's (nl_painting.c) */
+enum { SELECT_SHEET_PLACES = 6, SELECT_PLACES = 20 };
 
 enum { ART_ORIGINAL = -1 };         /* the painting's own colours, in place of a colour 0 to 5 */
 
