@@ -3,6 +3,7 @@
 Paths in this page are written as in `ports/README.md`: `port/` is under `ports/`; `src/`, `tools/` and `docs/` are under the repository root.
 
 Start a check with `mvc2_test run game-checks/<flag without its dashes>`, for example `mvc2_test run game-checks/text-check` ([docs/TESTING.md](../../docs/TESTING.md)): it is hidden, and its result is kept until something it depends on changes.
+Started by hand (without `MVC2_TEST_RUN`, which `mvc2_test` sets) a check only prints the command to use and exits 2; `--versus-rec-check` alone still starts, as the trainers start their workers with it.
 
 The self-checks are flags of `mvc2dc.exe`, and each is a row of `port/sdl/check_flags.h`, which also says which flags make a run a
 test run and which words after a flag are its own (a `--` flag that has no row is logged as unknown). A check runs once the game has

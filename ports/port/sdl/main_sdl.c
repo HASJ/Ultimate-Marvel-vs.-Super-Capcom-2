@@ -2574,6 +2574,9 @@ int main(int argc, char** argv) {
 #ifdef _WIN32
     console_read = console_start();
 #endif
+    if (checks_refused()) {     /* before the log's first line: the last run's log stays */
+        return 2;
+    }
     {
         time_t now = time(NULL);
         char when[40];

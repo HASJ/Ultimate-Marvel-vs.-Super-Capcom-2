@@ -9,6 +9,10 @@
    when no check was asked. Called once the game has started, in the table's order */
 int checks_run(int* rc);
 
+/* a self-check asked for without mvc2_test, which sets MVC2_TEST_RUN: says how to start it, and 1; else 0. Not
+   --versus-rec-check, which the trainers start their workers with */
+int checks_refused(void);
+
 /* --check-list=FILE: writes the list of the check and test-run flags, as ports/docs/self-checks.md holds it, and returns the
    exit code (0, or 1 when the file cannot be written) */
 int checks_write_list(const char* path);
