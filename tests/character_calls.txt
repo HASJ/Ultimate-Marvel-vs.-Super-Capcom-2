@@ -52,6 +52,9 @@ src/pl_fly.c	fly_start3_init	pls2e_00_set	2e	if( pl_w->pl_type == PL_WAR_MACHINE
 src/pl_dmg.c	abyss_damage	pls19_00_set2	19	if( dm_w->pl_type == PL_ABYSS2 ) pls19_00_set2(
 src/pl_dmg.c	abyss_damage	pls1a_00_set2	1a	@pl_damage if( ABYSS_CK( dm_w ) ){ abyss_damage( dm_w, at_w )
 src/hit.c	hit_box_ck	pl2d_ray_hit	2d	if( PL2D_IS_RAY( at_w ) ){ pl2d_ray_hit(
+src/pl_com.c	com_ok	pl2d_finisher_ck	2d	pl_w->pl_type == PL_SHUMA_GORATH && pl2d_finisher_ck(
+src/disp.c	sniper_ready_disp	pl2d_ready_ck	2d	@pl_disp if( w->pl_type == PL_SHUMA_GORATH ) sniper_ready_disp( w, k )
+src/pl_dmg.c	hray_guard_ck	pl2d_hray_guard_ck	2d	if( !PL2D_IS_RAY( at_w ) || !pl2d_hray_guard_ck(
 
 # training mode
 src/dc/training_api.c	dc_training_set_char_state	shl05_00_set	05	case MVC2_CS_STRIDER_OUROBOROS : if( w->pl_type != PL_STRIDER ) return 0 ;

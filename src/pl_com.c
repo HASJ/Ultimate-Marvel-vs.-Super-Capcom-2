@@ -1582,7 +1582,7 @@ static Uint8 com_ok( PLAYER_WORK *pl_w, Uint16 *com, COM_WORK *cw, Uint16 sw )
 		} else if( attr & COM_HYPER ){
 			if( !sp_ok_hyper_ck( pl_w ) ) return 0 ;
 		} else {
-			if( !sp_ok_common_ck( pl_w, pl2d_finisher_ck( pl_w, com[2] ) ) ) return 0 ;
+			if( !sp_ok_common_ck( pl_w, pl_w->pl_type == PL_SHUMA_GORATH && pl2d_finisher_ck( pl_w, com[2] ) ) ) return 0 ;
 		}
 	}
 	if( ( attr & COM_AIR ) && pl_w->pl_stance != STANCE_AIR ) return 0 ;

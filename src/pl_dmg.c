@@ -742,7 +742,7 @@ static int guard_prot_ck( PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
 /*==============================================================*/
 static int hray_guard_ck( PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
 {
-	if( !pl2d_hray_guard_ck( dm_w, at_w ) || guard_ng_ck( dm_w ) ) return 0 ;
+	if( !PL2D_IS_RAY( at_w ) || !pl2d_hray_guard_ck( dm_w, at_w ) || guard_ng_ck( dm_w ) ) return 0 ;
 	guard_mark_set( dm_w, at_w ) ;
 	return 1 ;
 }
