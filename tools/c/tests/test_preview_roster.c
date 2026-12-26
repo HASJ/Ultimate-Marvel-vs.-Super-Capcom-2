@@ -17,7 +17,9 @@
  *       -Itools/c/tests -Iports/port/training tools/c/tests/test_preview_roster.c tools/c/build/libmvc2tools.a
  *       C:/msys64/mingw32/lib/libpcre2-8.a C:/msys64/mingw32/lib/libz.a -lbcrypt -lgdiplus -lwinhttp -lws2_32
  *       -o <scratch folder>/roster_capture.exe
- * then `roster_capture.exe <repo root>`: it walks every character, a run of minutes. */
+ * then `roster_capture.exe <repo root>`: it walks every character, a run of minutes.
+ * The reviewed throws of throw_cases are checked further: what their previews say of the throw, and what must refuse
+ * one. */
 #include "move_preview.h"
 #include "editor_data.h"
 #include "calc_core.h"
@@ -122,6 +124,115 @@ static void report_changed(int cid, const EdMove *m, const Baseline *b, MovePrev
         fprintf(stderr, "preview baseline changed: %02x %s (%s): total %d and spans %d as before, a frame field or a "
                 "span's row differs\n", cid, m->label, m->move_id, b->total, b->spans);
 }
+
+/* The reviewed throws. held: the throw has a held hit. grip: its preview needs the original grip data on the disc. */
+typedef struct { int id, button, ticks, spans; const char *input; bool held, grip; } ThrowCase;
+static const ThrowCase throw_cases[] = {
+    {0x0f, 1, 77, 25, "j.4/6+HP/HK", false, false},
+    {0x17, 2, 46, 8, "j.2/4/6+HK", false, false},
+    {0x24, 1, 25, 4, "j.4/6+HP/HK", false, false},
+    {0x2e, 1, 62, 10, "j.4/6+HP", false, false},
+    {0x33, 1, 74, 16, "j.4/6+HP", false, false},
+    {0x14, 1, 51, 11, "j.4/6+HP", true, false},
+    {0x15, 1, 132, 26, "j.4/6+HP", true, false},
+    {0x21, 1, 66, 8, "j.4/6+HP", true, false},
+    {0x25, 1, 50, 7, "j.2/4/6+HP", true, false},
+    {0x01, 2, 132, 10, "3+HK", true, false},
+    {0x06, 2, 46, 6, "1/3+HK", false, false},
+    {0x12, 2, 78, 7, "j.4/6+HK", false, false},
+    {0x09, 1, 84, 20, "j.4/6+HP", false, false},
+    {0x01, 1, 38, 5, "214+LP", false, false},
+    {0x1e, 2, 117, 16, "63214+HK", false, false},
+    {0x32, 1, 114, 7, "j.4/6+HP", false, false},
+    {0x05, 1, 82, 17, "j.4/6+HP", false, false},
+    {0x06, 1, 92, 15, "j.4/6+HP", false, false},
+    {0x16, 1, 94, 17, "j.4/6+HP", false, false},
+    {0x25, 1, 192, 23, "63214+HP", true, false},
+    {0x06, 1, 50, 14, "63214+P", false, true},
+    {0x11, 1, 95, 18, "j.4/6+HP", false, true},
+    {0x37, 1, 65, 16, "j.4/6+HP", false, true},
+};
+enum { N_THROW_CASES = sizeof throw_cases / sizeof *throw_cases };
+
+/* The case of a move, or -1. */
+static int throw_case_of(int cid, const EdMove *m)
+{
+    if (!m->row || strcmp(m->category, "Throws")) return -1;
+    for (int i = 0; i < N_THROW_CASES; i++)
+        if (throw_cases[i].id == cid && !strcmp(throw_cases[i].input, m->row->input)) return i;
+    return -1;
+}
+
+static bool grip_file_exists(const char *root, int cid)
+{
+    char *disc = frame_data_default_disc_dir(root);
+    char *path = frame_data_pl_dat_path(cid, disc);
+    bool exists = util_file_exists(path);
+    free(path);
+    free(disc);
+    return exists;
+}
+
+static void check_throw_preview(const ThrowCase *c, MovePreviewStatus status, const MovePreview *p, const char *reason)
+{
+    if (status != MOVE_PREVIEW_MODELED)
+        fprintf(stderr, "throw %02x %s: %s\n", c->id, c->input, reason ? reason : "unknown");
+    CHECK_INT_EQ(status, MOVE_PREVIEW_MODELED);
+    if (status != MOVE_PREVIEW_MODELED) return;
+    CHECK_INT_EQ(p->total, c->ticks);
+    CHECK_INT_EQ(p->spans.n, c->spans);
+    if (c->input[0] == 'j') {
+        CHECK_INT_EQ(p->air_throw_button, c->button);
+        CHECK(p->fresh_entry);
+    }
+    CHECK(p->crouch_throw == (!strcmp(c->input, "3+HK") || !strcmp(c->input, "1/3+HK")));
+    const MovePreviewSpan *first = &p->spans.v[0], *last = &p->spans.v[p->spans.n - 1];
+    CHECK_INT_EQ(first->group, 15);
+    if (c->id == 0x05) {
+        CHECK_INT_EQ(last->group, 2);
+        CHECK_INT_EQ(last->anim, 3);
+    }
+    if (c->id == 0x11) {
+        CHECK_INT_EQ(last->group, 1);
+        CHECK_INT_EQ(last->anim, 5);
+    }
+    if (c->id == 0x37) {
+        CHECK_INT_EQ(first->anim, 18);
+        CHECK_INT_EQ(last->group, 15);
+        CHECK_INT_EQ(last->anim, 19);
+    }
+}
+
+/* What must refuse a throw, on changed data of the character; the data is as before when it returns. */
+static void check_throw_refusals(const char *root, FdPlDatCharData *d, const EdMove *m, const ThrowCase *c)
+{
+    size_t hits_size = d->hit_data.n * sizeof *d->hit_data.v, boxes_size = d->frame_boxes.n * sizeof *d->frame_boxes.v;
+    void *hits = util_xmalloc(hits_size), *boxes = util_xmalloc(boxes_size);
+    MovePreview p = {0};
+    char *reason = NULL;
+    memcpy(hits, d->hit_data.v, hits_size);
+    memcpy(boxes, d->frame_boxes.v, boxes_size);
+    if (c->held) {
+        /* A potentially lethal held hit must not be previewed as a successful ordinary release. */
+        for (size_t i = 0; i < d->hit_data.n; i++) d->hit_data.v[i].damage = 144;
+        CHECK_INT_EQ(move_preview_build_editor_status(root, root, d, m, &p, &reason), MOVE_PREVIEW_INTERPRETER_FAILED);
+        CHECK(reason && strstr(reason, "held hit requires additional damage context"));
+        CHECK_INT_EQ(p.total, 0);
+        free(reason);
+        reason = NULL;
+        move_preview_free(&p);
+    }
+    /* A valid input and reviewed catch number alone cannot admit a throw when its actual source reach is removed. */
+    for (size_t i = 0; i < d->frame_boxes.n; i++) d->frame_boxes.v[i].atck_box2 = 0;
+    CHECK_INT_EQ(move_preview_build_editor_status(root, root, d, m, &p, &reason), MOVE_PREVIEW_INTERPRETER_FAILED);
+    CHECK_INT_EQ(p.total, 0);
+    free(reason);
+    move_preview_free(&p);
+    memcpy(d->hit_data.v, hits, hits_size);
+    memcpy(d->frame_boxes.v, boxes, boxes_size);
+    free(hits);
+    free(boxes);
+}
 #endif
 
 static int roster(const char *root)
@@ -132,6 +243,7 @@ static int roster(const char *root)
 #ifndef PREVIEW_ROSTER_CAPTURE
     bool seen[sizeof baseline / sizeof *baseline] = {0};
     unsigned counts[EDITOR_DATA_N_CATEGORIES][4] = {{0}};
+    unsigned thrown[N_THROW_CASES] = {0};
 #endif
     for (int cid = 0; cid < GEN_ALL_CHARS; cid++) {
 #ifndef PREVIEW_ROSTER_CAPTURE
@@ -174,6 +286,18 @@ static int roster(const char *root)
                 CHECK(equal && !seen[k]);
                 seen[k] = true;
             }
+            int t = throw_case_of(cid, m);
+            if (t >= 0) {
+                const ThrowCase *c = &throw_cases[t];
+                thrown[t]++;
+                if (c->grip && !grip_file_exists(root, cid)) {
+                    CHECK_INT_EQ(status, MOVE_PREVIEW_INTERPRETER_FAILED);
+                    CHECK(reason && strstr(reason, "requires original Ryu grip data"));
+                } else {
+                    check_throw_preview(c, status, &p, reason);
+                    check_throw_refusals(root, &data, m, c);
+                }
+            }
 #endif
             free(reason);
             move_preview_free(&p);
@@ -196,6 +320,12 @@ done:
             fprintf(stderr, "preview baseline row never seen: %02x %s (it was total %d, spans %d)\n", baseline[i].cid,
                     baseline[i].label, baseline[i].total, baseline[i].spans);
         CHECK(seen[i]);
+    }
+    for (size_t i = 0; i < N_THROW_CASES; i++) {
+        if (!test_part_has((size_t)throw_cases[i].id)) continue;
+        if (thrown[i] != 1)
+            fprintf(stderr, "throw %02x %s: found %u times\n", throw_cases[i].id, throw_cases[i].input, thrown[i]);
+        CHECK_INT_EQ(thrown[i], 1);
     }
     for (int i = 0; i < EDITOR_DATA_N_CATEGORIES; i++)
         printf("    preview %s: %u modeled, %u missing, %u context, %u interpreter failures\n",
