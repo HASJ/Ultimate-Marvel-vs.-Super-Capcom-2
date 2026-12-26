@@ -50,6 +50,7 @@ What such a suite reads is only known after it ran ([test_registry](test_registr
   Such a file is no input, so the result stands when the build leaves it out again;
 - `src/`, `src/dc/` or `include/` has a file that the build does not know;
 - an installed or built program is not the one its list names;
+- the install has no `disc` folder, as in a new worktree: the refusal names `ports/tools/worktree_build.ps1`, which copies the game's data from the main checkout and installs;
 - an installed data file (a movelist, a palette section, a painting) differs from its source, or is older than what the build makes it from, or the install does not have it any more;
   what each is made from says the install's own list, [game_data](game_data.md), and an install without that list is refused as well;
 - an installed `PLXX_DAT.BIN` is not what `data/` makes (`lib/pl_dat_build.c`); for Abyss, which the install never builds, its bytes alone count.

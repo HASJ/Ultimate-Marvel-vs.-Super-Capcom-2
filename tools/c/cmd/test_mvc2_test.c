@@ -1740,6 +1740,18 @@ static void section_stand(Test *t)
         free(old);
         free(path);
     }
+    {
+        char *disc = np_join(w.root, "ports\\build-dist\\disc"), *away = np_join(w.root, "ports\\build-dist\\disc-away");
+        wchar_t *wdisc = wide(disc), *waway = wide(away);
+        ok &= MoveFileExW(wdisc, waway, 0) != 0;
+        expect(&w, "no disc folder, as in a new worktree: refused, and the script that brings it is named", "run game", 3,
+               "there is no ports/build-dist/disc|ports/tools/worktree_build.ps1", "game", 3);
+        ok &= MoveFileExW(waway, wdisc, 0) != 0;
+        free(wdisc);
+        free(waway);
+        free(disc);
+        free(away);
+    }
     s = np_join(w.root, "ports\\build-dist\\build_inputs.txt");
     remove_file(s);
     expect(&w, "no build_inputs.txt: refused, and it says so", "run game", 3, "there is no ports/build-dist/build_inputs.txt", "game", 3);
