@@ -103,6 +103,11 @@ That makes the Dreamcast version alone, `mvc2dc.exe`. The arcade version is swit
     ninja -C build
     build/mvc2 [--arcade | --dc] [FOLDER]
 
+In a new git worktree one command does all of it, from nothing to an installed `ports/build-dist` that the tests can use
+(it builds `tools/c`, finds the main checkout's SDL3 and copies its disc data; run again, it builds only what changed):
+
+    pwsh -NoProfile -NonInteractive -File ports/tools/worktree_build.ps1
+
 The game's C, symbols and pointer tables come from the folder above. To use a separate checkout of the decomp, pass
 `-DMVC2_DECOMP=FOLDER` and make its tables with `tools/pointers.py` (and `PROGRAM=dc`).
 
