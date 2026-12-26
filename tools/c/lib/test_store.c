@@ -11,8 +11,16 @@
 
 #define N(a) (sizeof(a) / sizeof((a)[0]))
 
+/* A report as it was read, without the inputs. A run puts another one into its place whole, with another stamp. */
+typedef struct {
+    TestFileStamp stamp;
+    bool ok; /* it is one */
+    TestRecord rec;
+} Report;
+
 struct TestStore {
     char *folder;
+    StrMap reports; /* a record's folder: Report */
 };
 
 struct TestLock {
@@ -51,12 +59,21 @@ bool test_store_open(const char *root, TestStore **out, char **err)
     if (!folder) return false;
     *out = util_xcalloc(1, sizeof **out);
     (*out)->folder = folder;
+    smap_init(&(*out)->reports);
     return true;
 }
 
 void test_store_close(TestStore *s)
 {
+    size_t it = 0;
+    const char *key;
+    SmapVal v;
     if (!s) return;
+    while (smap_next(&s->reports, &it, &key, &v)) {
+        test_record_free(&((Report *)v.p)->rec);
+        free(v.p);
+    }
+    smap_free(&s->reports);
     free(s->folder);
     free(s);
 }
@@ -246,17 +263,40 @@ bool test_store_find(TestStore *s, const char *test, const char *part, const cha
     return ok;
 }
 
-typedef VEC(TestRecord) Records;
+/* The report in a record's folder, read once and again only when it is another one. NULL when it is none. */
+static const TestRecord *report_of(TestStore *s, const char *folder, const char *test, const char *part, const char *key)
+{
+    char *path = test_files_join(folder, "report.md");
+    TestFileStamp stamp;
+    bool there = test_files_look(path, &stamp) == TEST_FILES_FILE;
+    SmapVal v;
+    Report *r;
+    free(path);
+    if (!there) return NULL;
+    if (smap_get(&s->reports, folder, &v)) {
+        r = v.p;
+        if (test_files_same(&stamp, &r->stamp)) return r->ok ? &r->rec : NULL;
+        test_record_free(&r->rec);
+    } else {
+        r = util_xcalloc(1, sizeof *r);
+        smap_set(&s->reports, folder, smap_val_p(r));
+    }
+    r->stamp = stamp; /* taken before: one that comes while this reads is read again the next time */
+    r->ok = read_report(folder, test, part, key, &r->rec);
+    return r->ok ? &r->rec : NULL;
+}
+
+typedef VEC(const TestRecord *) Records;
 
 static int newest_first(const void *a, const void *b)
 {
-    const TestRecord *x = a, *y = b;
+    const TestRecord *x = *(const TestRecord *const *)a, *y = *(const TestRecord *const *)b;
     int c = strcmp(y->ended, x->ended);
     return c ? c : strcmp(x->key, y->key);
 }
 
-/* The part's reports, newest first. */
-static Records records_of(const TestStore *s, const char *test, const char *part)
+/* The part's reports, newest first. They are the store's, and good until it is asked for some again. */
+static Records records_of(TestStore *s, const char *test, const char *part)
 {
     char *dir = part_folder(s, test, part);
     StrList keys = {0};
@@ -264,8 +304,8 @@ static Records records_of(const TestStore *s, const char *test, const char *part
     if (test_files_state(dir) == TEST_FILES_FOLDER) test_files_list(dir, true, &keys);
     for (size_t i = 0; i < keys.n; i++) {
         char *folder = test_files_join(dir, keys.v[i]);
-        TestRecord r;
-        if (read_report(folder, test, part, keys.v[i], &r)) VEC_PUSH(&all, r);
+        const TestRecord *r = report_of(s, folder, test, part, keys.v[i]);
+        if (r) VEC_PUSH(&all, r);
         free(folder);
     }
     if (all.n) qsort(all.v, all.n, sizeof *all.v, newest_first);
@@ -274,29 +314,36 @@ static Records records_of(const TestStore *s, const char *test, const char *part
     return all;
 }
 
-static void free_records(Records *all)
+static bool inputs_may_fit(const char *folder, bool (*may_fit)(void *ctx, const char *inputs), void *ctx)
 {
-    for (size_t i = 0; i < all->n; i++) test_record_free(&all->v[i]);
-    VEC_FREE(all);
+    char *path = test_files_join(folder, "inputs.txt"), *text;
+    size_t n = 0;
+    bool ok;
+    text = (char *)util_read_bytes_utf8(path, &n);
+    ok = !text || may_fit(ctx, text);
+    free(path);
+    free(text);
+    return ok;
 }
 
-bool test_store_match(TestStore *s, const char *test, const char *part, bool (*fits)(void *ctx, const TestRecord *r), void *ctx,
-                      TestRecord *out)
+bool test_store_match(TestStore *s, const char *test, const char *part, bool (*may_fit)(void *ctx, const char *inputs),
+                      bool (*fits)(void *ctx, const TestRecord *r), void *ctx, TestRecord *out)
 {
     Records all = records_of(s, test, part);
     bool ok = false;
     for (size_t i = 0; i < all.n && !ok; i++) {
-        if (!read_record(all.v[i].folder, test, part, all.v[i].key, out)) continue;
+        if (may_fit && !inputs_may_fit(all.v[i]->folder, may_fit, ctx)) continue;
+        if (!read_record(all.v[i]->folder, test, part, all.v[i]->key, out)) continue;
         ok = !fits || fits(ctx, out);
         if (!ok) test_record_free(out);
     }
-    free_records(&all);
+    VEC_FREE(&all);
     return ok;
 }
 
 bool test_store_last(TestStore *s, const char *test, const char *part, TestRecord *out)
 {
-    return test_store_match(s, test, part, NULL, NULL, out);
+    return test_store_match(s, test, part, NULL, NULL, NULL, out);
 }
 
 bool test_store_named(TestStore *s, const char *test, const char *part, const char *version_or_key, TestRecord *out)
@@ -305,9 +352,9 @@ bool test_store_named(TestStore *s, const char *test, const char *part, const ch
     size_t n = strlen(version_or_key);
     bool ok = false;
     for (size_t i = 0; i < all.n && !ok; i++)
-        if (strcmp(all.v[i].version, version_or_key) == 0 || (n >= 8 && strncmp(all.v[i].key, version_or_key, n) == 0))
-            ok = read_record(all.v[i].folder, test, part, all.v[i].key, out);
-    free_records(&all);
+        if (strcmp(all.v[i]->version, version_or_key) == 0 || (n >= 8 && strncmp(all.v[i]->key, version_or_key, n) == 0))
+            ok = read_record(all.v[i]->folder, test, part, all.v[i]->key, out);
+    VEC_FREE(&all);
     return ok;
 }
 
@@ -341,7 +388,7 @@ bool test_store_usual(TestStore *s, const char *test, const char *part, TestUsua
     double clock[TEST_STORE_RUNS], cpu[TEST_STORE_RUNS], need[TEST_STORE_RUNS];
     size_t n = 0, known = 0, k;
     for (size_t i = 0; i < all.n; i++) {
-        const TestRecord *r = &all.v[i];
+        const TestRecord *r = all.v[i];
         add_run(&runs[n++], r->ended, r->seconds, r->cpu);
         for (k = 0; k < r->nearlier; k++) runs[n++] = r->earlier[k];
     }
@@ -358,7 +405,7 @@ bool test_store_usual(TestStore *s, const char *test, const char *part, TestUsua
     out->need = middle(need, n);
     out->cpu = middle(cpu, known);
     free(runs);
-    free_records(&all);
+    VEC_FREE(&all);
     return n > 0;
 }
 

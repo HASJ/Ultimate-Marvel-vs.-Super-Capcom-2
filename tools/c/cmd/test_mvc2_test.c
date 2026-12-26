@@ -1150,6 +1150,16 @@ static void section_reach(Test *t)
                   USES[i].want ? "uses" : "does not use", USES[i].uses);
         }
         for (size_t i = 0; (path = char_reach_shared_file(r, i, &why)); i++) note(t, path, why);
+        {
+            char *text = char_reach_text(r), *again;
+            CharReach *back = text ? char_reach_parse(text) : NULL;
+            again = back ? char_reach_text(back) : NULL;
+            check(t, again && strcmp(text, again) == 0 && char_reach_shared(back, SHARED[0]) && !char_reach_shared(back, OWN[0]), NULL,
+                  "the answer written as text is read back as it was");
+            char_reach_free(back);
+            free(text);
+            free(again);
+        }
         for (int c = 0; c < CHAR_REACH_CHARS; c++) {
             bool out[CHAR_REACH_CHARS];
             char_reach_chars(r, c, out);

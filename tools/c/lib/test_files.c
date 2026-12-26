@@ -100,15 +100,13 @@ TestFilesState test_files_state(const char *path)
     return e == ERROR_FILE_NOT_FOUND || e == ERROR_PATH_NOT_FOUND ? TEST_FILES_NONE : TEST_FILES_UNKNOWN;
 }
 
-bool test_files_stamp(const char *path, TestFileStamp *out)
+static bool stamp_by_handle(const wchar_t *w, TestFileStamp *out)
 {
-    wchar_t *w = test_files_wide(path);
     HANDLE h = CreateFileW(w, FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
                            OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, NULL);
     BY_HANDLE_FILE_INFORMATION id;
     FILE_BASIC_INFO basic;
     bool ok;
-    free(w);
     if (h == INVALID_HANDLE_VALUE) return false;
     ok = GetFileInformationByHandle(h, &id) && GetFileInformationByHandleEx(h, FileBasicInfo, &basic, sizeof basic);
     CloseHandle(h);
@@ -119,6 +117,77 @@ bool test_files_stamp(const char *path, TestFileStamp *out)
     out->written = basic.LastWriteTime.QuadPart;
     out->changed = basic.ChangeTime.QuadPart;
     return true;
+}
+
+/* What GetFileInformationByName gives for FileStatBasicByNameInfo (FILE_STAT_BASIC_INFORMATION, which older headers lack). */
+typedef struct {
+    LARGE_INTEGER file, created, read, written, changed, allocated, size;
+    ULONG attributes, tag, links, device, traits, reserved;
+    LARGE_INTEGER volume;
+    BYTE file128[16];
+} StatByName;
+_Static_assert(sizeof(StatByName) == 104, "as Windows has it");
+
+/* The state and the stamp of a file by one call that opens no handle: a tenth of the processor time of the two calls and the
+ * handle that they take otherwise. False when it says nothing for certain: Windows before 11 24H2, a link, a file it may not
+ * look at. */
+static bool look_by_name(const wchar_t *w, TestFilesState *state, TestFileStamp *out)
+{
+    enum { STAT_BASIC = 3 };
+    typedef BOOL(WINAPI * ByName)(PCWSTR, int, PVOID, ULONG);
+    static _Thread_local bool known;
+    static _Thread_local ByName by_name;
+    StatByName s;
+    if (!known) {
+        HMODULE m = GetModuleHandleW(L"kernelbase.dll");
+        FARPROC p = m ? GetProcAddress(m, "GetFileInformationByName") : NULL;
+        memcpy(&by_name, &p, sizeof by_name);
+        known = true;
+    }
+    if (!by_name) return false;
+    if (!by_name(w, STAT_BASIC, &s, sizeof s)) {
+        DWORD e = GetLastError();
+        *state = TEST_FILES_NONE;
+        return e == ERROR_FILE_NOT_FOUND || e == ERROR_PATH_NOT_FOUND;
+    }
+    if (s.attributes & FILE_ATTRIBUTE_REPARSE_POINT) return false;
+    *state = s.attributes & FILE_ATTRIBUTE_DIRECTORY ? TEST_FILES_FOLDER : TEST_FILES_FILE;
+    out->volume = s.volume.LowPart; /* all that a handle tells of it */
+    out->index = (uint64_t)s.file.QuadPart;
+    out->size = (uint64_t)s.size.QuadPart;
+    out->written = s.written.QuadPart;
+    out->changed = s.changed.QuadPart;
+    return true;
+}
+
+bool test_files_stamp(const char *path, TestFileStamp *out)
+{
+    wchar_t *w = test_files_wide(path);
+    TestFilesState state;
+    TestFileStamp s;
+    bool ok = look_by_name(w, &state, &s);
+    if (ok && state != TEST_FILES_NONE) *out = s;
+    else ok = !ok && stamp_by_handle(w, out);
+    free(w);
+    return ok;
+}
+
+TestFilesState test_files_look(const char *path, TestFileStamp *out)
+{
+    wchar_t *w = test_files_wide(path);
+    TestFilesState state;
+    if (!look_by_name(w, &state, out)) {
+        state = test_files_state(path);
+        if (state == TEST_FILES_FILE && !stamp_by_handle(w, out)) state = TEST_FILES_UNKNOWN;
+    }
+    free(w);
+    return state;
+}
+
+bool test_files_same(const TestFileStamp *a, const TestFileStamp *b)
+{
+    return a->volume == b->volume && a->index == b->index && a->size == b->size && a->written == b->written &&
+           a->changed == b->changed;
 }
 
 int64_t test_files_now(void)

@@ -172,11 +172,17 @@ static bool as_it_was(void *ctx, const TestRecord *rec)
     return ok;
 }
 
+static bool may_be_as_it_was(void *ctx, const char *inputs)
+{
+    const Now *now = ctx;
+    return test_inputs_may_fit(now->tree, now->known, inputs);
+}
+
 bool test_run_stands(Run *r, const Item *it, TestRecord *out)
 {
     Now now = {r->tree, &it->in};
     if (!test_registry_traced(it->t, it->part)) return test_store_find(r->store, it->t->name, it->part, it->in.key, out);
-    return test_store_match(r->store, it->t->name, it->part, as_it_was, &now, out);
+    return test_store_match(r->store, it->t->name, it->part, may_be_as_it_was, as_it_was, &now, out);
 }
 
 /* Why no result stands, by the inputs of the last one: malloc'ed. */
