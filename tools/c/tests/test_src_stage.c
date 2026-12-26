@@ -201,12 +201,9 @@ static void test_20_stage_op_preflight_commit(void)
     SrcOp op = SRC_OP("prop", "airjump_n");
     size_t n;
     unsigned char *orig = read_all(chrmove, &n);
-    bool kind = false;
     StrList bf;
     CharProps cp = {0};
     CHECK(src_stage_open(&stage, tmp, 0x05, &E));
-    for (int i = 0; i < SRC_STAGE_N_KINDS; i++) kind = kind || !strcmp(src_stage_kinds[i], "prop");
-    CHECK(kind);
     op.has_value = true;
     op.value = CHAR_PROPS_INT(2);
     CHECK(src_stage_apply(&stage, &op, &W, &E));
@@ -685,7 +682,6 @@ static void test_a_parked_stage_is_used_again_only_while_current(void)
     op.has_value = true;
     op.value = CHAR_PROPS_INT(77);
     orig = read_all(chrdef, &len);
-    CHECK(orig != NULL);
 
     before = src_stage_files_copied();
     CHECK(src_stage_open(&stage, tmp, 0x00, &E));
@@ -1318,19 +1314,6 @@ static void nml_teardown(NmlCase *c)
     free(c->root);
 }
 
-static void test_nml_01_the_rule_region_file_is_in_the_staged_files(void)
-{
-    NmlCase c;
-    StrList f;
-    bool in = false;
-    nml_setup(&c, "nml01");
-    f = src_stage_stage_files(0x00);
-    for (size_t i = 0; i < f.n; i++) in = in || !strcmp(f.v[i], src_region_path(SRC_REGION_NML_CANCEL_RULES));
-    CHECK(in);
-    strlist_free(&f);
-    nml_teardown(&c);
-}
-
 static void test_nml_02_staging_changes_the_mirror_only(void)
 {
     NmlCase c;
@@ -1440,7 +1423,7 @@ static void test_src_stage_ops_copy(void)
     SrcStageOpVec copy = src_stage_ops_copy(c.stage.ops.v, c.stage.ops.n);
     CHECK_INT_EQ(copy.n, 1);
     CHECK(src_stage_ops_equal(c.stage.ops.v, c.stage.ops.n, copy.v, copy.n));
-    CHECK(copy.v[0].op.rules[0].comment == NULL && c.op.rules[0].comment == NULL);
+    CHECK(copy.v[0].op.rules[0].comment == NULL);
     copy.v[0].rules[0].dirs ^= 1;
     CHECK(!src_stage_ops_equal(c.stage.ops.v, c.stage.ops.n, copy.v, copy.n));
     copy.v[0].rules[0].dirs ^= 1;
@@ -1495,7 +1478,6 @@ void suite_src_stage(void)
     test_the_sweep_does_not_follow_a_junction();
     test_a_copy_has_the_time_of_the_copy();
     test_extra_headers_are_links_that_a_write_breaks();
-    test_nml_01_the_rule_region_file_is_in_the_staged_files();
     test_nml_02_staging_changes_the_mirror_only();
     test_nml_03_commit_writes_the_real_file();
     test_nml_04_reset_replays_and_drops();

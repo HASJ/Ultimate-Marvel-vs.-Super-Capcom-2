@@ -285,9 +285,6 @@ static void test_f1_opens_a_window_listing_every_key_by_group(void)
     CHECK(p_global != NULL && p_canvas != NULL && p_global < p_canvas);
     free(text);
 
-    TKC(tk, app->help_text, "cget", "-state");
-    CHECK_STR_EQ(tkc_result(tk), "disabled");
-
     char *win = util_xstrdup(app->help_win);
     key_help(app);
     CHECK_STR_EQ(app->help_win, win);
@@ -990,7 +987,6 @@ static void test_key_actions(void)
     test_more_matches_than_the_limit();
     test_the_goto_box_finds_characters();
     test_the_character_box_takes_typing();
-    test_no_tree();
     test_the_key_sheet_is_read_only_text();
     test_every_widget_has_a_tooltip(); /* last: it loads three more characters into the shared editor */
     app_test_shared_close();

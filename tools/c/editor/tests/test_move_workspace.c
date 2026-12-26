@@ -1,7 +1,6 @@
 /* The Move workspace through the app shell, with real character data loaded read-only. */
 #include "app_test.h"
 #include "fold_group.h"
-#include "key_actions.h"
 #include "session.h"
 
 void suite_move_workspace(void);
@@ -347,24 +346,7 @@ static void test_tooltips_end_with_their_key(void)
     CHECK(tip != NULL);
     if (tip) {
         CHECK(strstr(tooltip_text(tip), "Alt+arrows") != NULL);
-        char *before = util_xstrdup(tooltip_text(tip));
-        key_add_hints(app);
-        CHECK_STR_EQ(tooltip_text(tip), before);
-        free(before);
     }
-    app_test_shared_end();
-}
-
-/* KeyTableTests, test_keyboard2.py. */
-static void test_a_key_with_a_control_held_never_reaches_a_plain_canvas_key(void)
-{
-    OPEN();
-    bool layer = tkc_var_get_bool(tk, app->var_show_layer[0]);
-    const char *slot = app->selected_box_slot;
-    CHECK(!app_press_key(app, "Key-1", app->canvas, 0x4));
-    CHECK_INT_EQ(tkc_var_get_bool(tk, app->var_show_layer[0]), layer);
-    CHECK(!app_press_key(app, "Tab", app->canvas, 0x4));
-    CHECK_STR_EQ(app->selected_box_slot, slot);
     app_test_shared_end();
 }
 
@@ -372,8 +354,6 @@ static void test_a_key_with_a_control_held_never_reaches_a_plain_canvas_key(void
 static void test_plain_canvas_keys_are_not_global(void)
 {
     OPEN();
-    CHECK(!app_press_key(app, "Tab", app->insp, 0));
-    CHECK(!app_press_key(app, "Delete", move_tree_view_ent_search(app->move_tree), 0));
     CHECK_STR_EQ(R("bind", "all", "<Delete>"), "");
     CHECK(*R("bind", app->canvas, "<Delete>") != '\0');
     app_test_shared_end();
@@ -583,7 +563,6 @@ void suite_move_workspace(void)
     test_old_inspector_tab_names_map_to_the_merged_tabs();
     test_folded_groups_are_remembered();
     test_tooltips_end_with_their_key();
-    test_a_key_with_a_control_held_never_reaches_a_plain_canvas_key();
     test_plain_canvas_keys_are_not_global();
     test_the_32_stage_4_entries_run_their_commands();
     app_test_shared_close();

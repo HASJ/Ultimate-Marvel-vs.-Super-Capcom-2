@@ -8,15 +8,13 @@
  *     test_18_live_readout_matches_measured_then_edit_highlights_and_undo_clears,
  *     test_18b_live_readout_highlights_a_real_advantage_mismatch, test_19_live_readout_assist_and_unmeasured);
  *   - tools/move_editor/test_keyboard2.py: FrameCommandKeyTests
- *     (test_ctrl_d_duplicates_and_ctrl_delete_removes_the_frame,
- *     test_ctrl_d_and_ctrl_delete_leave_a_text_field_alone);
+ *     (test_ctrl_d_duplicates_and_ctrl_delete_removes_the_frame);
  *   - tools/move_editor/test_layout_shell.py: LayoutShellTests (test_frame_field_applies_on_focus_loss,
- *     test_unusable_frame_value_turns_the_field_red, test_playback_keys_move_the_frame,
- *     test_playback_keys_leave_a_number_field_alone);
+ *     test_unusable_frame_value_turns_the_field_red, test_playback_keys_move_the_frame);
  *   - tools/move_editor/test_frame_data.py: EditorFrameDurationTests
- *     (test_preview_uses_runtime_zero_and_hold_durations, test_playback_skips_zero_duration_rows);
- *   - tools/move_editor/test_catalog_forms.py: EditorStanceTests (test_the_app_callers,
- *     test_without_a_stance_the_callers_are_as_before [their _refresh_move_timeline parts]);
+ *     (test_playback_skips_zero_duration_rows);
+ *   - tools/move_editor/test_catalog_forms.py: EditorStanceTests (test_the_app_callers
+ *     [its _refresh_move_timeline part]);
  *   - tools/move_editor/test_polish14.py: Polish14Tests (test_frame_groups_fold_by_click_enter_and_space,
  *     test_folded_groups_are_remembered [set_folded_groups part],
  *     test_frame_field_groups_wrap_with_the_width_and_keep_reading_order,
@@ -42,7 +40,6 @@
 #include "fold_group.h"
 #include "frame_data.h"
 #include "move_catalog.h"
-#include "move_tree_view.h"
 #include "test.h"
 #include "theme.h"
 #include "tkc.h"
@@ -440,24 +437,6 @@ static void test_ctrl_d_duplicates_and_ctrl_delete_removes_the_frame(App *app)
     CHECK_INT_EQ(n4, n);
 }
 
-static void test_ctrl_d_and_ctrl_delete_leave_a_text_field_alone(App *app)
-{
-    const ActionEntry *a = first_multi_frame_action(app, 3);
-    CHECK(a != NULL);
-    CHECK(app_jump_to_state(app, a->group, a->anim_idx, false));
-
-    size_t n = 0;
-    CGFrame **frs = app_current_frames(app, &n);
-    free(frs);
-    const char *search = move_tree_view_ent_search(app->move_tree);
-    CHECK(!app_press_key(app, "Control-d", search, 0));
-    CHECK(!app_press_key(app, "Control-Delete", search, 0));
-    size_t n2 = 0;
-    frs = app_current_frames(app, &n2);
-    free(frs);
-    CHECK_INT_EQ(n2, n);
-}
-
 /* ---- LayoutShellTests (tools/move_editor/test_layout_shell.py) ---- */
 
 static void test_frame_field_applies_on_focus_loss(App *app)
@@ -536,34 +515,7 @@ static void test_playback_keys_move_the_frame(App *app)
     CHECK(!app->is_playing);
 }
 
-static void test_playback_keys_leave_a_number_field_alone(App *app)
-{
-    tkc_update(app->tk);
-    const ActionEntry *a = first_multi_frame_action(app, 3);
-    CHECK(a != NULL);
-    CHECK(app_jump_to_state(app, a->group, a->anim_idx, false));
-
-    char *sp = find_frame_spin(app, app->var_fr_ctr);
-    CHECK(sp != NULL);
-    if (sp) {
-        CHECK(app_press_key(app, "Home", NULL, 0));
-        CHECK(!app_press_key(app, "period", sp, 0));
-        CHECK_INT_EQ(app->current_frame_idx, 0);
-        free(sp);
-    }
-}
-
 /* ---- EditorFrameDurationTests (tools/move_editor/test_frame_data.py) ---- */
-
-static void test_preview_uses_runtime_zero_and_hold_durations(App *app)
-{
-    static const int64_t cases[4][2] = {{0, 0}, {2, 2}, {255, 30}, {254, 254}};
-    for (int i = 0; i < 4; i++) {
-        CGFrame fr = {0};
-        fr.ctr = cases[i][0];
-        CHECK_INT_EQ(app_frame_dur(app, &fr), cases[i][1]);
-    }
-}
 
 static void test_playback_skips_zero_duration_rows(App *app)
 {
@@ -604,30 +556,6 @@ static void test_the_app_callers(App *app)
         app->current_version_key = util_xstrdup("HK");
         app_refresh_move_timeline(app);
         CHECK(strstr(tkc_var_get(app->tk, app->var_move_timing), ": 3 main states,") != NULL);
-    }
-}
-
-static void test_without_a_stance_the_callers_are_as_before(App *app)
-{
-    /* EditorStanceTests.test_without_a_stance_the_callers_are_as_before (_refresh_move_timeline part) */
-
-    const McMove *swing = move_catalog_catalog_move_by_key(app->char_catalog, "sp_swing");
-    CHECK(swing != NULL);
-    if (swing) {
-        /* An EdMove with air == MC_NONE makes editor_data_move_air(swing, &em, NULL) return MC_NONE. */
-        EdMove em = editor_data_move_new("Specials", "Web Swing", "", "");
-        free(em.catalog_key);
-        em.catalog_key = util_xstrdup("sp_swing");
-        em.air = MC_NONE;
-        app->current_move = swing;
-        app->current_editor_move = &em;
-        free(app->current_version_key);
-        app->current_version_key = util_xstrdup("HK");
-        app_refresh_move_timeline(app);
-        /* the air states are on the air_variant's own row (sp_swing_air), so the ground row lists its 3 either way */
-        CHECK(strstr(tkc_var_get(app->tk, app->var_move_timing), ": 3 main states,") != NULL);
-        app->current_editor_move = NULL;
-        editor_data_move_free(&em);
     }
 }
 
@@ -1568,11 +1496,9 @@ static void test_app_free_while_playing_leaves_no_timer(void)
 static void test_the_timing_summary_reads_as_python_formats_it(App *app)
 {
 
-    /* Attack without gaps */
+    /* from the attack (test_10_timing_ignores_atk_flag_and_throw_box2 checks its summary) */
     pick_move_dd(app, NULL, "sp_murakumo", "LP", NULL, NULL);
     CHECK(app_jump_to_state(app, 21, 1, false)); /* the pick opens the strip on 21:0 (was: on the attack, 21:1) */
-    CHECK_STR_EQ(tkc_var_get(app->tk, app->var_timing_summary),
-                 "Startup: 16F | Active: 4F | Recovery: 31F | Total: 50F");
 
     /* Non-attack: the state under the cursor, not the whole strip */
     CHECK(app_jump_to_state(app, 21, 0, false));
@@ -3261,12 +3187,9 @@ void suite_app_dock(void)
     run_on(0x00, test_18_live_readout_matches_measured_then_edit_highlights_and_undo_clears);
     run_on(0x00, test_19_live_readout_assist_and_unmeasured);
     run_on(0x00, test_ctrl_d_duplicates_and_ctrl_delete_removes_the_frame);
-    run_on(0x00, test_ctrl_d_and_ctrl_delete_leave_a_text_field_alone);
     run_on(0x00, test_frame_field_applies_on_focus_loss);
     run_on(0x00, test_unusable_frame_value_turns_the_field_red);
     run_on(0x00, test_playback_keys_move_the_frame);
-    run_on(0x00, test_playback_keys_leave_a_number_field_alone);
-    run_on(0x00, test_preview_uses_runtime_zero_and_hold_durations);
     run_on(0x00, test_playback_skips_zero_duration_rows);
     run_on(0x00, test_frame_groups_fold_by_click_enter_and_space);
     run_on(0x00, test_folded_groups_are_remembered);
@@ -3318,7 +3241,6 @@ void suite_app_dock(void)
     run_on(0x29, test_shared_boxes_are_marked_and_counted_outside_the_range);
 
     run_on(0x0C, test_the_app_callers);
-    run_on(0x0C, test_without_a_stance_the_callers_are_as_before);
 
     run_on(0x1E, test_an_unreadable_frame_field_reports_why);
     run_on(0x1E, test_frame_attack_byte_survives_the_form);

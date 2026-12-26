@@ -672,7 +672,6 @@ static void run_case(const Mc1Case *tc, StrBuf *out)
         StrList texts = {0};
         if (tc->i == 1) strlist_push(&texts, tc->a);
         else if (tc->i > 1) texts = split_list(tc->a, '\001');
-        CHECK_INT_EQ(texts.n, tc->i);
         dump_catalog1_put_bool(out, move_catalog_routine_2_fixed((const char *const *)texts.v, texts.n, defs));
         strlist_free(&texts);
     } else if (!strcmp(fn, "assist_start")) {

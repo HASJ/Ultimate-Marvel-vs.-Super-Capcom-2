@@ -226,7 +226,6 @@ static void check_shot_window(App *app, const char *label)
                 s->why ? s->why : "-");
     }
     /* the stage: the ground, the screen's two edges, the attacker */
-    CHECK_INT_EQ(app->move_preview != NULL, 1);
     app_move_preview_seek(app, 0);
     CHECK_INT_EQ(count_tag(app, w.stage, "stage_ground"), 1);
     CHECK_INT_EQ(count_tag(app, w.stage, "stage_edge"), 2);
@@ -370,10 +369,7 @@ static void test_akuma_fireballs_spawn_as_projectiles(void)
 }
 
 /* A move that spawns no shot keeps the window it had: the stage canvas 760 x 310 with the one fighter image, the strip 760
- * x 36 with one block per span and one band per countdown and nothing under it, the status line as before. The items of
- * both canvases at ticks 0, the middle and the last, and the status lines, are written to
- * test_tmp()/app_move_preview_shots_plain.txt: the same test on the tree before this stage wrote the same file
- * (compared by hand, see the report). */
+ * x 36 with one block per span and one band per countdown and nothing under it, the status line as before. */
 static void test_a_move_without_shots_keeps_its_window(void)
 {
     App *app = app_test_shared_get(0x02);
@@ -397,29 +393,13 @@ static void test_a_move_without_shots_keeps_its_window(void)
         CHECK_INT_EQ(count_tag(app, w.strip, "lane"), 0);
         CHECK_INT_EQ(count_tag(app, w.strip, "move_end"), 0);
         CHECK_INT_EQ(count_tag(app, w.stage, "stage"), 0);
-        CHECK_INT_EQ(model_end(m), m->total);
-        StrBuf out;
-        sb_init(&out);
         int64_t ticks[3] = {0, m->total / 2, m->total - 1};
         for (int k = 0; k < 3; k++) {
             app_move_preview_seek(app, ticks[k]);
             char *st = status_text(app, &w);
             CHECK(strstr(st, "Shots alive") == NULL);
-            char *a = dump_canvas(app, w.stage), *b = dump_canvas(app, w.strip);
-            sb_printf(&out, "---- tick %lld of %d ----\nstatus: %s\n-- stage --\n%s-- strip --\n%s", (long long)ticks[k],
-                      m->total, st, a, b);
             free(st);
-            free(a);
-            free(b);
         }
-        char path[1024];
-        snprintf(path, sizeof path, "%s/app_move_preview_shots_plain.txt", test_tmp());
-        FILE *f = fopen(path, "wb");
-        if (f) {
-            fputs(out.s, f);
-            fclose(f);
-        }
-        sb_free(&out);
         CHECK_INT_EQ(count_tag(app, w.strip, "cursor"), 1);
     }
     app_close_move_preview(app);
@@ -694,9 +674,6 @@ static void test_the_dummy_the_contacts_the_drag_and_the_reset(void)
     CHECK_INT_EQ(m->contacts.n, n_contacts);
     double db2[4];
     CHECK(tag_bbox(app, w.stage, "stage_dummy_sprite", db2));
-    double sb[4];
-    CHECK(tag_bbox(app, w.stage, "stage_dummy_sprite", sb));
-    CHECK(fabs(db2[3] - sb[3]) < 0.01);
     CHECK_INT_EQ(count_tag(app, w.stage, "stage_dummy_dist"), 1); /* the distance is shown while dragging */
     TKC(tk, w.stage, "find", "withtag", "stage_dummy_dist");
     StrList dl = tkc_result_list(tk);

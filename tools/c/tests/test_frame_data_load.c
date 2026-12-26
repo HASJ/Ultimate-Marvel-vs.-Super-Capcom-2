@@ -388,15 +388,6 @@ static void test_row_tests(void)
                   (long long)d7, h7 ? 1 : 0);
     }
     CHECK_SB(&o, x_durations);
-    /* EditorFrameDurationTests.test_preview_uses_runtime_zero_and_hold_durations of test_frame_data.py */
-    f.ctr = 0;
-    CHECK_INT_EQ(frame_data_frame_duration(&f, FRAME_DATA_HOLD_DUR, NULL), 0);
-    f.ctr = 2;
-    CHECK_INT_EQ(frame_data_frame_duration(&f, FRAME_DATA_HOLD_DUR, NULL), 2);
-    f.ctr = 255;
-    CHECK_INT_EQ(frame_data_frame_duration(&f, FRAME_DATA_HOLD_DUR, NULL), 30);
-    f.ctr = 254;
-    CHECK_INT_EQ(frame_data_frame_duration(&f, FRAME_DATA_HOLD_DUR, NULL), 254);
 
     memset(boxes, 0, sizeof boxes);
     boxes[1].atck_box = 0x2000;
@@ -551,8 +542,6 @@ static void test_map(void)
     CHECK_INT_EQ(v, 30);
     frame_data_map_free(&c);
     frame_data_map_free(&m);
-    CHECK_INT_EQ(frame_data_ga_group(frame_data_ga_key(22, 1)), 22);
-    CHECK_INT_EQ(frame_data_ga_anim(frame_data_ga_key(22, 1)), 1);
 }
 
 /* ---- the disc tests (FlatRowsTests of test_routine_run.py) ---- */

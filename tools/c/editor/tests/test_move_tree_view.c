@@ -216,38 +216,6 @@ static void run_note_tip_tests(void)
             strlist_free(&ch);
         }
 
-        /* test_the_tip_uses_the_theme_tip_colours */
-        tips_set_colors(tips, "#ffffe6", "#1a1a1a");
-        pointer_tip_hide(rt);
-        CHECK(hover_row(tk, v, "f0e0i1"));
-        tkc_update(tk);
-        if (pointer_tip_window(rt)) {
-            TKC(tk, "winfo", "children", pointer_tip_window(rt));
-            StrList ch = tkc_result_list(tk);
-            if (ch.n == 1) {
-                TKC(tk, ch.v[0], "cget", "-background");
-                CHECK_STR_EQ(tkc_result(tk), "#ffffe6");
-                TKC(tk, ch.v[0], "cget", "-foreground");
-                CHECK_STR_EQ(tkc_result(tk), "#1a1a1a");
-            }
-            strlist_free(&ch);
-        }
-        tips_set_colors(tips, "#2b2f36", "#e6e6e6");
-        pointer_tip_hide(rt);
-        CHECK(hover_row(tk, v, "f0e0i1"));
-        tkc_update(tk);
-        if (pointer_tip_window(rt)) {
-            TKC(tk, "winfo", "children", pointer_tip_window(rt));
-            StrList ch = tkc_result_list(tk);
-            if (ch.n == 1) {
-                TKC(tk, ch.v[0], "cget", "-background");
-                CHECK_STR_EQ(tkc_result(tk), "#2b2f36");
-                TKC(tk, ch.v[0], "cget", "-foreground");
-                CHECK_STR_EQ(tkc_result(tk), "#e6e6e6");
-            }
-            strlist_free(&ch);
-        }
-
         /* test_leaving_the_tree_hides_the_tip */
         TKC(tk, "event", "generate", move_tree_view_view(v), "<Leave>");
         tkc_update(tk);
@@ -283,10 +251,6 @@ static void run_note_tip_tests(void)
         tkc_update(tk);
         CHECK(tooltip_window(wide) == NULL);
         CHECK(pointer_tip_window(rt) != NULL);
-
-        /* test_the_note_stays_in_the_raw_column */
-        TKC(tk, move_tree_view_view(v), "set", "f0e0i1", "raw");
-        CHECK(strstr(tkc_result(tk), "light poke") != NULL);
 
         /* test_hovering_does_not_change_the_selection */
         TKC(tk, move_tree_view_view(v), "selection", "set", "");

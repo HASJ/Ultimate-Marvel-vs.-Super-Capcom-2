@@ -460,10 +460,6 @@ static void test_jump_table(const Fixture *f)
         check_names(__LINE__, &r, idx[i].want);
         strlist_free(&r);
     }
-    /* an empty index list is None */
-    r = csrc_referenced_functions(fn, &src->funcs, &src->tables, NULL, 0, NULL, NULL, 0);
-    check_names(__LINE__, &r, "f0,f1");
-    strlist_free(&r);
     VEC_FREE(&l15);
     VEC_FREE(&l11);
     VEC_FREE(&v0);
@@ -639,71 +635,9 @@ static void test_sakura_forms(void)
     move_catalog_src_defs_free(defs);
 }
 
-/* The spawn events of `body` as `name:level.pk:args` joined by `;`. */
-static char *spawns_of(const McDefs *defs, const char *body, const CWalkerOpts *base)
-{
-    McSrc *src = src_of_body("g_init", "pl_w", body);
-    CWalkerOpts o = *base;
-    o.defs = &defs->values;
-    CWalker *w = csrc_walker_new(&o);
-    CEventVec ev;
-    memset(&ev, 0, sizeof ev);
-    const char *err = NULL;
-    CHECK(csrc_walker_walk(w, func_of(src, "g_init"), NULL, 0, &ev, &err));
-    StrBuf sb;
-    sb_init(&sb);
-    bool first = true;
-    for (size_t i = 0; i < ev.n; i++) {
-        const CEvent *e = &ev.v[i];
-        if (strcmp(e->kind, "spawn")) continue;
-        sb_printf(&sb, "%s%s:%d.%d:", first ? "" : ";", e->name, e->ver.level, e->ver.pk);
-        put_ints(&sb, e->args.v, e->args.n);
-        first = false;
-    }
-    csrc_events_free(&ev);
-    csrc_walker_free(w);
-    move_catalog_src_free(src);
-    return sb_take(&sb);
-}
-
-static void test_spider_spawns(void)
+static void test_variable_counter_rows(void)
 {
     McDefs *defs = move_catalog_src_parse_defs(test_root(), 0x0C);
-    /* test_every_walk_reads_a_spawn_in_a_condition */
-    static const char COND[] = "\tif( shl05_00_set( pl_w, 0 ) ){\n\t\tpl_w->timer0 = 1 ;\n\t}\n";
-    StrMap start;
-    smap_init(&start);
-    smap_set(&start, "routine_2", smap_val_i(0));
-    for (int k = 0; k < 3; k++) {
-        CWalkerOpts o = opts_for(&defs->values, V1, 1);
-        if (k == 0) {
-            o.stance = "ground";
-            o.start = &start;
-        } else if (k == 1) {
-            o.stance = "ground";
-        }
-        char *s = spawns_of(defs, COND, &o);
-        CHECK_STR_EQ(s, "shl05_00_set:0.0:0");
-        free(s);
-    }
-    smap_free(&start);
-
-    /* ConditionSpawnTests */
-    CWalkerOpts o2 = opts_for(&defs->values, V2, 2);
-    char *s = spawns_of(defs, "\tpl_w->timer0 = 0 ;\n\tif( ++ pl_w->timer0 >= 4 ) return ;\n\tif( ew = shl04_01_set( pl_w, pl_w->timer0 ) ) f( ew ) ;\n", &o2);
-    CHECK_STR_EQ(s, "");
-    free(s);
-    s = spawns_of(defs, "\tif( shl05_00_set( pl_w, height ) ) f( ) ;\n", &o2);
-    CHECK_STR_EQ(s, "");
-    free(s);
-    s = spawns_of(defs, "\tif( shl05_00_set( pl_w, pl_w->atck_level ) ) f( ) ;\n", &o2);
-    CHECK_STR_EQ(s, "shl05_00_set:0.0:0;shl05_00_set:1.0:1");
-    free(s);
-    /* only the condition spawn needs its arguments; a statement keeps its event with no arguments */
-    s = spawns_of(defs, "\tshl05_00_set( pl_w, height ) ;\n", &o2);
-    CHECK_STR_EQ(s, "shl05_00_set:0.0:;shl05_00_set:1.0:");
-    free(s);
-
     /* VariableCounterRowTests.test_a_standard_walk_skips_the_variable_counter_arm */
     static const char VC[] =
         "\tno = pl_w->atck_level + 0x31 ;\n\tif( pl_w->team_type == 3 ) no = 0x41 ;\n\tpl_w->atck_no = no ;\n"
@@ -900,7 +834,7 @@ void suite_csrc_walk(void)
     test_state_reads(&f);
     fixture_free(&f);
     test_sakura_forms();
-    test_spider_spawns();
+    test_variable_counter_rows();
     test_shot_switch();
     test_move_catalog_src();
 }

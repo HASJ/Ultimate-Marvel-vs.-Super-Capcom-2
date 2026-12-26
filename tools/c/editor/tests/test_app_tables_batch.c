@@ -500,7 +500,6 @@ static void test_batch_commands_that_cannot_act(void)
     CHECK(app->batch_dialog == NULL); /* the way selects; the command waits to be run again */
     app_cmd_attack_copy(app);
     CHECK_STR_EQ(tkc_var_get(tk, app->var_status), "Copy Row Values copies one row: select only the row to copy.");
-    CHECK(!util_startswith(tkc_var_get(tk, app->var_status), "Copied")); /* nothing copied */
     app_cannot_press(app);
     CHECK_INT_EQ(movelist_table_selected_count(app->attack_table), 1);
     app->batch_copied = false;

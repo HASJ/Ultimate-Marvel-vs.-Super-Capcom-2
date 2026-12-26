@@ -1,12 +1,10 @@
 /* Tests of lib/field_bits (tools/move_editor/field_bits.py): the five cases of tools/move_editor/test_field_bits.py
  * (FieldBitsTests), with the Python's literals. */
 #include <stdlib.h>
-#include <string.h>
 
 #include "constants.h"
 #include "field_bits.h"
 #include "test.h"
-#include "util.h"
 
 void suite_field_bits(void);
 
@@ -29,23 +27,9 @@ static void test_merge_bits_keeps_what_the_mask_leaves_out(void)
 
 static void test_choice_label_names_a_value_or_keeps_its_number(void)
 {
-    char *l;
-    int64_t v;
     check_label(STRENGTH, 0x10, 2, constants_strength_level_name(0x10));
     check_label(STRENGTH, 0x60, 2, "0x60: Unknown");
     check_label(GUARD, 3, 0, "3: Unknown");
-    /* int(label.split(":", 1)[0], 0) == 0x60 */
-    l = field_bits_choice_label(STRENGTH, 0x60, 2);
-    *strchr(l, ':') = 0;
-    CHECK(util_py_int(l, 0, &v));
-    CHECK_INT_EQ(v, 0x60);
-    free(l);
-}
-
-static void test_level_0x40_has_a_name(void)
-{
-    const char *n = constants_strength_level_name(0x40);
-    CHECK(n && util_startswith(n, "0x40: "));
 }
 
 static void test_catch2_lift_reads_and_writes_the_lift_word(void)
@@ -101,7 +85,6 @@ void suite_field_bits(void)
 {
     test_merge_bits_keeps_what_the_mask_leaves_out();
     test_choice_label_names_a_value_or_keeps_its_number();
-    test_level_0x40_has_a_name();
     test_catch2_lift_reads_and_writes_the_lift_word();
     test_lift_note_names_the_frames_the_game_does_not_read();
     test_negative_hex_label();

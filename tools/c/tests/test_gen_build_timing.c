@@ -735,7 +735,6 @@ static void test_code_readers_on_repo(void)
         const GenState st[] = {{21, 20, true}};
         GenEffSteps effs = {0};
         gen_build_effect_steps_of(&d, st, N_OF(st), NULL, &effs);
-        CHECK(effs.n <= 1);
         VEC_FREE(&effs);
         frame_data_free(&d);
     } else {

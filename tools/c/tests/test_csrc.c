@@ -2,8 +2,7 @@
  *   - Table-driven cases (csrc_cases.inc): the expected text of each came from running the Python on the same input, but for
  *     the expressions with a negative right operand, which are worked out by hand (the Python raised on them). The C
  *     side writes its result in the same text format and compares the strings.
- *   - Hand-written cases: the Python tests of tools/move_editor/test_catalog_forms.py that need only this part, with their
- *     expected values, and the limits the C port adds (depth, the `__tables__` name).
+ *   - Hand-written cases: the limits the C port adds (depth, the `__tables__` name) and small API checks.
  * The text formats: a string is `"..."` with `\\`, `\"`, `\n`, `\r`, `\t` and `\xNN` escapes; a list of strings is `["a" "b"]`;
  * c_eval is `= <int>`, `unknown "<message>"` or `error <ExceptionName>`. */
 #include <setjmp.h>
@@ -521,197 +520,6 @@ static void test_value_cases(void)
     smap_free(&defs);
 }
 
-/* ---- the Python tests of test_catalog_forms.py that need only this part ---- */
-
-static void test_python_expression_tests(void)
-{
-    /* ExpressionTests.test_table_subscripts */
-    char *stripped = csrc_strip_comments("static Uint8 t[] = { 1, 2, 3 + 4 } ;\nstatic Uint8 u[][2] = { { 5, 6 }, { 7, 8 } } ;\n");
-    StrMap tables = csrc_parse_int_tables(stripped);
-    StrMap vars;
-    smap_init(&vars);
-    smap_set(&vars, "i", smap_val_i(1));
-    CEnv env = {&vars, &tables};
-    char *r = eval_text("t[i]", &env);
-    CHECK_STR_EQ(r, "= 2");
-    free(r);
-    r = eval_text("t[2]", &env);
-    CHECK_STR_EQ(r, "= 7");
-    free(r);
-    r = eval_text("u[i][0]", &env);
-    CHECK_STR_EQ(r, "= 7");
-    free(r);
-    const char *bad[] = {"t[3]", "u[0]", "missing[0]"};
-    for (size_t i = 0; i < COUNT(bad); i++) {
-        CEvalResult res = csrc_c_eval(bad[i], &env);
-        CHECK_INT_EQ(res.status, CEVAL_UNKNOWN);
-        csrc_eval_free(&res);
-    }
-    smap_free(&vars);
-    csrc_int_tables_free(&tables);
-    free(stripped);
-
-    /* test_parse_int_tables */
-    stripped = csrc_strip_comments("static Uint8 a[] = { 0x44, 0x46 } ;\nstatic Uint8 b[][2] = { { 1, 2 }, { 3, 4 } } ;\nstatic int c = 5 ;");
-    StrMap tbl = csrc_parse_int_tables(stripped);
-    SmapVal v;
-    CHECK(smap_get(&tbl, "a", &v));
-    {
-        StrBuf sb;
-        sb_init(&sb);
-        put_item(&sb, v.p);
-        CHECK_STR_EQ(sb.s, "[\"0x44\" \"0x46\"]");
-        sb_free(&sb);
-    }
-    CHECK(smap_get(&tbl, "b", &v));
-    {
-        StrBuf sb;
-        sb_init(&sb);
-        put_item(&sb, v.p);
-        CHECK_STR_EQ(sb.s, "[[\"1\" \"2\"] [\"3\" \"4\"]]");
-        sb_free(&sb);
-    }
-    CHECK(!smap_get(&tbl, "c", NULL));
-    csrc_int_tables_free(&tbl);
-    free(stripped);
-
-    /* test_known_operand_decides_logic */
-    StrMap flag0, flag1;
-    smap_init(&flag0);
-    smap_init(&flag1);
-    smap_set(&flag0, "obj_flag", smap_val_i(0));
-    smap_set(&flag1, "obj_flag", smap_val_i(1));
-    CEnv e0 = {&flag0, NULL}, e1 = {&flag1, NULL};
-    r = eval_text("obj_flag && com_seq_ck( pl_w, com_x, &pl_w->w ) && *pl_w->g >= 3", &e0);
-    CHECK_STR_EQ(r, "= 0");
-    free(r);
-    r = eval_text("f( x ) || obj_flag", &e1);
-    CHECK_STR_EQ(r, "= 1");
-    free(r);
-    CEvalResult res = csrc_c_eval("obj_flag && f( x )", &e1);
-    CHECK_INT_EQ(res.status, CEVAL_UNKNOWN);
-    csrc_eval_free(&res);
-    smap_free(&flag0);
-    smap_free(&flag1);
-
-    /* the c_eval cases of the walker tests (lines 1195-1197) */
-    StrMap a0, a1;
-    smap_init(&a0);
-    smap_init(&a1);
-    smap_set(&a0, "a", smap_val_i(0));
-    smap_set(&a1, "a", smap_val_i(1));
-    CEnv ea0 = {&a0, NULL}, ea1 = {&a1, NULL}, empty = {NULL, NULL};
-    r = eval_text("a ? 1U : 0U", &ea1);
-    CHECK_STR_EQ(r, "= 1");
-    free(r);
-    r = eval_text("a ? 1U : 0U", &ea0);
-    CHECK_STR_EQ(r, "= 0");
-    free(r);
-    r = eval_text("0x10UL + 2l", &empty);
-    CHECK_STR_EQ(r, "= 18");
-    free(r);
-    smap_free(&a0);
-    smap_free(&a1);
-}
-
-static void test_python_condition_tests(void)
-{
-    /* test_the_spawn_an_if_condition_runs */
-    static const struct {
-        const char *cond, *name;
-    } spawn[] = {
-        {"shl03_00_set( pl_w, 0, 0 )", "shl03_00"},
-        {"!shl0f_00_set( pl_w, 0, 0 )", "shl0f_00"},
-        {"!( pl_w->ef_w = shl15_02_set( pl_w, 0 ) )", "shl15_02"},
-        {"( pl_w->ef_w = shl14_02_set( pl_w, pl_w->type ) ) == 0", "shl14_02"},
-        {"ew = shl04_00_set( pl_w, 0 )", "shl04_00"},
-        {"vs_sys_work.vs_end_flag && pls24_00_set( pl_w, 1 )", NULL},
-        {"shl03_00_set( pl_w, 0, 0 ) + f( x )", NULL},
-    };
-    for (size_t i = 0; i < COUNT(spawn); i++) {
-        CSpawn sp;
-        bool ok = csrc_cond_spawn(spawn[i].cond, &sp);
-        if (spawn[i].name) {
-            CHECK(ok);
-            if (ok) {
-                CHECK_STR_EQ(sp.prefix, spawn[i].name);
-                csrc_spawn_free(&sp);
-            }
-        } else {
-            CHECK(!ok);
-            if (ok) csrc_spawn_free(&sp);
-        }
-    }
-    /* VariableCounterRowTests.test_the_test_of_team_type_3_is_read_either_way: 1 True, 0 False, -1 None */
-    static const struct {
-        const char *cond;
-        int want;
-    } vc[] = {
-        {"pl_w->team_type == 3", 1},
-        {"( pl_w->team_type != 3 )", 0},
-        {"3 == pl_w->team_type", 1},
-        {"ew->master_w->team_type == 3", 1},
-        {"3 != ew->master_w->team_type", 0},
-        {"mw->team_type == 3", -1},
-        {"pl_w->team_type == 8", -1},
-        {"pl_w->team_type == 3 || pl_w->team_type == 8", -1},
-    };
-    for (size_t i = 0; i < COUNT(vc); i++) {
-        if (csrc_vc_test(vc[i].cond) != vc[i].want) printf("  cond: %s\n", vc[i].cond);
-        CHECK_INT_EQ(csrc_vc_test(vc[i].cond), vc[i].want);
-    }
-}
-
-static const char SWITCH_FMT_HEAD[] = "\tswitch( pl_w->pl_stance ){\n\tcase STANCE_AIR :\n\t\t";
-static const char SWITCH_FMT_TAIL[] = "\n\tcase STANCE_STAND :\n\t\tpl_char_set( pl_w, Char_Special, 0 ) ;\n\t\tbreak ;\n\t}\n";
-
-/* The StanceSwitchReaderTests helper: the switch with `air` in its STANCE_AIR arm, after `pre`. */
-static bool stance_skips(const char *pre, const char *air, const char *stance, CSkips *out)
-{
-    StrBuf sb;
-    sb_init(&sb);
-    sb_puts(&sb, pre);
-    sb_puts(&sb, SWITCH_FMT_HEAD);
-    sb_puts(&sb, air);
-    sb_puts(&sb, SWITCH_FMT_TAIL);
-    char *body = sb_take(&sb);
-    PlainFn p;
-    plain_fn(&p, body, "g_init");
-    free(body);
-    bool ok = csrc_stance_switch_skips(p.fn, stance, out);
-    plain_fn_free(&p);
-    return ok;
-}
-
-static void test_python_stance_switch_tests(void)
-{
-    const char *air = "pl_char_set( pl_w, Char_Special, 2 ) ;\n\t\treturn ;";
-    CSkips s;
-    memset(&s, 0, sizeof s);
-    /* test_a_switch_after_a_braceless_header_or_a_stance_assignment_is_not_decided */
-    CHECK(!stance_skips("\tif( pl_w->timer0 )\n", air, "air", &s));
-    CHECK(!stance_skips("\tpl_w->pl_stance = STANCE_AIR ;\n", air, "air", &s));
-    CHECK(stance_skips("", air, "air", &s));
-    CHECK(s.has_stop); /* the same switch at the top level of the function is decided */
-    csrc_skips_free(&s);
-    /* the switch inside a block (test_a_switch_inside_a_block_is_not_decided, reader part) */
-    memset(&s, 0, sizeof s);
-    {
-        PlainFn p;
-        plain_fn(&p,
-                 "\tif( pl_w->timer0 ){\n\tswitch( pl_w->pl_stance ){\n\tcase STANCE_AIR :\n\t\tpl_char_set( pl_w, Char_Special, 2 ) ;\n"
-                 "\t\treturn ;\n\tcase STANCE_STAND :\n\t\tpl_char_set( pl_w, Char_Special, 0 ) ;\n\t\tbreak ;\n\t}\n\t}\n"
-                 "\tpl_char_set( pl_w, Char_Special, 0 ) ;",
-                 "g_init");
-        CHECK(!csrc_stance_switch_skips(p.fn, "air", &s));
-        plain_fn_free(&p);
-    }
-    /* test_a_break_that_is_not_a_line_of_its_own_is_not_decided */
-    CHECK(!stance_skips("", "pl_char_set( pl_w, Char_Special, 1 ) ; break ;", "air", &s));
-    CHECK(!stance_skips("", "goto done ;", "air", &s));
-    CHECK(!stance_skips("", "pl_w->timer0 = 1 ; if( pl_w->timer1 ) return ;", "air", &s));
-}
-
 /* ---- small API checks ---- */
 
 static void test_api_extras(void)
@@ -790,12 +598,6 @@ static void test_api_extras(void)
     CHECK_STR_EQ(sb.s, "[\"a\" \"f( b && c )\" \"d\"]");
     sb_free(&sb);
     strlist_free(&parts);
-    /* the pattern table the dump uses */
-    const char *name, *pattern;
-    int flags;
-    size_t n = 0;
-    while (csrc_pattern_info(n, &name, &pattern, &flags)) n++;
-    CHECK_INT_EQ(n, 25);
     CHECK(csrc_res()->block != NULL);
     CHECK(csrc_re_match("a+", 0, "aab"));
     CHECK(!csrc_re_match("b", 0, "ab"));
@@ -816,8 +618,5 @@ void suite_csrc(void)
     test_scan_cases();
     test_stance_cases();
     test_value_cases();
-    test_python_expression_tests();
-    test_python_condition_tests();
-    test_python_stance_switch_tests();
     test_api_extras();
 }

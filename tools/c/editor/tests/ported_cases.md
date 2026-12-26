@@ -65,7 +65,7 @@ Baseline `166f251` (`v0.6.24.89.2`). Found by reading the sources only: no Pytho
 
 | Line | Case | Window from | C check | Status |
 |---|---|---|---|---|
-| 220 | `MoveEditorVerificationTests.test_07_gui_smoke_and_hitbox_drag` | own body | `test_app_boxes.c` `test_07_gui_smoke_and_hitbox_drag`, `test_app_hit_data.c` `test_07_gui_smoke_and_hitbox_drag` | Ported |
+| 220 | `MoveEditorVerificationTests.test_07_gui_smoke_and_hitbox_drag` | own body | `test_app_boxes.c` `test_07_gui_smoke_and_hitbox_drag` | Ported |
 | 266 | `MoveEditorVerificationTests.test_08_strider_moves_sync_undo_discard` | own body | `test_app_hit_data.c` `test_08_strider_moves_sync_undo_discard`, `test_app_nav.c` `test_08_strider_moves_sync_undo_discard`, `test_app_test_game.c` `test_08_strider_moves_sync_undo_discard`, `test_app_undo.c` `test_08_strider_moves_sync_undo_discard` | Ported |
 | 333 | `MoveEditorVerificationTests.test_09b_redirected_normal_shows_its_chain` | own body | `test_app_cancel.c` `test_09b_redirected_normal_shows_its_chain`, `test_app_nav.c` `test_09b_redirected_normal_shows_its_chain` | Ported |
 | 347 | `MoveEditorVerificationTests.test_09_cancel_options_and_overrides` | own body | `test_app_cancel.c` `test_09_cancel_options_and_overrides` | Ported |
@@ -100,7 +100,7 @@ Baseline `166f251` (`v0.6.24.89.2`). Found by reading the sources only: no Pytho
 | 1393 | `MoveEditorVerificationTests.test_40_picking_a_dark_move_switches_the_form_selector_and_the_palette` | helper `_sakura_app` | `test_app_canvas.c` `test_40_picking_a_dark_move_switches_the_form_selector_and_the_palette`, `test_app_nav.c` `test_40_picking_a_dark_move_switches_the_form_selector_and_the_palette` | Ported |
 | 1412 | `MoveEditorVerificationTests.test_41_picking_a_normal_move_switches_back_to_the_normal_form` | helper `_sakura_app` | `test_app_nav.c` `test_41_picking_a_normal_move_switches_back_to_the_normal_form` | Ported |
 | 1420 | `MoveEditorVerificationTests.test_42_a_shared_move_leaves_the_form_where_it_is_and_a_manual_pick_still_works` | helper `_sakura_app` | `test_app_nav.c` `test_42_a_shared_move_leaves_the_form_where_it_is_and_a_manual_pick_still_works` | Ported |
-| 1433 | `MoveEditorVerificationTests.test_43_a_character_without_forms_ignores_the_form_of_a_move` | own body | `test_app_nav.c` `test_43_a_character_without_forms_ignores_the_form_of_a_move` | Ported |
+| 1433 | `MoveEditorVerificationTests.test_43_a_character_without_forms_ignores_the_form_of_a_move` | own body | `test_app_nav.c` `test_set_form_palette_and_missing_widgets`, `test_editor_data.c` `test_other_characters_have_no_form` | Dropped: these cover it |
 | 1455 | `MoveEditorVerificationTests.test_44_a_dark_catalog_move_from_other_switches_the_form` | helper `_sakura_app` | `test_app_nav.c` `test_44_a_dark_catalog_move_from_other_switches_the_form` | Ported |
 | 1465 | `MoveEditorVerificationTests.test_45_a_catalog_move_from_other_without_a_form_leaves_the_selector` | helper `_sakura_app` | `test_app_nav.c` `test_45_a_catalog_move_from_other_without_a_form_leaves_the_selector` | Ported |
 
@@ -139,7 +139,7 @@ Baseline `166f251` (`v0.6.24.89.2`). Found by reading the sources only: no Pytho
 | 79 | `KeyTableTests.test_menus_show_every_accelerator` | setUp/setUpClass (inherited) | `test_shell.c` `test_menus_show_every_accelerator` | Ported |
 | 95 | `KeyTableTests.test_menu_entries_run_their_commands` | setUp/setUpClass (inherited) | `test_shell.c` `test_menu_entries_run_their_commands` | Ported |
 | 103 | `KeyTableTests.test_seq_text_reads_like_a_person_writes_it` | setUp/setUpClass (inherited) | `tools/c/tests/test_keymap.c` `test_seq_text_reads_like_a_person_writes_it` | Ported |
-| 110 | `KeyTableTests.test_a_key_with_a_control_held_never_reaches_a_plain_canvas_key` | setUp/setUpClass (inherited) | `test_app_keys.c` `test_a_key_with_a_control_held_never_reaches_a_plain_canvas_key`, `test_move_workspace.c` `test_a_key_with_a_control_held_never_reaches_a_plain_canvas_key` | Ported |
+| 110 | `KeyTableTests.test_a_key_with_a_control_held_never_reaches_a_plain_canvas_key` | setUp/setUpClass (inherited) | `test_app_keys.c` `test_a_key_with_a_control_held_never_reaches_a_plain_canvas_key` | Ported |
 | 118 | `KeyTableTests.test_plain_canvas_keys_are_not_global` | setUp/setUpClass (inherited) | `test_app_keys.c` `test_plain_canvas_keys_are_not_global`, `test_move_workspace.c` `test_plain_canvas_keys_are_not_global` | Ported |
 | 124 | `NavigationKeyTests.test_ctrl_1_to_5_select_the_workspaces` | setUp/setUpClass (inherited) | `test_app_keys.c` `test_ctrl_1_to_5_select_the_workspaces`, `test_key_actions.c` `test_ctrl_1_to_5_select_the_workspaces` | Ported |
 | 132 | `NavigationKeyTests.test_ctrl_1_to_5_work_inside_a_text_field` | setUp/setUpClass (inherited) | `test_app_keys.c` `test_ctrl_1_to_5_work_inside_a_text_field` | Ported |
@@ -201,7 +201,7 @@ Baseline `166f251` (`v0.6.24.89.2`). Found by reading the sources only: no Pytho
 | Line | Case | Window from | C check | Status |
 |---|---|---|---|---|
 | 50 | `LayoutShellTests.test_five_workspaces` | setUp/setUpClass (inherited) | `test_shell.c` `test_five_workspaces` | Ported |
-| 55 | `LayoutShellTests.test_menus_hold_the_toolbar_commands` | setUp/setUpClass (inherited) | `test_shell.c` `test_menus_hold_the_toolbar_commands` | Ported |
+| 55 | `LayoutShellTests.test_menus_hold_the_toolbar_commands` | setUp/setUpClass (inherited) | `test_shell.c` `test_the_menus_as_app_py_builds_them` | Ported (its own copy was cut: this one checks the same menus and more) |
 | 61 | `LayoutShellTests.test_picking_a_tree_item_selects_that_state` | setUp/setUpClass (inherited) | `test_app_tree.c` `test_picking_a_tree_item_selects_that_state` | Ported |
 | 75 | `LayoutShellTests.test_tree_search_narrows` | setUp/setUpClass (inherited) | `test_app_tree.c` `test_tree_search_narrows` | Ported |
 | 88 | `LayoutShellTests.test_theme_switches_both_ways` | setUp/setUpClass (inherited) | `test_move_workspace.c` `test_theme_switches_both_ways` | Ported |
@@ -225,12 +225,12 @@ Baseline `166f251` (`v0.6.24.89.2`). Found by reading the sources only: no Pytho
 | 87 | `MoveTreeViewNoteTipTests.test_an_entry_row_gives_none` | setUp/setUpClass (inherited) | `test_move_tree_view.c` block in `run_note_tip_tests` | Ported inline (a commented block) |
 | 92 | `MoveTreeViewNoteTipTests.test_moving_to_another_noted_row_updates_the_text` | setUp/setUpClass (inherited) | `test_move_tree_view.c` block in `run_note_tip_tests` | Ported inline (a commented block) |
 | 99 | `MoveTreeViewNoteTipTests.test_the_tip_shows_the_note_after_the_delay` | setUp/setUpClass (inherited) | `test_move_tree_view.c` block in `run_note_tip_tests` | Ported inline (a commented block) |
-| 108 | `MoveTreeViewNoteTipTests.test_the_tip_uses_the_theme_tip_colours` | setUp/setUpClass (inherited) | `test_move_tree_view.c` block in `run_note_tip_tests` | Ported inline (a commented block) |
+| 108 | `MoveTreeViewNoteTipTests.test_the_tip_uses_the_theme_tip_colours` | setUp/setUpClass (inherited) | `test_tooltip.c` `test_a_tip_shows_after_its_delay_under_the_widget` | Cut as a copy: this one covers it |
 | 122 | `MoveTreeViewNoteTipTests.test_leaving_the_tree_hides_the_tip` | setUp/setUpClass (inherited) | `test_move_tree_view.c` block in `run_note_tip_tests` | Ported inline (a commented block) |
 | 130 | `MoveTreeViewNoteTipTests.test_the_mouse_wheel_hides_the_tip` | setUp/setUpClass (inherited) | `test_move_tree_view.c` block in `run_note_tip_tests` | Ported inline (a commented block) |
 | 138 | `MoveTreeViewNoteTipTests.test_a_scroll_of_the_tree_hides_the_tip_and_still_drives_the_scrollbar` | setUp/setUpClass (inherited) | `test_move_tree_view.c` block in `run_note_tip_tests` | Ported inline (a commented block) |
 | 147 | `MoveTreeViewNoteTipTests.test_a_noted_row_replaces_the_widget_wide_tip` | setUp/setUpClass (inherited) | `test_move_tree_view.c` block in `run_note_tip_tests` | Ported inline (a commented block) |
-| 170 | `MoveTreeViewNoteTipTests.test_the_note_stays_in_the_raw_column` | setUp/setUpClass (inherited) | `test_move_tree_view.c` block in `run_note_tip_tests` | Ported inline (a commented block) |
+| 170 | `MoveTreeViewNoteTipTests.test_the_note_stays_in_the_raw_column` | setUp/setUpClass (inherited) | `test_move_tree_view.c` `test_a_noted_item_shows_its_note_after_the_raw_name` | Cut as a copy: this one covers it |
 | 174 | `MoveTreeViewNoteTipTests.test_hovering_does_not_change_the_selection` | setUp/setUpClass (inherited) | `test_move_tree_view.c` block in `run_note_tip_tests` | Ported inline (a commented block) |
 
 ## `tools/move_editor/test_polish14.py` (26)

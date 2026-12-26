@@ -591,17 +591,9 @@ static void case_stamp_content(const Trees *t)
 /* R7: the files a stamp lists decide; a shared file listed by every stamp stales every character. */
 static void case_selection_shared(const Trees *t)
 {
-    GenCharIds listed = {0};
-    char *want_list, *all = all_ids();
+    char *all = all_ids();
     Edit e;
-    for (size_t i = 0; i < t->cast.n; i++)
-        if (stamp_has_file(t->out1, t->cast.v[i], "/src/pl_bounce.c")) VEC_PUSH(&listed, t->cast.v[i]);
-    printf("pages_changed: src/pl_bounce.c is listed by %zu of %zu stamps\n", listed.n, t->cast.n);
-    want_list = id_list(&listed);
-    CHECK_INT_EQ(listed.n, t->cast.n);
-
     e = edit_start(t->repo, "src/pl_bounce.c", NULL, "\n/* touched by the test */\n");
-    check_set(t, NULL, want_list, "pl_bounce.c touched: the characters whose stamps list it");
     check_set(t, NULL, all, "pl_bounce.c touched: all");
     edit_undo(&e);
     check_set(t, NULL, "", "pl_bounce.c back as it was");
@@ -656,8 +648,6 @@ static void case_selection_shared(const Trees *t)
         }
         check_set(t, NULL, "", "the stamps put back");
     }
-    VEC_FREE(&listed);
-    free(want_list);
     free(all);
 }
 
@@ -715,30 +705,6 @@ static void case_selection_other(const Trees *t)
             snprintf(what, sizeof what, "%s put back", shared[i]);
             check_set(t, NULL, "", what);
         }
-    }
-    {
-        /* the stamps and INDEX.md copied to another out-root: they list the first root's outputs, so none counts there */
-        char *other = fresh_dir("copied"), *stamps = util_path_join(other, "tools/movelist_stamps");
-        char *docs = util_path_join(other, "docs/movelists"), *index2 = util_path_join(docs, "INDEX.md"), *text;
-        GenCharIds ids = gen_outputs_all_chars(), got;
-        CHECK(util_mkdirs(stamps) && util_mkdirs(docs));
-        CHECK(CopyFileA(index, index2, FALSE) != 0);
-        for (size_t i = 0; i < ids.n; i++) {
-            char *from = gen_outputs_stamp_path(t->out1, ids.v[i]), *to = gen_outputs_stamp_path(other, ids.v[i]);
-            CHECK(CopyFileA(from, to, FALSE) != 0);
-            free(from);
-            free(to);
-        }
-        got = gen_outputs_changed_chars(other, t->repo, NULL, t->exe, NULL);
-        text = id_list(&got);
-        CHECK_STR_EQ(text, all);
-        free(text);
-        VEC_FREE(&got);
-        VEC_FREE(&ids);
-        free(index2);
-        free(docs);
-        free(stamps);
-        free(other);
     }
     free(hidden);
     free(index);

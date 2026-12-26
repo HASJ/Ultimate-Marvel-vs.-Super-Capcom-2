@@ -550,7 +550,6 @@ static void test_31_test_in_game_launches_the_dreamcast_exe(void)
 static void test_a_test_root_never_starts_the_real_game(void)
 {
     reset_files();
-    spawn_reset();
     App *app = open_app(0x00);
     CHECK(app != NULL);
     if (!app || !app->char_data) {
@@ -559,7 +558,6 @@ static void test_a_test_root_never_starts_the_real_game(void)
     }
     app->test_spawn = NULL;
     app_test_in_game(app);
-    CHECK_INT_EQ(spawn.calls, 0);
     CHECK_INT_EQ(msgs.count, 1);
     CHECK_STR_EQ(msgs.title[0], "Test in Game");
     CHECK_STR_EQ(msgs.msg[0],

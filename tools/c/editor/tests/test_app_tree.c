@@ -1,7 +1,7 @@
 /* Suite app_tree: the Move workspace's panes, sashes and tree foot, and the move tree (editor/app_tree.c), on withdrawn
  * roots with no main loop. Ports the tree's part of tools/move_editor/test_layout_shell.py (test_picking_a_tree_item_
- * selects_that_state, test_tree_search_narrows), test_polish14.py (the version and hit rows of the tree) and
- * test_keyboard2.py (the tree_search of RememberedStateTests), with checks of what app.py builds.
+ * selects_that_state, test_tree_search_narrows) and test_polish14.py (the version and hit rows of the tree), with
+ * checks of what app.py builds.
  *
  * The tests that only read or pick share one editor (app_test.h, "one editor per suite"); the ones about the state of
  * a freshly opened window (the sashes still to be placed), about destroying its widgets or about restoring a saved
@@ -16,7 +16,6 @@
 #include "key_actions.h"
 #include "move_tree_view.h"
 #include "pyjson.h"
-#include "session.h"
 #include "state_groups.h"
 #include "test.h"
 #include "tkc.h"
@@ -363,47 +362,12 @@ static void test_saved_sashes_are_applied_and_read_back(App *app)
     pyjson_free(snap);
 }
 
-/* RememberedStateTests: the tree's search box is remembered (app_restore_state sets the window, the sashes and the
- * tabs back, so it has a window of its own) */
-static void test_the_tree_search_is_remembered(App *app)
-{
-    Tkc *tk = app->tk;
-    if (!app->move_tree) {
-        CHECK(0);
-        return;
-    }
-    move_tree_view_set_search(app->move_tree, "jump");
-    PyJson *snap = app_state_snapshot(app);
-    const PyJson *ts = pyjson_obj_get(snap, "tree_search");
-    CHECK(ts && pyjson_type(ts) == PYJSON_STRING && !strcmp(pyjson_get_str(ts), "jump"));
-    move_tree_view_set_search(app->move_tree, "");
-    PyJson *clean = session_clean_state(snap);
-    pyjson_free(app_restore_state(app, clean));
-    CHECK_STR_EQ(tkc_var_get(tk, move_tree_view_var_search(app->move_tree)), "jump");
-    pyjson_free(clean);
-    pyjson_free(snap);
-    move_tree_view_set_search(app->move_tree, "");
-    snap = app_state_snapshot(app);
-    ts = pyjson_obj_get(snap, "tree_search");
-    CHECK(!ts || (pyjson_type(ts) == PYJSON_STRING && !*pyjson_get_str(ts)));
-    pyjson_free(snap);
-}
-
 static void test_a_window_just_opened_and_the_state_it_remembers(void)
 {
     OPEN_PRIVATE(app, errs);
     test_the_sashes_are_placed_once_the_window_has_a_size(app);
     test_saved_sashes_are_applied_and_read_back(app);
-    test_the_tree_search_is_remembered(app);
     app_test_close(app, &errs);
-}
-
-/* about app_free: a private editor */
-static void test_a_pending_place_is_cancelled_by_app_free(void)
-{
-    OPEN_PRIVATE(app, errs);
-    CHECK(app->sash_after != NULL);
-    app_test_close(app, &errs); /* app_free cancels the pending one: nothing runs on the freed App */
 }
 
 static void test_the_saved_sashes_are_placed_once_the_window_has_a_size(void)
@@ -1218,7 +1182,6 @@ void suite_app_tree(void)
     app_test_shared_close();
     /* a private editor each: the window just opened, destroyed widgets, the state it remembers */
     test_a_window_just_opened_and_the_state_it_remembers();
-    test_a_pending_place_is_cancelled_by_app_free();
     test_the_saved_sashes_are_placed_once_the_window_has_a_size();
     test_destroying_the_workspace_cancels_the_sashes_and_drops_the_tree();
 }

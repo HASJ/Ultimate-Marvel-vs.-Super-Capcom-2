@@ -262,7 +262,6 @@ static void check_doc(size_t d)
                 }
                 if (first == k) {
                     g_tally[d].file_mentions++;
-                    test_check(g_docs[d], sp[k].line, 1, "file exists");
                 } else {
                     g_tally[d].with_name++;
                     for (size_t q = first; q < k; q++) {

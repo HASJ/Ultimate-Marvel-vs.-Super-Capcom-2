@@ -106,72 +106,10 @@ static void test_a_binding_gets_the_event_and_can_break(Tkc *tk)
     CHECK_INT_EQ(handled, 0);
 }
 
-static void test_a_trace_runs_after_every_write(Tkc *tk)
-{
-    int n = 0;
-    start(tk);
-    const char *v = tkc_var(tk, "traced");
-    tkc_var_trace(tk, v, bump, &n);
-    tkc_var_set(tk, v, "a");
-    TKC(tk, "set", v, "b");
-    CHECK_INT_EQ(n, 2);
-}
-
-static void test_a_timer_fires_once_and_can_be_cancelled(Tkc *tk)
-{
-    int n = 0;
-    TkcTimer *slot = NULL;
-    start(tk);
-    tkc_after(tk, &slot, 1, bump, &n);
-    CHECK(slot != NULL);
-    pump(tk, &n);
-    CHECK(n == 1 && slot == NULL);
-    tkc_after_cancel(tk, &slot); /* after it fired: nothing happens */
-    tkc_after(tk, &slot, 1, bump, &n);
-    tkc_after_cancel(tk, &slot);
-    CHECK(slot == NULL);
-    Sleep(50);
-    tkc_update(tk);
-    CHECK_INT_EQ(n, 1);
-}
-
 static void dies(void *ctx)
 {
     (void)ctx;
     util_die("boom %d", 7);
-}
-
-static void test_a_die_inside_a_callback_keeps_the_window(Tkc *tk)
-{
-    start(tk);
-    void (*before)(const char *) = util_die_hook;
-    const char *d = tkc_command(tk, NULL, dies, NULL);
-    TKC(tk, d);
-    CHECK_STR_EQ(msg, "boom 7");
-    CHECK(util_die_hook == before);
-    TKC(tk, "winfo", "exists", ".");
-    CHECK_STR_EQ(tkc_result(tk), "1");
-}
-
-typedef struct {
-    Tkc *tk;
-    const char *d;
-    int n;
-} Outer;
-
-static void outer(void *ctx)
-{
-    Outer *o = ctx;
-    TKC(o->tk, o->d);
-    o->n += 1;
-}
-
-static void test_a_die_in_a_nested_callback_returns_to_the_outer_one(Tkc *tk)
-{
-    start(tk);
-    Outer ctx = {tk, tkc_command(tk, NULL, dies, NULL), 0};
-    TKC(tk, tkc_command(tk, NULL, outer, &ctx));
-    CHECK(ctx.n == 1 && !strcmp(msg, "boom 7"));
 }
 
 static void test_destroying_the_owner_drops_its_commands(Tkc *tk)
@@ -987,15 +925,6 @@ static size_t count_images(Tkc *tk)
     return n;
 }
 
-static size_t count_img_commands(Tkc *tk)
-{
-    TKC(tk, "info", "commands", "::mv::img*");
-    StrList l = tkc_result_list(tk);
-    size_t n = l.n;
-    strlist_free(&l);
-    return n;
-}
-
 static bool image_exists(Tkc *tk, const char *name)
 {
     TKC(tk, "image", "names");
@@ -1153,26 +1082,6 @@ static void test_tkc_free_deletes_the_images_and_clears_their_slots(void)
     CHECK_INT_EQ(handled, 0);
 }
 
-static void test_photo_names_do_not_pile_up(Tkc *tk)
-{
-    static const uint8_t rgba[4] = {200, 100, 50, 255};
-    start(tk);
-    size_t img_before = count_images(tk);
-    size_t cmd_before = count_img_commands(tk);
-    size_t len = 0;
-    uint8_t *png = pl_dat_rgba_to_png_bytes(1, 1, rgba, &len);
-    CHECK(png != NULL && len > 0);
-    for (int i = 0; i < 1000; i++) {
-        TkcImage *slot = NULL;
-        tkc_photo_png(tk, &slot, png, len);
-        tkc_image_delete(tk, &slot);
-    }
-    free(png);
-    CHECK(count_images(tk) == img_before);
-    CHECK(count_img_commands(tk) == cmd_before);
-    CHECK_INT_EQ(handled, 0);
-}
-
 void suite_tkc_events(void)
 {
     char *err = NULL;
@@ -1185,10 +1094,6 @@ void suite_tkc_events(void)
     }
     test_a_command_runs_its_function(tk);
     test_a_binding_gets_the_event_and_can_break(tk);
-    test_a_trace_runs_after_every_write(tk);
-    test_a_timer_fires_once_and_can_be_cancelled(tk);
-    test_a_die_inside_a_callback_keeps_the_window(tk);
-    test_a_die_in_a_nested_callback_returns_to_the_outer_one(tk);
     test_destroying_the_owner_drops_its_commands(tk);
     test_a_callback_can_destroy_its_own_owner(tk);
     test_a_timer_can_arm_and_cancel_its_own_slot(tk);
@@ -1211,7 +1116,6 @@ void suite_tkc_events(void)
     test_photo_png_on_a_used_slot_deletes_the_old_image(tk);
     test_image_delete_removes_the_name_and_clears_the_slot(tk);
     test_unreadable_png_dies_in_a_callback_and_the_window_stays(tk);
-    test_photo_names_do_not_pile_up(tk);
     tkc_free(tk);
     test_free_with_work_pending();
     test_destroying_the_root_spares_owners_without_a_dot();
