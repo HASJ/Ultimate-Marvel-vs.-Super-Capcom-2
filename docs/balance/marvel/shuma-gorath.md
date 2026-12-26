@@ -155,6 +155,6 @@
     - The beta assist and the Variable Counter have it too
   - [x] Stops at a wall and goes on down along it, with the opponent, instead of rebounding (`smash_fly`). His rebound off a guard is unchanged, and so is the guarding opponent's push towards him
   - [x] Always hits when it cancels an air normal that hit an opponent in the air: they hang in that hit's stop while he winds up, his hit box is out from the first frame of the flight, and he flies at them for up to 12 frames before the usual arc (`smash_combo_ck`, `smash_chase`, `SMASH_CHASE`, `src/s_pl2d.c`)
-    - It also cancels the aerial finisher (j.HP, j.HK), whose flying screen refuses his other special moves, and ends the flying screen (`pl2d_finisher_ck`, `src/s_pl2d.c`, asked by `com_ok`, `src/pl_com.c`)
+    - It also cancels the aerial finisher (j.HP, j.HK), as Mystic Sniper does (the user, 2026-12-26; not its hyper), whose flying screen refuses his other special moves, and ends the flying screen (`pl2d_finisher_ck`, `src/s_pl2d.c`, asked by `com_ok`, `src/pl_com.c`)
 - [x] Mystic Smash input
   - `236K` on the ground or in the air instead of the charge `[4]6K` (`com_smash`, `smash_ck`, `src/s_pl2d.c`, now a motion command read by `com_nml_ck`, `src/pl_com.c`). LK and HK keep their versions, and `236KK` is still Hyper Mystic Smash (`hsmash_ck` is checked first).

@@ -270,13 +270,14 @@ static int smash_combo_ck( PLAYER_WORK *pl_w )
 }
 
 /****************************************************************/
-/*			The Smash also cancels the aerial finisher, whose	*/
+/*			The Smash and Mystic Sniper (not its hyper) also	*/
+/*			cancel the aerial finisher, whose					*/
 /*			flying screen refuses every special move (com_ok,	*/
 /*			src/pl_com.c)										*/
 /****************************************************************/
 int pl2d_finisher_ck( PLAYER_WORK *pl_w, int sp )
 {
-	return pl_w->pl_type == PL_SHUMA_GORATH && sp == pl2d_sp_smash && smash_combo_ck( pl_w ) ;
+	return pl_w->pl_type == PL_SHUMA_GORATH && ( sp == pl2d_sp_smash || sp == pl2d_sp_sniper ) && smash_combo_ck( pl_w ) ;
 }
 
 /*==============================================================*/
@@ -429,6 +430,7 @@ static Uint8 sniper_ck( PLAYER_WORK *pl_w )
 	if( pl_w->act_st == N_SPECIAL && !pl_gauge_pay( pl_w, PL2D_SNIPER_COST ) ) return 0 ;
 	if( pl_w->pl_stance == STANCE_AIR && !pl_w->sjump_flag ) pl_w->jump_com_cnt ++ ;
 	else if( pl_w->pl_stance == STANCE_AIR ) lw->sniper_cnt ++ ;
+	if( smash_combo_ck( pl_w ) ) pl_w->target_w->fly_screen_flag = 0 ;	/* an aerial finisher's */
 	pl_w->atck_pk = 0 ;
 	pl_w->atck_level = hp ? 1 : 0 ;	/* the same move from either */
 	pl_w->routine_1 = PL_NORM ;
