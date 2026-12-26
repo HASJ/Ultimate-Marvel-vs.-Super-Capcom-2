@@ -5,5 +5,5 @@ run      pwsh -NoProfile -NonInteractive -File ports/tools/paintings_test.ps1 -G
 reads    game:shared game:all
 reads    file:ports/tools/paintings_test.mjs file:assets/portraits/** file:assets/sections/**
 reads    dist:sections/** dist:paintings/** dist:movelists/**
-when     merge
+when     asked                     # the user, 2026-12-26: only when asked for
 limit    5 min
