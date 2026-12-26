@@ -1438,7 +1438,8 @@ change `dm_no` before `dm_tbl` is called:
     `WALL_SPLAT_SLIDE_ACC` (0.03) a frame up to `WALL_SPLAT_SLIDE_MAX` (3). Any hit ends the splat and is an ordinary
     hit of the combo (`bounce_clear_motion`).
   - The floor (`splat_finish_to_down`): `dm_buttobi_down` with `ukemi_flag` 0 and `dm_down_time` `WALL_SPLAT_DOWN`:
-    the fall's animation, then 20 frames lying down with no ground recovery (mashing shortens it, as any knockdown).
+    the fall's animation, then 20 frames lying down with no ground recovery (mashing shortens it, as any
+    knockdown whose hit row lacks `EX_DOWN_LOCK`).
   - While stuck and sliding the victim is drawn in its lying pose (`Char_Damage` 31) stood up against the wall, head
     up and back to the wall (`splat_pose_set`: `rot[2]` a quarter turn, drawn facing the wall, the centre of the turn
     worked out from the sprite's cells so that the feet's end is at the position's height and the back at the stage's
@@ -1510,6 +1511,12 @@ each step where the two push boxes would meet (measured as `pl_push` does), so t
 Advancing guard (`act_guard_back`) still pushes the attacker away as before, and air guard (`act_air_guard`) does not
 use `dm_back_move`. The Abyss's rows hold other bytes there, so an Abyss attacker's `ex_flag` is not read. The move
 editor's check box is "Pull on Grounded Hit/Block (EX_PULL)".
+
+`EX_DOWN_LOCK` (bit 0x02 of the same byte) makes the row's `sleep_time` a knockdown of that many frames: `dm_data_set`
+(`src/pl_dmg.c`) puts `DOWN_TIME_LOCK` (`include/pl_work.h`) in the victim's `dm_down_time`, `act_down` (`src/pl_act.c`)
+starts `down_timer` with the whole of it, and `pl_renda_ck` (`src/pl_sub.c`) takes no mash while he lies there. The next
+hit, PDS (`pl_bounce_on_damage_pre`, `src/pl_bounce.c`) and any act but the hit reaction and lying (`act_st_set`,
+`src/pl_act.c`) take the lock off.
 
 The ordinary wall check is skipped while `wall_ng_timer` or `wall_wide_timer` is nonzero; the latter has its own
 wider check. The ordinary check compares the X coordinates after truncating them to `Sint32`, then clamps the

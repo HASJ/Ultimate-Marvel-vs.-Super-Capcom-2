@@ -1433,7 +1433,7 @@ static void ray_move( PLAYER_WORK *ew )
 	if( !ew->hit_flag || ++ew->timer0 >= ( trail->hyper ? 2 : 4 ) ){
 		if( ew->hit_flag ){
 			HIT_RESET( ew ) ;
-			if( trail->hyper ) ew->atck_attr = ATR_DOWN_LIFT ;
+			ew->atck_attr = ATR_DOWN_LIFT ;
 			ew->timer0 = 0 ;
 		}
 		hit_work_set( ew ) ;
@@ -1497,6 +1497,7 @@ static void sp_ray( PLAYER_WORK *pl )
 		ew->atck_flag = HIT_ON | HIT_SHOT ;
 		ew->atck_no = pl2d_at_ray ;
 		HIT_RESET( ew ) ;
+		ew->atck_attr = ATR_DOWN_LIFT ;	/* it picks up an opponent who lies on the floor */
 		pl_char_set2( ew, Char_Effect, 3, 9 ) ; /* the active eye box */
 		break ;
 	case 2:

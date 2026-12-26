@@ -179,7 +179,11 @@ The changes this mod has made to the rules every character plays by. What one ch
   - [x] `soft_down_rules[]` (rows in `src/rules/soft_down_rules.h`): a hit that keeps its own launch and ends in a soft knockdown, with no bounce
   - [x] `catch_bounce_rules[]` (rows in `src/rules/catch_bounce_rules.h`): a throw whose release bounces the opponent
   - [x] `air_hit_rules[]` (rows in `src/rules/air_hit_rules.h`) and `ground_hit_rules[]` (rows in `src/rules/ground_hit_rules.h`): what a hit does to an opponent in the air, or standing or crouching, where that differs from its hit row: a soft or hard knockdown, and the launch angle and power. A row is for the light version of the move, the heavy one or both. An opponent lying down takes neither (`hit_rule_find`, `src/pl_bounce.c`)
-    - The rows: Akuma's light dive (in the air, hard), Hayato's chained knock away (both tables, hard) and the last hit of Captain Commando's Captain Sword (both tables, hard)
+    - The rows: Akuma's light dive (in the air, hard), Hayato's chained knock away (both tables, hard), the last hit of Captain Commando's Captain Sword (both tables, hard) and Shuma-Gorath's Mystic Stare eyes in flight (in the air, a launch of their own)
+  - [x] A knockdown of a fixed length (`EX_DOWN_LOCK`, `include/pl_data.h`): a hit row with it keeps the opponent on the floor for the whole of its down time (`sleep_time`), and mashing does not shorten it (`pl_renda_ck`, `src/pl_sub.c`). With reaction 21 there is no recovery in the air or on the floor either
+    - The opponent can be hit while they lie there, once, as after any knockdown; a hit that picks them up starts from standing
+    - The next hit's own knockdown replaces it. PDS takes the length away together with the hard knockdown (`pl_bounce_on_damage_pre`, `src/pl_bounce.c`)
+    - The rows, 60 frames each: Shuma-Gorath's Hyper Mystic Ray and the explosion of his Mystic Stare eyes
   - [x] Not on snapbacks, dizzies, holds and the training sandbag reaction
   - [x] Training shows the combo's spent bounces as `GB` and `WB`
   - [/] The animation and the sound effects are lacking
@@ -298,7 +302,7 @@ The changes this mod has made to the rules every character plays by. What one ch
 
 ## Hit properties
 
-New fields of a hit row (`include/pl_data.h`), set in the move editor. Both are off on every row unless a character's file says otherwise.
+New fields of a hit row (`include/pl_data.h`), set in the move editor. All are off on every row unless a character's file says otherwise.
 
 - [x] Extra Hit Stun (`stun_add`): the frames a grounded opponent's hit reaction is held on its last frame. Blocks, air hits and throws do not read it
 - [x] Pull on Grounded Hit/Block (`EX_PULL`): the hit draws a grounded opponent toward the attacker instead of pushing them away, on a hit that slides them along the ground and on a grounded guard
@@ -306,6 +310,7 @@ New fields of a hit row (`include/pl_data.h`), set in the move editor. Both are 
   - Half as strong on a guard
   - At the wall the attacker is not pushed back
   - Pushblock still pushes the attacker away, and an air guard is not pulled
+- [x] A knockdown of a fixed length (`EX_DOWN_LOCK`): in Bounces and knockdowns. The move editor has no box of its own for it, only the byte's
 
 ## Projectiles
 

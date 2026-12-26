@@ -246,7 +246,7 @@ typedef struct PLAYER_WORK {
 	Sint8	elem_ef_cnt;	/* 229: element effects out on the player (dm00_0x, pls28_00), at most 4 */
 	Uint8	dm_elem;	/* 22a: the element of the last hit this player took, 1 to 5 */
 	Uint8	dm_elem_old;	/* 22b: dm_elem before the last hit or throw cleared it */
-	Sint16	dm_down_time;	/* 22c: the hit's down time (HIT_DATA sleep_time), copied to down_timer when knocked down */
+	Sint16	dm_down_time;	/* 22c: the hit's down time (HIT_DATA sleep_time), copied to down_timer when knocked down; with DOWN_TIME_LOCK the whole of it is spent lying */
 	Uint8	dm_dir;		/* 22e: the knock-back angle, 32 to a circle */
 	Uint8	dm_lv;		/* 22f: the knock-back strength */
 	Uint8	dm_guard_type;	/* 230: the hit's atck_kind (A_GUARD_MASK...) */
@@ -599,6 +599,7 @@ _Static_assert( __builtin_offsetof( PLAYER_WORK, snap_no ) == 0x5a3, "PLAYER_WOR
 #define ATR_CHIP	0x0100	/* chip damage on a guard even if the hit data has none; it can't take the last point */
 #define ATR_SHOT_HOLD	0x0200	/* a shot that holds its target: its hits don't strike a player a shot already holds */
 #define ATR_KNOCK_AWAY	0x0400	/* the hit becomes dm_no 10 (knocked away, kept on the screen) */
+#define DOWN_TIME_LOCK	0x4000	/* in dm_down_time: the hit has EX_DOWN_LOCK, its down time cannot be mashed away. The next hit, and any act but the hit reaction and lying (act_st_set), takes it off */
 #define ATR_DOWN_HIT_NG	0x0800	/* a hit on a player who is down doesn't set down_hit_flag, so he can be hit again */
 #define ATR_BACK_WORK	0x1000	/* knocked away from where the striking work (dm_hit_w) stands; also on a guard */
 

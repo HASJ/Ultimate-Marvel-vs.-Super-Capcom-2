@@ -436,7 +436,10 @@ static void dm_data_set( register PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
 	if( vs_sys_work.vs_st == VS_FIGHT && dm_w->vital_new ) dm_life_take( dm_w, at_w, hd, dmg ) ;
 	dm_w->dm_guard_type = hd->atck_kind ;
 	dm_w->dm_recover_time = hd->sandbag_time ;
+	if( dm_w->dm_down_time & DOWN_TIME_LOCK ) dm_w->down_timer = 0 ;	/* what was left of a locked knockdown is not the next one's */
 	dm_w->dm_down_time = hd->sleep_time ;
+	if( ( hd->ex_flag & EX_DOWN_LOCK ) && !ABYSS_CK( dm_w->dm_at_w ) ) dm_w->dm_down_time |= DOWN_TIME_LOCK ;
+	if( PL2D_IS_RAY( at_w ) ) pl2d_eyes_ray_hit( dm_w, at_w ) ;	/* Mystic Ray sets off the eyes stuck to him */
 	kind = hd->damage_type & DM_NO_MASK ;
 	if( ( Uint16 )at_w->atck_attr & ATR_FREEZE ) kind = 9 ;
 	if( kind == 9 ){

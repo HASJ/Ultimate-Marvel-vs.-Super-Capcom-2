@@ -16,6 +16,7 @@
 #define PL2D_RAY_EF     0x2d03
 #define PL2D_RAY_RADIUS 12.0f
 #define PL2D_HRAY_RADIUS 19.2f
+extern void pl2d_eyes_ray_hit( PLAYER_WORK *em_w, PLAYER_WORK *ray ) ;	/* src/shl2d_00.c */
 #define PL2D_IS_RAY( w ) ( ( w )->chain_no == CHAIN_SHL && ( w )->ef_no == PL2D_RAY_EF )
 
 /* Ground contacts in stage coordinates (quarter-units), newest first, in the shot's obj_mtx. */

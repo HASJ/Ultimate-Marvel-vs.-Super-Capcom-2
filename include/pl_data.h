@@ -47,13 +47,14 @@ typedef struct HIT_DATA {
 		Uint8	unk_1a[0x1c - 0x1a];
 		struct {
 			Uint8	stun_add;	/* 01a: frames added to a grounded victim's hit stun, 0 none */
-			Uint8	ex_flag;	/* 01b: this fork's extra rules (EX_PULL); the Abyss's rows hold other bytes here, so an Abyss attacker's are not read */
+			Uint8	ex_flag;	/* 01b: this fork's extra rules (EX_PULL, EX_DOWN_LOCK); the Abyss's rows hold other bytes here, so an Abyss attacker's are not read */
 		};
 	};
 } HIT_DATA;
 
 /* its ex_flag */
 #define EX_PULL		0x01	/* a grounded hit (dm_zuri) or grounded block (act_guard, at half strength) draws the victim toward the attacker instead of pushing them away */
+#define EX_DOWN_LOCK	0x02	/* the knockdown lasts the row's whole sleep_time: mashing does not shorten it (pl_renda_ck). With reaction 21, which refuses both recoveries, nothing does but a hit */
 
 /* HIT_DATA's damage_type: the reaction (dm_no) and how the knock-back goes; ZU, BU_O and AS in Capcom's tables are reactions 0, 1 and 4 */
 #define DM_NO_MASK	0x1f	/* the reaction, copied to dm_no */

@@ -10,6 +10,8 @@
   - The beam stops at the floor and leaves a fading trail that does no damage (`ray_floor_disp`, `src/disp.c`).
   - Above the floor it has no range limit and can hit above the screen (`pl2d_ray_hit`, `src/s_pl2d.c`).
   - Each hit has 4 base damage and can be blocked. The beam can hit again after 4 ticks (`pl2d_at_ray`, `data/hit_dt2d.c`, and `ray_move`, `src/s_pl2d.c`).
+  - [x] It picks up an opponent who lies on the floor: they are hit standing, for the same push-back as anyone (`ATR_DOWN_LIFT`, `sp_ray` and `ray_move`, `src/s_pl2d.c`). A standing opponent still stays on the floor. The gamma assist has it too
+  - [x] It sets off the Mystic Stare eyes stuck to the opponent (see Mystic Stare)
   - The eye turns in 3.75-degree steps through 37 poses. Shuma leans forward, straightens as he aims up, then draws back from each strength's final angle. The six tentacles and eye come from sprite 281 (`pl2d_special_21`, `pl2d_special_22`, `pl2d_special_23` and `pl2d_special_24`, `data/char_2d.c`, and `data/sprites/char_2d.txt`).
   - The torso and branching veins turn with the eye through the tentacle roots, easing back during recovery. The pupil and planted feet keep their original positions (`ray_00.png` through `ray_47.png` in `data/sprites/char_2d/`).
   - Shuma calls "Mystic Ray!" as the beam fires, including on gamma assist (voice 24 in `sp_ray`, `src/s_pl2d.c`). The port adds both calls to the original voice bank in memory (`ray_voice_pack`, `ports/port/snd/ray_voice.h`).
@@ -19,6 +21,7 @@
   - Shuma gives one longer, more emphatic "Mystic Ray!" at hyper startup. The second sweep lets the call finish (voice 25 in `sp_hray`, `src/s_pl2d.c`).
   - A clean two-sweep combo against a standard-defense standing target at full health deals 40 damage at full screen and up to 65 up close. The first five hits use 9, 9, 8, 8 and 8 base damage, then 4 per hit. Partial hits and combo scaling can give less. The 65 cap applies separately to each opponent across both sweeps. Block damage still uses the original row (`dm_data_set` and `guard_ef_set`, `src/pl_dmg.c`, `PL2D_RAY_W`, `include/pl2d_def.h`, `sp_hray`, `src/s_pl2d.c`, `pl2d_at_hray`, `data/hit_dt2d.c`).
   - Pops grounded and downed opponents off the floor (`ATR_DOWN_LIFT`, `pl2d_at_hray`, `data/hit_dt2d.c`) so the two sweeps combo continuously.
+  - [x] Ends in a hard knockdown of 60 frames on the floor: no recovery in the air or on the floor, and mashing does not shorten it (`pl2d_at_hray`, `data/hit_dt2d.c`, reaction 21 with `EX_DOWN_LOCK`; the rule is in `system.md`, Bounces and knockdowns). It was a soft knockdown
   - [x] Ends with Hyper Mystic Smash's recovery pose (`Char_Super`, 9: `pl2d_super_09`, 64 frames in `data/char_2d.c`) instead of `Char_Special` 24, so it is punishable point-blank on block (`sp_hray`, `src/s_pl2d.c`).
 - [x] 3HP launcher
   - `3HP` triggers Shuma-Gorath's launcher (`pl2d_upper`, `src/s_pl2d.c`) via `cmd_atck_sw_tbl` (`src/chrdef.c`, entry `PL_SHUMA_GORATH` changed from `0x0020` to `0x0100`).
@@ -54,14 +57,20 @@
     - Its speed, start-up and damage are HP's, and it costs no gauge. LP's and HP's eyes keep their reach: they fly for 27 and 30 frames
     - The second punch may come up to 2 frames after the first, as in `[2]8LP+HP` (`stare_second_ck`, `src/s_pl2d.c`). The frames of a hit stop count too, so it also works when the Stare cancels a normal that hit; Mystic Ray does not read a second punch that comes in the hit stop
     - The assist and the Variable Counter stay the HP version (`pl2d_sp_assist`, `pl2d_sp_zero`), and the computer uses LP's and HP's only
+  - [x] The flying eyes launch an airborne opponent straight up and leave them in hit stun for 44 frames (was a small push away and 16), so a combo can go on after the Stare (`pl2d_at_stare`, `data/hit_dt2d.c`; `air_hit_rules[]`, `src/rules/air_hit_rules.h`). A standing opponent is hit as before
+  - [x] Eyes stuck to an opponent whom Mystic Ray hits go off 8 frames after the beam's last hit, about 6 after it has left them (`pl2d_eyes_ray_hit`, `EYE_RAY_GAP`, `src/shl2d_00.c`)
+    - Hyper Mystic Ray and the assist's Mystic Ray do it too. After a hit in the first of the hyper's two sweeps the eyes wait for the second
+    - A guarded beam does not set them off, and their fuse does not run while the beam is hitting
+    - Eyes on an opposing assist go off as well
   - Eyes' explosion is unblockable
   - [x] Of all that Shuma does or suffers, only a hit on him takes his eyes off, stuck or flying (the user, 2026-12-24: "eyes only disappear if shuma gets hit"; `shl2d_00_fly` and `shl2d_00_keep`, `src/shl2d_00.c`). A throw or a hold on him counts as a hit, and so does his KO
     - Guarding does not, nor do his own throws, another move of his or Chaos Dimension. Until then Chaos Dimension took off the stuck ones, and a throw of his would have taken off those in flight
-    - Eyes on the victim of Chaos Dimension's grab go off one after another as he is dropped, as after any throw. Their hits take the place of the drop's knockdown: he flies higher and can recover in the air
+    - Eyes on the victim of Chaos Dimension's grab go off one after another as he is dropped, as after any throw. Their hits take the place of the drop's knockdown with their own
     - What ends the eyes themselves is unchanged: an eye that is struck, is guarded, leaves the screen or hits an object, and a second collision with a projectile
-  - Eyes' explosion causes a soft knockdown
-  - Eyes' explosion lifts the enemy from the ground
-    - If the enemy is lifted from the ground this way, they are in a hard knockdown state
+  - [x] Eyes' explosion launches the opponent, standing, crouching, in the air or lying down, into a hard knockdown of 60 frames on the floor, which cannot be mashed out of (`pl2d_at_stare_2`, `data/hit_dt2d.c`, reaction 21 with `EX_DOWN_LOCK`; `ATR_DOWN_LIFT` in `shl2d_00_keep`, `src/shl2d_00.c`)
+    - When the first eye's fuse runs out, all the eyes of that Stare on that opponent go off with it, one a frame, each for its own damage: one launch and one knockdown (`shl2d_00_set_off`)
+    - An eye that would go off beside the opponent's body moves to the body's nearest edge, so its explosion also hits the small ones, Servbot and Roll (`shl2d_00_body_set`)
+    - Eyes due to go off while a later Stare's eyes are still on their way wait for those, whose hits would end the knockdown (`shl2d_00_new_ck`)
 - [x] Mystic Stare survives one projectile collision
   - Each eye takes the first collision with another projectile on its own and flies on (`shl2d_00_fly`, `src/shl2d_00.c`, through `shot_clash_absorb`, `src/hit.c`; the rule is in `system.md`, Projectiles). Eyes that Magneto's EM Disruptor spark touches in the same frame each use theirs, and the other eyes keep flying
   - A second collision with a different projectile ends the eyes as before: the eye struck by it makes all the others stop (`orb_flag` -1), one that strikes it vanishes alone with its burst

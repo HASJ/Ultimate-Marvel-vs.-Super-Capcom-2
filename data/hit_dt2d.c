@@ -88,8 +88,8 @@ const HIT_DATA hit_dt_2d[] = {
 	{ 0 },	/* 2d */
 	{ 0 },	/* 2e */
 	{ 0 },	/* 2f */
-	{   2,            ZU | NO_ZU,    A_SPECIAL,        K_S,    0,    2,    0,     0, 0x1c,   1, 0x80,       3, SC300, SD_NOR_M,   5,   5, 117,    0,                         0,  1,     0,  0,     0,     0,   0,        4, { 0, 0 } },	/* 30: pl2d_at_stare, Mystic Stare (him and the eyes, shl2d_00) */
-	{   5,            ZU | NO_ZU, A_GUARD_NG | A_SPECIAL,        K_M,    0,    8,   24,     0, 0x1c,   3, 0x80,       3, SC300, SD_NOR_M,   0,  90, 117,    0,                         0,  1,     0,  0,     0,     0,   0, YK_GD030, { 0, 0 } },	/* 31: pl2d_at_stare_2, Mystic Stare eye stuck to the opponent, its later hit */
+	{   2,   ZU | NO_VEC | NO_ZU,    A_SPECIAL,        K_S,    0,    2,   44,     0, 0x1c,   1, 0x80,       3, SC300, SD_NOR_M,   5,   5, 117,    0,                 NO_WEIGHT,  1,     0,  0,     0,     0,   0,        4, { 0, 0 } },	/* 30: pl2d_at_stare, Mystic Stare (him and the eyes, shl2d_00) */
+	{   5,   21 | NO_VEC | NO_ZU, A_GUARD_NG | A_SPECIAL,        K_M,    0,    8,   24,    60, 0x1e,   8, 0x80,       3, SC300, SD_NOR_M,   0,  90, 117,    0,                 NO_WEIGHT,  1,     0,  0,     0,     0,   0, YK_GD030, { 0, 2 } },	/* 31: pl2d_at_stare_2, Mystic Stare eye stuck to the opponent, its later hit */
 	{   4,         BU_O | NO_VEC,    A_SPECIAL,       K_LM,    0,    5,    0,     0, 0x1e,   4, 0x80,       3, SC100, SD_NOR_L,   0,  90,  69,    0,                         0,  1,     0,  0,     0,     0,   2,        6, { 0, 0 } },	/* 32 */
 	{   4,         BU_O | NO_VEC,    A_SPECIAL,        K_M,    0,    5,    0,     0, 0x1e,   4, 0x80,       3, SC100, SD_NOR_L,   1,  90,  69,   69,                         0,  1,     0,  0,     0,     0,   2,        6, { 0, 0 } },	/* 33 */
 	{   4,         BU_O | NO_VEC,    A_SPECIAL,        K_M,    0,    5,    0,     0, 0x1e,   4, 0x80,       3, SC300, SD_NOR_L,   0,  90,  69,    0,                         0,  1,     0,  0,     0,     0,   0,        6, { 0, 0 } },	/* 34 */
@@ -111,5 +111,5 @@ const HIT_DATA hit_dt_2d[] = {
 	{   7,         BU_O | NO_VEC,    A_SPECIAL,        K_M,    0,   10,   16,     0, 0x00,  11, 0x60, MARK_N2, SC200, SD_NOR_M,   0,  40,  24,   27, NO_CHIP | NO_WEIGHT | BLACK_COMBO,  0,     0,  0,     0,     0,   0, YK_GD060, { 0, 0 } },	/* 44: pl2d_at_upper, the launcher (pl2d_upper) */
 	{  10,           12 | NO_VEC,    A_SPECIAL,        K_L,    0,    4,   24,     0, 0x1c,  12, 0x80,       3, SC300,       18,  64,  90,  20,    0,                 NO_WEIGHT,  0,     0,  0,     0,     0,   0, YK_GD060, { 0, 0 } },	/* 45: pl2d_at_snapback, Snapback */
 	{   4,            ZU | NO_ZU,    A_SPECIAL,        K_M,    0,    3,   16,     0, 0x1c,   1, 0x80,       3, SC300, SD_NOR_M,   5,   5, 117,    0,                         0,  1,     0,  0,     0,     0,   0,        4, { 0, 0 } },	/* 46: pl2d_at_ray, Mystic Ray */
-	{   4,    2 | NO_VEC | NO_ZU,      A_HYPER,        K_L,    0,    2,   30,     0, 0x1e,   8, 0x80,       4, SC300,       18,   0,  90, 117,    0,                 NO_WEIGHT,  1,     0,  0,     0,     0,   0,        3, { 0, 0 } },	/* 47: pl2d_at_hray, Hyper Mystic Ray */
+	{   4,   21 | NO_VEC | NO_ZU,      A_HYPER,        K_L,    0,    2,   30,    60, 0x1e,   8, 0x80,       4, SC300,       18,   0,  90, 117,    0,                 NO_WEIGHT,  1,     0,  0,     0,     0,   0,        3, { 0, 2 } },	/* 47: pl2d_at_hray, Hyper Mystic Ray */
 };

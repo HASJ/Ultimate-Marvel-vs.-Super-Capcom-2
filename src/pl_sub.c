@@ -1365,6 +1365,7 @@ void pl_renda_ck( PLAYER_WORK *pl_w )
 	Sint8 cnt[2] ;	/* the mash, and the count's low bits before it */
 
 	if( !pl_w->renda_cnt || !( sw = pl_w->pl_now_lvbt ) ) return ;
+	if( !pl_w->routine_1 && pl_w->act_st == N_DOWN && ( pl_w->dm_down_time & DOWN_TIME_LOCK ) ) return ;	/* a knockdown nobody mashes out of (EX_DOWN_LOCK) */
 	cnt[0] = 0 ;
 	if( sw & KEY_LEVER ) cnt[0] += 2 ;
 	if( sw & KEY_BUTTON ) cnt[0] ++ ;
