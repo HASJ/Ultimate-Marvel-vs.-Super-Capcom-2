@@ -100,6 +100,7 @@ A module's text goes in its page, and this README stays the index: a new module 
 - [sha256](docs/lib/sha256.md): SHA-256 of a buffer, a stream and a file
 - [code_hash](docs/lib/code_hash.md): The content hash of a file, exact or as code (comments and blanks reduced)
 - [build_inputs](docs/lib/build_inputs.md): What a finished build read: every file with its hash, the compiler and its options
+- [game_data](docs/lib/game_data.md): The data files of an install and what each is made from, as the install lists them
 - [char_reach](docs/lib/char_reach.md): Which source files are one character's own, and which can run in anybody's match
 - [test_files](docs/lib/test_files.md): UTF-8 paths, lists, patterns and file states for the modules of `mvc2_test`
 - [test_registry](docs/lib/test_registry.md): The registered tests: the form of the files in `tests/registry`

@@ -3,7 +3,7 @@
 Paths in this page are relative to `tools/c`.
 
 - `test_probe`: `mvc2_test probe`, one game run to find something out, in a run folder ([game_run](game_run.md)).
-- It depends on the installed build byte for byte (the program, its DLLs, its patch, `disc`, `movelists`, `paintings`, `sections`), the job file's content, the arguments and the settings.
+- It depends on the installed build byte for byte (the program, its DLLs, its patch, `disc`, the folders that `game_data.txt` names, [game_data](game_data.md)), the job file's content, the arguments and the settings.
   When all of that is the same, the last answer is shown and nothing runs, unless `--again "<reason>"` asks for it or `--trace` asks for a trace that is gone.
   The tree does not count: a probe asks the build that is installed, also when a source was edited since.
 - Its record is `probe/game/<key>/` of the store ([test_store](test_store.md)); `files/` has the log, the rows (`out.txt`) and the trace (`trace.txt`).

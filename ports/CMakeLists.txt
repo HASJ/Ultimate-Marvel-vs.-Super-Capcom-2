@@ -1267,6 +1267,34 @@ if(PORT_BUILD_INPUTS_EXE AND TARGET mvc2_dc_patch AND GAME STREQUAL DEFAULT_DECO
     add_dependencies(mvc2_build_inputs mvc2dc mvc2_dc_patch mvc2_port_generators)
 endif()
 
+# The data files that the install puts beside the game, each with what it is made from, for the tests (game_data.txt,
+# tools/c/lib/game_data.h): mvc2_test links their folders into its run folders and compares each file with its sources.
+# Every such file is installed by one of these two, and an install that puts another file in a folder stops.
+function(game_data_line KIND)
+    set(LINE ${KIND})
+    foreach(_PATH ${ARGN})
+        if(IS_ABSOLUTE "${_PATH}")
+            file(RELATIVE_PATH _PATH ${GAME} "${_PATH}")
+        endif()
+        string(APPEND LINE "\t${_PATH}")
+    endforeach()
+    set_property(GLOBAL APPEND_STRING PROPERTY GAME_DATA_LINES "${LINE}\n")
+    get_property(COUNT GLOBAL PROPERTY GAME_DATA_COUNT)
+    math(EXPR COUNT "0${COUNT} + 1")
+    set_property(GLOBAL PROPERTY GAME_DATA_COUNT ${COUNT})
+endfunction()
+# FOLDER/NAME is a copy of the repository's file SOURCE
+function(install_data_copy FOLDER NAME SOURCE)
+    install(FILES ${SOURCE} DESTINATION ${FOLDER} RENAME ${NAME})
+    game_data_line(C ${FOLDER}/${NAME} ${SOURCE})
+endfunction()
+# FOLDER has a copy of BUILT, which the build makes from the sources after it (one that may be missing is named too)
+function(install_data_made FOLDER BUILT)
+    get_filename_component(NAME ${BUILT} NAME)
+    install(FILES ${BUILT} DESTINATION ${FOLDER})
+    game_data_line(M ${FOLDER}/${NAME} ${BUILT} ${ARGN})
+endfunction()
+
 # the fighters' paintings for the hyper cut-in, the tag freeze, the team hyper and the life bars, packed from their colour
 # maps (assets/portraits/maps/v2), the frames and the glow (assets/portraits/cutin) under the names the port reads; one
 # packed again only when its own map, the frames or the packer changed
@@ -1275,6 +1303,8 @@ if(NOT NINTENDO_3DS AND NOT PSP AND NOT MVC2_MISTER)
     set(PAINT_CUTIN ${GAME}/assets/portraits/cutin)
     set(PAINT_OUT ${CMAKE_BINARY_DIR}/paintings)
     set(PAINT_FILES ${PAINT_OUT}/GLOW.PNT)
+    set(PAINT_PACKER ${GAME}/tools/c/cmd/paint_pack.c)
+    install_data_made(paintings ${PAINT_OUT}/GLOW.PNT ${PAINT_CUTIN}/glow.png ${PAINT_CUTIN}/glow_team.png ${PAINT_PACKER})
     file(MAKE_DIRECTORY ${PAINT_OUT})
     add_custom_command(OUTPUT ${PAINT_OUT}/GLOW.PNT
         COMMAND ${PORT_PAINT_PACK_EXE} glow ${PAINT_CUTIN}/glow.png ${PAINT_CUTIN}/glow_team.png ${PAINT_OUT}/GLOW.PNT
@@ -1299,9 +1329,10 @@ if(NOT NINTENDO_3DS AND NOT PSP AND NOT MVC2_MISTER)
             DEPENDS ${_IN} ${PAINT_CUTIN}/frames.json ${PAINT_CUTIN}/life.json mvc2_port_generators ${PORT_PAINT_PACK_EXE}
             COMMENT "Packing the painting of ${_NAME}" VERBATIM)
         list(APPEND PAINT_FILES ${PAINT_OUT}/PL${_ID}.PNT)
+        install_data_made(paintings ${PAINT_OUT}/PL${_ID}.PNT ${PAINT_MAPS}/${_NAME}.json ${PAINT_MAPS}/${_NAME}.lut
+            ${PAINT_MAPS}/${_NAME}.sections.lut ${PAINT_CUTIN}/frames.json ${PAINT_CUTIN}/life.json ${PAINT_PACKER})
     endforeach()
     add_custom_target(mvc2_paintings ALL DEPENDS ${PAINT_FILES})
-    install(FILES ${PAINT_FILES} DESTINATION paintings)
 endif()
 
 # cmake --install BUILD --prefix FOLDER: the executables (mvc2dc, and mvc2 with -DMVC2_ARCADE=ON), SDL's DLL (on Linux the system's), PLAYING.md and
@@ -1333,14 +1364,17 @@ endif()
 if(NOT NINTENDO_3DS AND NOT PSP)
     install(FILES ${PORT}/dist/PLAYING.md DESTINATION .)
     file(GLOB MOVELIST_FILES ${PORT}/dist/movelists/*.ml)
-    install(FILES ${MOVELIST_FILES} DESTINATION movelists)
+    foreach(_ML ${MOVELIST_FILES})
+        get_filename_component(_NAME ${_ML} NAME)
+        install_data_copy(movelists ${_NAME} ${_ML})
+    endforeach()
     if(NOT MVC2_MISTER)
         # the fighters' palette sections (assets/sections/format.md), under the names the port reads
         file(GLOB SECTION_FILES CONFIGURE_DEPENDS ${GAME}/assets/sections/pl??.sec)
         foreach(_SEC ${SECTION_FILES})
             get_filename_component(_NAME ${_SEC} NAME)
             string(TOUPPER ${_NAME} _NAME)
-            install(FILES ${_SEC} DESTINATION sections RENAME ${_NAME})
+            install_data_copy(sections ${_NAME} ${_SEC})
         endforeach()
     endif()
     install(FILES ${PORT}/font/README.md ${PORT}/font/OFL-1.1.txt DESTINATION licenses/unifont)
@@ -1424,6 +1458,30 @@ if(WIN32 AND NOT NINTENDO_3DS AND NOT PSP)
         if(NOT _SLC_RC EQUAL 0)
             message(FATAL_ERROR \"state_list_check failed with \${_SLC_RC}\")
         endif()
+    ")
+endif()
+
+# the list of the data files, which has to name every file that this install put in a folder, but for the patch's and the
+# licenses, which the game does not read as data
+if(NOT NINTENDO_3DS AND NOT PSP)
+    get_property(GAME_DATA_LINES GLOBAL PROPERTY GAME_DATA_LINES)
+    get_property(GAME_DATA_COUNT GLOBAL PROPERTY GAME_DATA_COUNT)
+    file(CONFIGURE OUTPUT ${CMAKE_BINARY_DIR}/game_data.txt CONTENT
+        "MVC2GAMEDATA 1\n@GAME_DATA_LINES@E\t@GAME_DATA_COUNT@\n" @ONLY NEWLINE_STYLE UNIX)
+    install(CODE "
+        file(READ \"${CMAKE_BINARY_DIR}/game_data.txt\" _DATA_LIST)
+        file(REAL_PATH \"\${CMAKE_INSTALL_PREFIX}\" _DATA_PREFIX)
+        foreach(_DATA_FILE IN LISTS CMAKE_INSTALL_MANIFEST_FILES)
+            file(REAL_PATH \"\${_DATA_FILE}\" _DATA_FILE)
+            file(RELATIVE_PATH _DATA_FILE \"\${_DATA_PREFIX}\" \"\${_DATA_FILE}\")
+            if(_DATA_FILE MATCHES \"/\" AND NOT _DATA_FILE MATCHES \"^(patches|licenses)/\")
+                string(FIND \"\${_DATA_LIST}\" \"\\t\${_DATA_FILE}\\t\" _DATA_POS)
+                if(_DATA_POS EQUAL -1)
+                    message(FATAL_ERROR \"\${_DATA_FILE} is installed, but game_data.txt does not name it: install it with install_data_copy or install_data_made (ports/CMakeLists.txt)\")
+                endif()
+            endif()
+        endforeach()
+        file(INSTALL \"${CMAKE_BINARY_DIR}/game_data.txt\" DESTINATION \"\${CMAKE_INSTALL_PREFIX}\")
     ")
 endif()
 
