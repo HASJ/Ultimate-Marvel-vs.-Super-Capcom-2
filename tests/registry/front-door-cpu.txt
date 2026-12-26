@@ -1,0 +1,9 @@
+name     front-door-cpu
+asks     Do the limits by processor time stop what they should, and nothing else?
+kind     check
+# A test of its own, so that the other sections of front-door do not run beside it: its limits are half a second to four
+# seconds, and it takes a whole processor for 8 s. It starts copies of itself only.
+run      test_mvc2_test cpu
+reads    tool:test_mvc2_test
+when     change
+limit    2 min

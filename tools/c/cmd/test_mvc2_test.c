@@ -18,8 +18,9 @@
  *   traced  suites whose inputs are what they read, on that repository with a copy of this program as their runner
  *   reads   the lists that the built tools_c_tests and move_editor_tests write of this checkout's files (tests/runner_reads.c)
  *   gate    the suite runners and the game's self-checks start through mvc2_test only (tests/runner.c, port/sdl/checks.c),
- *           on the built runners and the installed game, which plays a few seconds: a test of its own in the registry
- * Those named run, in the table's order; none named runs all. A new section is a function and a row of the table.
+ *           on the built runners and the installed game, which plays a few seconds
+ * Those named run, in the table's order; none named runs all. A new section is a function and a row of the table, and a name in
+ * one of the tests that run them: tests/registry/front-door.txt, front-door-cpu.txt, front-door-sources.txt, gate.txt.
  *
  * It ends with a report of two sections: results (the same every run: no check may name a scratch path or a time) and run
  * metadata (times, folders). Exit codes: 0 every check passed, 1 a check failed, 2 a usage error. Windows only.
@@ -3861,17 +3862,28 @@ static void section_reads(Test *t)
 
 /* ---- gate: what starts through mvc2_test only ---- */
 
-/* Runs a program without MVC2_TEST_RUN, or with it as mvc2_test does. args: tabs between; frames: MVC2_FRAMES or NULL. */
-static bool run_gated(Test *t, const char *exe, const char *cwd, const char *args, const char *frames, bool marked, ProcResult *r)
+/* The game looks for a refusal before the first line of its log (ports/port/sdl/main_sdl.c), so that line says that it is past it. */
+static bool log_begun(void *log)
+{
+    char *text = test_files_read_text(log);
+    bool begun = text && strstr(text, " started ");
+    free(text);
+    return begun;
+}
+
+/* Runs a program without MVC2_TEST_RUN, or with it as mvc2_test does. args: tabs between; frames: MVC2_FRAMES or NULL; cfg: the
+ * folder of its settings and its log; log: that log when the program is stopped once it has begun, or NULL. */
+static bool run_gated(const char *exe, const char *cwd, const char *args, const char *frames, bool marked, const char *cfg, char *log,
+                      ProcResult *r)
 {
     StrList words = *args ? util_py_split(args, "\t") : (StrList){0}, env = proc_env_current();
     const char *argv[16] = {exe};
-    char *cfg = np_join(t->tmp, "gate_cfg");
     ProcOptions opt = {.timeout_ms = 300000, .kill_tree_on_close = true, .use_show_window = true, .show_window = SW_SHOWMINNOACTIVE};
     bool ok;
     util_mkdirs(cfg);
     proc_env_remove(&env, "MVC2_TEST_RUN");
     proc_env_remove(&env, "MVC2_FRAMES");
+    proc_env_remove(&env, "MVC2_LOG");
     proc_env_set(&env, "MVC2_CONFIG", cfg);
     proc_env_set(&env, "SDL_WINDOW_ACTIVATE_WHEN_SHOWN", "0");
     if (marked) proc_env_set(&env, "MVC2_TEST_RUN", "1");
@@ -3879,26 +3891,33 @@ static bool run_gated(Test *t, const char *exe, const char *cwd, const char *arg
     opt.env = (const char *const *)env.v;
     opt.nenv = env.n;
     opt.cwd = cwd;
+    if (log) opt.should_stop = log_begun, opt.stop_ctx = log;
     for (size_t i = 0; i < words.n && i + 1 < N(argv); i++) argv[1 + i] = words.v[i];
     ok = proc_run(argv, 1 + words.n, &opt, r, NULL, NULL);
     strlist_free(&words);
     strlist_free(&env);
-    free(cfg);
     return ok;
 }
 
-/* code: the exit code that is right, or STARTED when only a refusal is wrong; refused: it says which command to use. */
+/* code: the exit code that is right, or STARTED when the game only has to get past its refusal, where it is stopped; refused: it
+ * says which command to use. */
 #define STARTED (-1)
 static void check_gated(Test *t, const char *exe, const char *cwd, const char *args, const char *frames, bool marked, int code,
                         bool refused, const char *what)
 {
     ProcResult r = {0};
-    bool ok = run_gated(t, exe, cwd, args, frames, marked, &r);
+    /* a start that is stopped has a folder of its own: no other run's log answers for it, and what it leaves disturbs none */
+    char *cfg = code == STARTED ? np_fmt("%s/gate_cfg_%zu", t->tmp, t->checks.n) : np_join(t->tmp, "gate_cfg"), *log = np_join(cfg, "mvc2.log");
+    bool ok = run_gated(exe, cwd, args, frames, marked, cfg, code == STARTED ? log : NULL, &r);
+    bool ended = code == STARTED ? r.stopped || (r.code != 2 && log_begun(log)) : r.code == code;
     char *text = ok ? np_fmt("%s%s", r.out, r.err) : util_xstrdup("it did not start"), *detail;
     bool says = (strstr(text, "mvc2_test run") || strstr(text, "mvc2_test probe -- ")) && strstr(text, "docs/TESTING.md");
     size_t n = strlen(text);
-    detail = np_fmt("exit code %d%s, its output ends with \"%s\"", ok ? r.code : -1, r.timed_out ? ", timed out" : "", text + (n > 300 ? n - 300 : 0));
-    check(t, ok && !r.timed_out && (code == STARTED ? r.code != 2 : r.code == code) && says == refused, detail, "%s", what);
+    detail = np_fmt("exit code %d%s%s, its output ends with \"%s\"", ok ? r.code : -1, r.timed_out ? ", timed out" : "",
+                    code == STARTED && !ended ? ", its log has not begun" : "", text + (n > 300 ? n - 300 : 0));
+    check(t, ok && !r.timed_out && ended && says == refused, detail, "%s", what);
+    free(log);
+    free(cfg);
     free(detail);
     free(text);
     if (ok) proc_result_free(&r);
