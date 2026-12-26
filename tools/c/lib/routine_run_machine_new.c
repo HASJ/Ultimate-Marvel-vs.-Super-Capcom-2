@@ -297,8 +297,6 @@ RrMachine *rr_machine_new(const StrMap *funcs, const StrMap *tables, const StrMa
             calc_map_set(fighter->local, calc_sym("orb_fire_flag"), calc_int(0));
             calc_map_set(fighter->local, calc_sym("orb_flag"), calc_int(0));
             calc_map_set(fighter->local, calc_sym("dive_flag"), calc_int(0));
-            if (opts.has_sp_type && (opts.sp_type == 0 || (m->preview_corner_whiff && opts.sp_type == 1)))
-                calc_map_set(fighter->fields, calc_sym("vital_new"), calc_int(ENGINE_VITAL_MAX));
             if (opts.airborne == 0) {
                 calc_map_set(fighter->fields, calc_sym("char_no.b.grp"), calc_int(0));
                 calc_map_set(fighter->fields, calc_sym("char_no.b.no"), calc_int(0));
@@ -437,7 +435,6 @@ RrMachine *rr_machine_new(const StrMap *funcs, const StrMap *tables, const StrMa
             calc_map_set(fighter->local, calc_sym("orb_fire_flag"), calc_int(0));
             calc_map_set(fighter->local, calc_sym("orb_flag"), calc_int(0));
             calc_map_set(fighter->local, calc_sym("dive_flag"), calc_int(0));
-            calc_map_set(fighter->fields, calc_sym("vital_new"), calc_int(ENGINE_VITAL_MAX));
         }
         /* pl_main.c:act_change_assist_move selects Char_Stand 0 before
          * calling TBL_SP_ASSIST. This is the animation identity at entry,
@@ -470,6 +467,26 @@ RrMachine *rr_machine_new(const StrMap *funcs, const StrMap *tables, const StrMa
             calc_map_set(fighter->local, calc_sym("col_step"), calc_int(0));
             calc_map_set(fighter->fields, calc_sym("vital_new"), calc_int(ENGINE_VITAL_MAX));
         }
+    }
+
+    if (opts.preview && data->char_id == 0x03) {
+        /* s_pl03.c:pl03_main, what an earlier move or dash of Morrigan's would leave: a move shown alone follows none, so
+         * no Shell Pierce has freed her air attacks (jump_atk_cnt), no shot is out to dash from, no Horizontal Aerial Soul
+         * Fist has turned her, and no dash or colour is running. She is alive: Silhouette Blade's shots ask
+         * (shl03_02.c:shl03_02_move). */
+        const char *clear[] = {"pierce_free", "shot_dash_cnt", "dash_up", "shot_out", "turn_flag", "col_timer",
+                               "dash_ef_flag", "dash_flag"};
+        calc_map_set(fighter->fields, calc_sym("vital_new"), calc_int(ENGINE_VITAL_MAX));
+        for (size_t i = 0; i < sizeof clear / sizeof *clear; i++)
+            calc_map_set(fighter->local, calc_sym(clear[i]), calc_int(0));
+    }
+    if (opts.preview && data->char_id == 0x2d) {
+        /* s_pl2d.c:pl2d_main, what a Smash or a Sniper before this move would leave: a move shown alone follows none, so
+         * no opponent is dragged and no Smash flies (smash_drag_ck), no tilt and no Sniper counted. He is alive. */
+        const char *clear[] = {"drag_no", "arc_flag", "chase_tm", "sniper_tilt", "sniper_cnt"};
+        calc_map_set(fighter->fields, calc_sym("vital_new"), calc_int(ENGINE_VITAL_MAX));
+        for (size_t i = 0; i < sizeof clear / sizeof *clear; i++)
+            calc_map_set(fighter->local, calc_sym(clear[i]), calc_int(0));
     }
 
     m->fighter = fighter;

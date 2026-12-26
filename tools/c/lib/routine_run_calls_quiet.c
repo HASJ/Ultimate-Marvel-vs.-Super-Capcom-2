@@ -29,6 +29,13 @@ RrStatus rr_calls_quiet(RrMachine *m, CalcSym name, const CalcVal *args, size_t 
         *out = calc_none();
         return RS_OK;
     }
+    /* pl_punish.c:pl_punish_move_start clears only pun_act and pun_rec, the punish count's own state: it reads
+     * work_no and writes nothing of the fighter. */
+    if (m->preview && !strcmp(name, "pl_punish_move_start") && n == 1 &&
+        routine_run_is_work(args[0]) && args[0].u.work == m->fighter) {
+        *out = calc_none();
+        return RS_OK;
+    }
     /* dm00_0a.c:24-34 only cycles the gauntlet palette counter.
      * It never owns shot_timer or the attack animation. */
     if (m->preview && m->data->char_id == 0x36 && !strcmp(name, "dm00_0a_set") &&
@@ -51,6 +58,22 @@ RrStatus rr_calls_quiet(RrMachine *m, CalcSym name, const CalcVal *args, size_t 
         !strcmp(name, "parts_set") && n == 1 &&
         routine_run_is_work(args[0]) && args[0].u.work == m->fighter) {
         *out = calc_none();
+        return RS_OK;
+    }
+    /* s_pl2d.c, the colours of pl2d_main: catch_color, punch_color and sniper_color write palette words and the
+     * counters of the colours alone (col_cnt, col_timer, col_no, sniper_tint, sniper_col), which decide only which
+     * palette words come next. Not here: power_color ends Chaos Dimension's power (power_step), and dive_color the dive
+     * (dive_flag). */
+    if (m->preview && m->data->char_id == 0x2d && n == 2 &&
+        (!strcmp(name, "catch_color") || !strcmp(name, "punch_color") || !strcmp(name, "sniper_color")) &&
+        routine_run_is_work(args[0]) && args[0].u.work == m->fighter) {
+        *out = calc_none();
+        return RS_OK;
+    }
+    /* hit.c:shot_clash_absorb_n returns 0 and writes nothing unless the shot struck, or was struck by, another shot or
+     * an object. A preview has none of the opponent's: its dummy is a fighter. */
+    if (m->preview && !strcmp(name, "shot_clash_absorb") && n == 1 && routine_run_is_work(args[0]) && args[0].u.work->fx) {
+        *out = calc_int(0);
         return RS_OK;
     }
     /* s_pl2f.c:389-428: the random flash oscillator updates only its

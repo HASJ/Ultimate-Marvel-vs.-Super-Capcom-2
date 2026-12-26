@@ -1,4 +1,5 @@
-/* routine_run_calls_combo: combo_reset of King Kobun and En'Ou, and the smash_homing of char 0x2d (src/combo.c, s_pl2d.c).
+/* routine_run_calls_combo: combo_reset of King Kobun and En'Ou, the smash_homing and smash_trade_ck of char 0x2d (src/combo.c, s_pl2d.c)
+ * and pl_combo_on_ck in Maximum Spider (src/pl_tag.c).
  * Branches 14 to 16 of the table above routine_run_call_named (routine_run_machine.c), moved as they were and in their
  * order; the entry rr_calls_combo has its place in rr_call_runs. */
 #include <math.h>
@@ -14,6 +15,16 @@
 RrStatus rr_calls_combo(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *handled)
 {
     *handled = true;
+    if (m->maximum && !strcmp(name, "pl_combo_on_ck") && n == 1 && routine_run_is_work(args[0]) &&
+        args[0].u.work == m->fighter) {
+        /* pl_tag.c:pl_combo_on_ck: Maximum Spider's fighter is the point and never tags out, so his own count answers.
+         * rr_maximum_setup starts it at 0 and each hit adds to it. */
+        CalcSym field = calc_sym("combo_cnt");
+        CalcVal cnt = calc_set_has(m->fighter->poisoned, field) ? calc_none() : routine_run_work_get(m->fighter, field);
+        if (cnt.kind != CV_INT) return rr_unknown("pl_combo_on_ck: the fighter's combo_cnt is unknown");
+        *out = calc_int(cnt.u.i != 0);
+        return RS_OK;
+    }
     if (m->preview_corner_whiff && m->preview_fresh_main && m->data->char_id == 0x3a &&
         m->entry && !strcmp(m->entry,"sp_king") && m->cur_func && !strcmp(m->cur_func,"sp_king") &&
         !strcmp(name,"combo_reset")) {
@@ -51,6 +62,14 @@ RrStatus rr_calls_combo(RrMachine *m, CalcSym name, const CalcVal *args, size_t 
             RrStatus st = routine_run_work_set(m,m->fighter,calc_sym(fields[i]),calc_int(0));
             if (st != RS_OK) return st;
         }
+        *out = calc_none();
+        return RS_OK;
+    }
+    if (m->preview && m->data->char_id == 0x2d && !strcmp(name, "smash_trade_ck") && n == 2 &&
+        routine_run_is_work(args[0]) && args[0].u.work == m->fighter && !m->preview_throw_target &&
+        !m->preview_combo_target) {
+        /* s_pl2d.c:smash_trade_ck, the frame after the Smash's flight: it writes only for an opponent whom the Smash's
+         * last frame hit (dm_at_w, attacks 50 to 55, PL_DAMAGE). The preview's Smash hits nobody. */
         *out = calc_none();
         return RS_OK;
     }

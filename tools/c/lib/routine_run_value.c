@@ -560,6 +560,14 @@ RrStatus routine_run_work_base_engine_read(RrMachine *m, RrWork *w, CalcSym name
             *out = r ? routine_run_val_work(r) : routine_run_val_opaque(routine_run_opaque_new(m->arena, target_w));
             return RS_OK;
         }
+        if (m->preview && m->data->char_id == 0x03 && m->cur_func && !strcmp(m->cur_func, "silhouette_keep")) {
+            /* s_pl03.c:silhouette_keep frees Morrigan early when her shots have the opponent in PL_DAMAGE. The preview's
+             * shots hit nobody: the opponent stays in PL_NORM. Nothing else of it is known here. */
+            RrWork *r = routine_run_work_new(m->arena, calc_sym("silhouette_rival"), NULL);
+            calc_map_set(r->fields, calc_sym("routine_1"), calc_int(0));
+            *out = routine_run_val_work(r);
+            return RS_OK;
+        }
         *out = routine_run_val_opaque(routine_run_opaque_new(m->arena, target_w));
         return RS_OK;
     }

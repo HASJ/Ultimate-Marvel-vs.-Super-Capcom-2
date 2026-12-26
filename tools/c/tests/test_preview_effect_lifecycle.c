@@ -296,7 +296,7 @@ void suite_preview_effect_lifecycle(void)
             CHECK(!move_preview_at(&p,total));
             free(reason); move_preview_free(&p);
         }
-        CHECK_INT_EQ(seen,id == 0x2d ? 4 : (id == 0x11 && strcmp(cases[k].name,"Tyrant Escape")) || id == 0x1f || id == 0x31 || id == 0x0e ? 3 : id == 0x15 ? 2 : 1);
+        CHECK_INT_EQ(seen,(id == 0x11 && strcmp(cases[k].name,"Tyrant Escape")) || id == 0x1f || id == 0x31 || id == 0x0e || id == 0x2d ? 3 : id == 0x15 ? 2 : 1);
         frame_data_free(&data); editor_data_moves_free(&moves); move_catalog_catalog_free(cat); c_data_free(&cd);
     }
 }

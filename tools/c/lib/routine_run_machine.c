@@ -1780,6 +1780,15 @@ static RrStatus rr_assign(RrMachine *m, const RrExpr *n, CalcMap *vars, const CF
     }
     if (lhs->kind == RX_MEM && (routine_run_float_prefix(lhs->s) || calc_set_has(m->hooks->float_fields, lhs->s)) &&
         !rrf_own_int_member(lhs, vars)) {
+        /* a chained write, as pl2d_main's rot_ofs_x = rot_ofs_y = 0.0f (src/s_pl2d.c): the inner write first, then the
+         * outer one of the same value */
+        if (m->preview && !strcmp(op, "=") && rhs->kind == RX_ASSIGN && !strcmp(rhs->s, "=") && rhs->a->kind == RX_MEM &&
+            (routine_run_float_prefix(rhs->a->s) || calc_set_has(m->hooks->float_fields, rhs->a->s)) &&
+            !rrf_own_int_member(rhs->a, vars)) {
+            CalcVal inner;
+            if ((st = rr_assign(m, rhs, vars, fn, &inner)) != RS_OK) return st;
+            while (rhs->kind == RX_ASSIGN) rhs = rhs->b;
+        }
         if ((st = routine_run_skippable(rhs)) != RS_OK) return st;
         if (m->join_unknown) {
             CalcVal owner;
@@ -1972,6 +1981,19 @@ RrStatus routine_run_ev(RrMachine *m, const RrExpr *n, CalcMap *vars, const CFun
     }
     case RX_IDX: {
         const RrExpr *inner = n->a;
+        /* Work_chain_top[CHAIN_SHL] read by a shot's code (shl2d_00.c:shl2d_00_set looks for eyes of an earlier Stare):
+         * the first work of the run's own list. A lost work is still in the game's list, so then it is not known. */
+        if (m->preview && m->fx && m->fx->cur_file && n->a->kind == RX_ID && !strcmp(n->a->s, "Work_chain_top")) {
+            CalcVal iv;
+            if ((st = routine_run_ev(m, n->b, vars, fn, &iv)) != RS_OK) return st;
+            if (iv.kind != CV_INT || iv.u.i < RRX_W_SHL || iv.u.i > RRX_W_PLS_ST)
+                return rr_unknown("Work_chain_top of a list the run does not hold");
+            RrWork *top = m->fx->top[iv.u.i];
+            if (calc_set_len(m->fx->lost) || m->fx->hidden[iv.u.i] || (top && top->fx->before_unknown))
+                return rr_unknown("Work_chain_top of a list with a lost work");
+            *out = top ? routine_run_val_work(top) : calc_int(0);
+            return RS_OK;
+        }
         /* view->member[k] of a struct over a work's own area (src/shl17_00.c:257-300 cv->step[k]) */
         if (m->preview && n->a->kind == RX_MEM) {
             CalcVal view, iv;
@@ -3018,7 +3040,7 @@ RrStatus rr_web_key_next(RrMachine *m,RrWork *ew,CalcVal *out)
     return RS_OK;
 }
 
-/* routine_run_call_named: 72 branches, tried in this order. The first branch that matches answers, and the end is
+/* routine_run_call_named: 77 branches, tried in this order. The first branch that matches answers, and the end is
  * rr_unknown( "a call the run does not model" ); so the ORDER IS BEHAVIOUR: a branch moved before or after another that
  * matches the same call changes which one answers. This table is the order, one row per branch; `where` says where the
  * branch is (it was a chain of `if` in this one function until the carve into rr_call_runs).
@@ -3056,6 +3078,8 @@ RrStatus rr_web_key_next(RrMachine *m,RrWork *ew,CalcVal *out)
  *  14  combo    combo_reset                           corner_whiff, fresh_main, char 0x3a, sp_king                        -
  *  15  combo    combo_reset                           preview, not assist, char 0x14, sp_enou, cur_func enou_*            -
  *  16  combo    smash_homing                          corner_whiff, char 0x2d, pl2d_sp_atck, smash_fly                    -
+ *  16a combo    pl_combo_on_ck                        m->maximum, n 1, the fighter                                        -
+ *  16b combo    smash_trade_ck                        preview, char 0x2d, n 2, the fighter, no throw or combo target       -
  *  17  shot     scr_in_ck                             preview, n 1, a work with an effect, the effect stage is in effect  -
  *  18  shot     pls0c_02_key_next, pls0c_02_spin      preview, char 0x0c, stem pls0c_04; the file missing falls through   F
  *  19  shot     pls1c_05_box_ck                       preview, an effect file, n 2, stem pls1c_05                         -
@@ -3081,7 +3105,11 @@ RrStatus rr_web_key_next(RrMachine *m,RrWork *ew,CalcVal *out)
  *  39  quiet    dust_ofs_set                          preview, n 4, the fighter                                           -
  *  40  quiet    dm00_0a_set                           preview, char 0x36, n 1, the fighter                                -
  *  41  quiet    pl03_mirror_main                      preview, char 0x03, n 1, the fighter                                -
+ *  41a quiet    pl_punish_move_start                  preview, n 1, the fighter                                           -
  *  42  quiet    parts_set                             combo_target, or fresh_main with char 0x12; n 1, the fighter        -
+ *  42a quiet    catch_color, punch_color,             preview, char 0x2d, n 2, the fighter                                -
+ *               sniper_color
+ *  42b quiet    shot_clash_absorb                     preview, n 1, a work with an effect                                 -
  *  43  quiet    flash_ck                              fresh_main, char 0x2f, n 1, the fighter                             -
  *  44  quiet    dm00_00_set                           wall_action 5, or corner_whiff with char 0x05; n 1                  -
  *  45  quiet    scr_excep_x_clr                       preview, corner_whiff, char 0x28, sp_strike or sp_escape, n 0       -
