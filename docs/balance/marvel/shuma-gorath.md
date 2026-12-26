@@ -28,6 +28,11 @@
     - Each button has its own charge, and both give the same move. The press still does its normal, and the charge goes on through his moves, hit stops, guards and hit stun, also where no Sniper can start: the `j.2HK` dive, the back dash and Chaos Dimension's powered-up state (`sniper_hold_keep`)
     - The release is kept for 10 frames, so it cancels a normal like any special move. In the air it comes once a jump, without that limit in a super jump
     - A punch held for 20 frames or more no longer counts for Mystic Stare and Mystic Ray: it does not start them, and the other punch can (`tame_punch_ck`)
+  - While a charge is ready his eye glows in Mystic Ray's colour, whatever he does and whichever costume he wears (`pl2d_ready_ck`, `src/s_pl2d.c`; `sniper_ready_disp`, `src/disp.c`)
+    - With LP and HP charged together and a gauge level for Hyper Mystic Sniper, the glow is larger, beats and throws four rays
+    - It goes when the Sniper starts, when a refused release runs out after its 10 frames, and when he is knocked out, tagged out or the round ends. The other button's charge shows again after the shot
+    - It is a drawing only. The pupil's place in each sprite is in `pl2d_eye_tbl` (`include/pl2d_eye.h`); where a pose hides the eye the glow is where the eye would be, or on the middle of the ball or bulb he has turned into
+    - A Shuma-Gorath played by the computer does not glow
   - Startup, 32 frames from the release (`sniper_start`, the `SNIPER_` numbers in `src/s_pl2d.c`)
     - Thin rays spread out from the eye, follow the opponent and narrow (`sniper_gather_disp`, `src/disp.c`). They do not hit
     - The white of his eye turns to his iris's colour, whichever costume he wears, keeps it through the shot and turns back afterwards, or at once if the move is cut short (`sniper_color`)

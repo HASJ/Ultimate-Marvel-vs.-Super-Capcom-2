@@ -2,6 +2,7 @@
    draw priority, and the screen fade. */
 #include "player.h"
 #include "pl2d_def.h"
+#include "pl2d_eye.h"
 #include "char_tbl.h"
 #ifdef MVC2_FIGHT_HUD
 #include "fight_hud.h"
@@ -35,6 +36,7 @@ static void obj_fade_set( PLAYER_WORK *w ) ;
 static void obj_func( PLAYER_WORK *w ) ;
 static void prio_disp( void ) ;
 static void pl_disp( PLAYER_WORK *w ) ;
+static void sniper_ready_disp( PLAYER_WORK *w, Float zoom ) ;
 static void ef_disp( PLAYER_WORK *w ) ;
 static void stage_disp( void ) ;
 static void stage_fade_set( void ) ;
@@ -530,6 +532,7 @@ static void pl_disp( PLAYER_WORK *w )
 	n = sprite_disp( w ) ;
 	Sys->spr_cnt += n ;
 	prio_z[w->prio] += n * 0.001f ;
+	if( w->pl_type == PL_SHUMA_GORATH ) sniper_ready_disp( w, k ) ;
 }
 
 /*==============================================================*/
@@ -550,6 +553,86 @@ static void ray_glow( Float x, Float y, Float z, Float rx, Float ry, Uint32 colo
 		v[2*i+1].col = 0x00ff00b0 ;
 	}
 	nlDispStripTrnsl( 10, v ) ;
+}
+
+/* A flat ring of light around (x, y): from col_in at radius in to col_out at radius out. */
+static void ray_ring( Float x, Float y, Float z, Float in, Float out, Uint32 col_in, Uint32 col_out )
+{
+	NLVERTEX00 v[34] ;
+	int i ;
+
+	for( i = 0 ; i <= 16 ; i ++ ){
+		Float c = nlCos( i * 0x1000 ), s = nlSin( i * 0x1000 ) ;
+
+		v[2*i].x = x + in * c ;
+		v[2*i].y = y + in * s ;
+		v[2*i].z = z ;
+		v[2*i].col = col_in ;
+		v[2*i+1].x = x + out * c ;
+		v[2*i+1].y = y + out * s ;
+		v[2*i+1].z = z ;
+		v[2*i+1].col = col_out ;
+	}
+	nlDispStripTrnsl( 34, v ) ;
+}
+
+/* The glow of a ready Sniper (pl2d_ready_ck), a halo in Mystic Ray's colour around his pupil, thin in the middle so that
+   the eye shows through. The hyper's is wider and brighter, beats, and throws four turning rays. The pupil's place is
+   the sprite's (pl2d_eye_tbl), moved, mirrored and turned as sprite_put (src/sprite.c) does its cells. */
+static void sniper_ready_disp( PLAYER_WORK *w, Float zoom )
+{
+	int kind = pl2d_ready_ck( w ), no = w->spr_no & SPR_NO_MASK, tick = Sys->game_timer0, i, j ;
+	Float x, y, z, r, beat, side = w->disp_flip ? 1.0f : -1.0f ;
+	NLVERTEX00 v[6] ;
+	Uint32 a ;
+
+	if( !kind || w->spr_no == -1 || no >= sizeof( pl2d_eye_tbl ) / sizeof( pl2d_eye_tbl[0] ) ) return ;
+	if( !pl2d_eye_tbl[no][0] && !pl2d_eye_tbl[no][1] ) return ;
+	x = side * pl2d_eye_tbl[no][0] ;
+	y = -pl2d_eye_tbl[no][1] ;
+	if( w->disp_ang ){
+		int ang = w->disp_flip ? -w->disp_ang : w->disp_ang ;
+		Float ox = -side * w->disp_ofs_x, oy = w->disp_ofs_y ;
+		Float fx = ( x - ox ) * w->disp_zm_x, fy = ( y - oy ) * w->disp_zm_y ;
+
+		x = ox * w->disp_zm_x + fx * nlCos( ang ) + fy * nlSin( ang ) ;
+		y = oy * w->disp_zm_y - fx * nlSin( ang ) + fy * nlCos( ang ) ;
+	} else {
+		x *= w->disp_zm_x ;
+		y *= w->disp_zm_y ;
+	}
+	x += w->disp_x ;
+	y += w->disp_y ;
+	z = w->disp_z + 0.0005f ;	/* just before his first cell, behind what covers him (a larger z is further away) */
+	if( kind == 1 ){
+		beat = 0.5f + 0.5f * nlSin( tick * 0x300 ) ;
+		r = ( 30.0f + 3.0f * beat ) * w->scale.x / zoom ;
+		a = ( Uint32 )( 165 + 30 * beat ) << 24 ;
+		ray_ring( x, y, z, 0.0f, r * 0.45f, 0x30ff9cff, a | 0xff5ce4 ) ;
+		ray_ring( x, y, z, r * 0.45f, r, a | 0xff5ce4, 0x00f500c8 ) ;
+		return ;
+	}
+	beat = 0.5f + 0.5f * nlSin( tick * 0x0c00 ) ;
+	r = ( 42.0f + 12.0f * beat ) * w->scale.x / zoom ;
+	a = ( Uint32 )( 165 + 60 * beat ) << 24 ;
+	for( i = 0 ; i < 4 ; i ++ ){
+		int ang = i * 0x4000 + tick * 0x100 ;
+		Float c = nlCos( ang ), s = nlSin( ang ), wide = 5.0f * w->scale.x / zoom ;
+
+		for( j = 0 ; j < 3 ; j ++ ){	/* from the halo's bright ring out to a point */
+			v[2*j].x = x + c * r * 0.4f - s * wide * ( j - 1 ) ;
+			v[2*j].y = y + s * r * 0.4f + c * wide * ( j - 1 ) ;
+			v[2*j].z = z ;
+			v[2*j].col = j == 1 ? a | 0xffc5ff : 0x00f500c8 ;
+			v[2*j+1].x = x + c * r * 1.5f ;
+			v[2*j+1].y = y + s * r * 1.5f ;
+			v[2*j+1].z = z ;
+			v[2*j+1].col = 0x00f500c8 ;
+		}
+		nlDispStripTrnsl( 6, v ) ;
+	}
+	ray_ring( x, y, z, 0.0f, r * 0.4f, 0x28ffc5ff, a | 0xff9cff ) ;
+	ray_ring( x, y, z, r * 0.4f, r, a | 0xff9cff, 0x00f500c8 ) ;
 }
 
 static void ray_floor_disp( PLAYER_WORK *w, Float zoom )

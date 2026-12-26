@@ -114,6 +114,7 @@ typedef struct PL2D_LOCAL_W {
 } PL2D_LOCAL_W;
 
 int pl2d_flash_move( PLAYER_WORK *pl ) ;
+int pl2d_ready_ck( PLAYER_WORK *pl_w ) ;
 void pl2d_wait_hold( PLAYER_WORK *pl_w ) ;
 int pl2d_finisher_ck( PLAYER_WORK *pl_w, int sp ) ;
 Uint8 pl2d_sp_cancel_ck( PLAYER_WORK *pl_w ) ;

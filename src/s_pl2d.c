@@ -2261,6 +2261,28 @@ static void sniper_color( PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw )
 	}
 }
 
+/****************************************************************/
+/*			The charge he has ready, for the glow on his eye	*/
+/*			(sniper_ready_disp, src/disp.c): 1 for Mystic		*/
+/*			Sniper's, 2 for the hyper's with a gauge level for	*/
+/*			it, 0 for none. It is the readers' own state, so it	*/
+/*			ends as they do: with the Sniper, or when a			*/
+/*			release's 10 frames are over. Nothing is written.	*/
+/*			None in a Sniper's startup and shot, with an eye	*/
+/*			of their own, nor for the computer, whose reader	*/
+/*			holds the buttons all the time						*/
+/****************************************************************/
+int pl2d_ready_ck( PLAYER_WORK *pl_w )
+{
+	int step = sniper_step( pl_w ) ;
+
+	if( pl_w->cpu_flag || !pl_w->be_flag || pl_w->team_no || !pl_w->vital_new ) return 0 ;
+	if( vs_sys_work.vs_st != VS_FIGHT || pl_w->routine_0 != PL_FIGHT || pl_w->act_st == N_CHANGE ) return 0 ;
+	if( step == 1 || step == 2 || ( ( Sint32 * )pl_w->spr_adrs )[0] < 709 * 4 ) return 0 ;
+	if( pl_w->com_w9.step >= 2 && *pl_w->gauge_level ) return 2 ;
+	return pl_w->com_w7.step >= 2 || pl_w->com_w8.step >= 2 ;
+}
+
 static void smash_init( PLAYER_WORK *pl_w );
 static void smash_move( PLAYER_WORK *pl_w );
 static void smash_end( PLAYER_WORK *pl_w );
