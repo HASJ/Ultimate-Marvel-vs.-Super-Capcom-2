@@ -74,6 +74,7 @@ target_compile_definitions(gen_unifont PRIVATE IN_LIBUNISTRING)
 target_link_libraries(gen_unifont PRIVATE ${UNISTRING_STATIC_LIBRARY})
 target_link_libraries(make_filter_sheet PRIVATE ${ZLIB_STATIC_LIBRARY} ${UNISTRING_STATIC_LIBRARY})
 target_link_options(make_filter_sheet PRIVATE -municode)
+target_compile_definitions(test_mvc2_test PRIVATE MVC2_COMPILER_DIR="${MVC2_COMPILER_DIR}") # for its small builds
 
 # The test runner: tests/runner.c plus every tests/test_*.c and test-only fixture printers.
 file(GLOB MVC2TOOLS_TESTS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_*.c)
@@ -122,6 +123,8 @@ add_test(NAME tools_c_tests COMMAND tools_c_tests)
 # runs every suite once.
 add_test(NAME tools_c_tests_fast CONFIGURATIONS Fast COMMAND tools_c_tests --fast)
 set_tests_properties(tools_c_tests_fast PROPERTIES LABELS fast)
+# without the mark the runners send whoever starts them to mvc2_test (docs/TESTING.md)
+set_tests_properties(tools_c_tests tools_c_tests_fast PROPERTIES ENVIRONMENT MVC2_TEST_RUN=1)
 
 # The move editor (tools/c/editor): the Tk bridge and the window modules in the library mvc2editor, their tests in
 # move_editor_tests. Tcl/Tk 8.6 comes from the MSYS2 mingw32 toolchain and only the editor links it, not mvc2tools.
@@ -221,6 +224,7 @@ if(MVC2_EDITOR)
   add_test(NAME move_editor_tests COMMAND move_editor_tests)
   add_test(NAME move_editor_tests_fast CONFIGURATIONS Fast COMMAND move_editor_tests --fast)
   set_tests_properties(move_editor_tests_fast PROPERTIES LABELS fast)
+  set_tests_properties(move_editor_tests move_editor_tests_fast PROPERTIES ENVIRONMENT MVC2_TEST_RUN=1)
 
   # The program: the Windows GUI subsystem, so that no console window opens.
   # move_editor.rc holds the icon (Strider's Formation B), which app_shell.c also gives the Tk windows.

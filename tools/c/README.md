@@ -10,11 +10,13 @@ A sentence of more than about 300 characters breaks after a `;` or a `,` (after 
 ## Build and test
 
 Tests are started with `mvc2_test` ([docs/TESTING.md](../../docs/TESTING.md)); the commands of the runners below are what it starts, for work on the runners themselves.
+Without `MVC2_TEST_RUN=1` the runners only say so and exit 2; `ctest` sets it.
 
 ```bash
 export PATH=/c/msys64/mingw32/bin:$PATH
 cmake -G Ninja -S tools/c -B tools/c/build -DCMAKE_C_COMPILER=C:/msys64/mingw32/bin/gcc.exe
 cmake --build tools/c/build
+export MVC2_TEST_RUN=1                     # for work on the runners only: a test goes through mvc2_test
 tools/c/build/tools_c_tests.exe            # every suite, in parallel hidden child processes
 tools/c/build/tools_c_tests.exe --fast     # fast tier (seconds; no pages store, no editor windows)
 tools/c/build/tools_c_tests.exe util       # suites whose name contains "util"

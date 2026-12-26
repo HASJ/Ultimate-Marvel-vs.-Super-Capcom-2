@@ -247,7 +247,7 @@ logged at start-up.
 | `MVC2_SYNC_DIAG` | switch | set at all | port | tests | with --synctest: logs which save-state parts differ; set at all |
 | `MVC2_TABLES_LOG` | file or folder | the value | port |  | MVC2_CHECK_TABLES builds: the file of the tables' log (default tables.log) |
 | `MVC2_TEST_NO_TIMES` | switch | set at all | tools |  | the test runners write no times file; the runners set it for their children |
-| `MVC2_TEST_RUN` | switch | set at all | tools |  | mvc2_test sets it for the commands it starts, and takes every other MVC2_ variable of the caller away; the game's sockets then listen on 127.0.0.1 only |
+| `MVC2_TEST_RUN` | switch | set at all | tools |  | mvc2_test sets it for the commands it starts, and takes every other MVC2_ variable of the caller away; the game's sockets then listen on 127.0.0.1 only, and without it the self-checks and the test suites do not start |
 | `MVC2_TEST_STORE` | file or folder | the value | tools |  | mvc2_test: the folder of the recorded results; unset: test-store beside the main checkout |
 | `MVC2_TEXEL_GRID` | text | the value | port |  | object keeps the texel grid on the object; anything else the screen |
 | `MVC2_TEX_FILTER` | text | the value | port | tests | off, bilinear, cubic, xbr, nnedi3 or artcnn |

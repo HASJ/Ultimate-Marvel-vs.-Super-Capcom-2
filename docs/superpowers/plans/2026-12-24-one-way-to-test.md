@@ -356,12 +356,12 @@ bool game_run(const GameRun *g, GameRunResult *out, char **err);
 
 **Files:** Modify `ports/port/sdl/checks.c`, `ports/port/sdl/main_sdl.c`, `ports/port/env/host_env.c`, `tools/c/tests/runner.c`, `tools/c/CMakeLists.txt` (the four `add_test`), `tools/c/lib/measure.c`, `tools/c/lib/netplay_test.c`; outside git: `AGENTS.md`, `GEMINI.md`, `../CLAUDE.md`, `../.agent/rules/headless-test.md`, `test-binary.md`.
 
-- [ ] **Step 1: Add the section `gate`:** without `MVC2_TEST_RUN`, both suite runners and `mvc2dc.exe --training-check` exit 2 and print the command to use and `docs/TESTING.md`; `--versus-rec-check` (also with `--headless`), `MVC2_FRAMES` runs and `--training-char` start as today; `measure_movelists --moves 05:norm_5lp` and the move editor's Measure button work.
-- [ ] **Step 2: Run it.** Expected: FAIL, the runners start.
-- [ ] **Step 3: Implement** one function in `checks.c`, called once in `main_sdl.c` after `test_run` is known and before the window opens, over the rows of `CHECK_ROWS` that have a function, except `versus_rec`; and one test at the top of the runner's `main`. `measure_game_env`, `np_spawn_mvc2dc` and the ctest entries set the variable.
+- [x] **Step 1: Add the section `gate`:** without `MVC2_TEST_RUN`, both suite runners and `mvc2dc.exe --training-check` exit 2 and print the command to use and `docs/TESTING.md`; `--versus-rec-check` (also with `--headless`), `MVC2_FRAMES` runs and `--training-char` start as today; `measure_movelists --moves 05:norm_5lp` and the move editor's Measure button work.
+- [x] **Step 2: Run it.** Expected: FAIL, the runners start.
+- [x] **Step 3: Implement** one function in `checks.c`, called once in `main_sdl.c` after `test_run` is known and before the window opens, over the rows of `CHECK_ROWS` that have a function, except `versus_rec`; and one test at the top of the runner's `main`. `measure_game_env`, `np_spawn_mvc2dc` and the ctest entries set the variable.
 - [ ] **Step 4: Run again; then `mvc2_test need --merge` and `run --needed --merge` (with `--long` and its reason if refused).** Expected: PASS.
-- [/] **Step 5: Change the rules** (`AGENTS.md` has its section since 2026-12-25, by the user's word; the other files wait) to four lines and a pointer: tests go through `mvc2_test`; ask `need` before running anything; a standing result is not rerun; a review reads the records first. Take out what contradicts them. `AGENTS.md`, `GEMINI.md` and `.agent/rules` say the same.
-- [ ] **Step 6: Check that a trainer still starts its worker** on a game built from this code: start one worker with the trainer's own arguments, hidden. Commit (`feat: tests are started through mvc2_test only`).
+- [x] **Step 5: Change the rules** (`AGENTS.md` has its section since 2026-12-25, by the user's word; the other files wait) to four lines and a pointer: tests go through `mvc2_test`; ask `need` before running anything; a standing result is not rerun; a review reads the records first. Take out what contradicts them. `AGENTS.md`, `GEMINI.md` and `.agent/rules` say the same.
+- [x] **Step 6: Check that a trainer still starts its worker** on a game built from this code: start one worker with the trainer's own arguments, hidden. Commit (`feat: tests are started through mvc2_test only`).
 
 ### Task 13: One full run from scratch
 

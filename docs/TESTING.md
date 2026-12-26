@@ -68,6 +68,14 @@ game-checks   2 min    limit 5 min    14 parts, the slowest netplay-match-check 
 tools-fast    5 s      limit 60 s
 ```
 
+## When something else refuses
+
+The suites (`tools_c_tests`, `move_editor_tests`), the game's self-checks (`mvc2dc.exe --text-check` and the others) and `--measure-movelist` start through `mvc2_test` only.
+By hand they print the command to use and exit 2.
+The scripts of `ports/tools` that use them, started by hand, report that refusal as a failure of theirs: start them as the test they are (`mvc2_test run super-tag`).
+A check that takes a file goes through a probe: `mvc2_test probe -- --replay-verify FILE`.
+Playing, `MVC2_FRAMES` runs, the move editor and `measure_movelists` start as always.
+
 ## When it refuses
 
 It says why, and gives the command to go on. The exit codes are 0 passed, 1 failed, 2 wrong usage, 3 refused, 4 could not run, which is no result.

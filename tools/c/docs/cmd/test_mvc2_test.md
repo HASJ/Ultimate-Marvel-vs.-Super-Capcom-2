@@ -5,7 +5,7 @@ Paths in this page are relative to `tools/c`.
 - `test_mvc2_test [--report FILE] [SECTION ...]` is the end-to-end check of the one way to test (`docs/superpowers/specs/2026-12-24-one-way-to-test-design.md` in the repository), on files it writes itself in a scratch folder; `reach` also reads this checkout's sources.
   The sections named run, always in the same order; without a name all run.
   - `hash`: the hash of a file, exact and as code (`lib/code_hash.c`).
-  - `build`: what a program was made from (`lib/build_inputs.c`), on small builds by the `ninja` and `gcc` on the PATH.
+  - `build`: what a program was made from (`lib/build_inputs.c`), on small builds by the `ninja` on the PATH and the `gcc` that built the tools (`MVC2_COMPILER_DIR`).
   - `reach`: which files are one character's own (`lib/char_reach.c`), on a few made-up files and on this checkout's sources, which `git` lists.
     It needs no build of the game.
     After its checks it lists every shared character file with the reason, and each character that uses another's files.
@@ -22,6 +22,8 @@ Paths in this page are relative to `tools/c`.
     It writes the times of earlier runs into its records instead of waiting for them, so it takes about half a minute.
   - `traced`: suites whose inputs are what they read, on the repository of `stand` with a stand-in for the runner: which change makes which suite due, several records of one suite, another worktree, runs that leave no record, a suite in parts by its plain name, and what `show` says of a failure.
   - `reads`: the lists that the built `tools_c_tests` and `move_editor_tests` write (`tests/runner_reads.c`), for a few quick suites of this checkout.
+  - `gate`: the suite runners and the game's self-checks do not start without `MVC2_TEST_RUN`, and what may start by hand still does: `--versus-rec-check`, runs of `MVC2_FRAMES`, `--training-char` and `measure_movelists`.
+    It starts the built runners and the installed game, so it is a test of its own (`tests/registry/gate.txt`); `front-door` runs the others.
 - It writes a report in two sections to `FILE` or to the console: Results (each check, PASS or FAIL, the same on every run) and Run metadata (times, mod version, scratch folder).
 - It exits 0 when every check passed, 1 when one failed and 2 on a usage error, such as an unknown section.
 - A new section is a function and a row of the table `SECTIONS` in `cmd/test_mvc2_test.c`; its checks may not name a scratch path or a time.

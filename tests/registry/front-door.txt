@@ -1,7 +1,8 @@
 name     front-door
 asks     Does mvc2_test itself keep its promises?
 kind     check
-run      test_mvc2_test
+# All its sections but gate, which has a test of its own (gate.txt) as it reads the game.
+run      test_mvc2_test hash build reach stand cpu game measure refuse traced reads
 reads    tool:test_mvc2_test tool:mvc2_test tool:measure_movelists
 # It reads this checkout's sources to tell which belong to one character, data/ for made-up installed files, and the
 # registry with what its parts are taken from.
@@ -9,6 +10,6 @@ reads    file:src/** file:include/** file:data/** file:ports/port/** file:tests/
 reads    file:tools/movelist_measured/**
 # The registry asks these two for their suites (--list).
 reads    tool:tools_c_tests tool:move_editor_tests
-# Not named: git, and the gcc and ninja of the PATH, which its small builds use.
+# Not named: git and ninja of the PATH, and the gcc that built the tools, which its small builds use.
 when     change
 limit    10 min

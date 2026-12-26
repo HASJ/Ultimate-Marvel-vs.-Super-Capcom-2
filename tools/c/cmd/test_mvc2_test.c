@@ -17,6 +17,8 @@
  *           on that repository (lib/test_run_time.c, lib/test_run_new.c, lib/test_store_notes.c)
  *   traced  suites whose inputs are what they read, on that repository with a copy of this program as their runner
  *   reads   the lists that the built tools_c_tests and move_editor_tests write of this checkout's files (tests/runner_reads.c)
+ *   gate    the suite runners and the game's self-checks start through mvc2_test only (tests/runner.c, port/sdl/checks.c),
+ *           on the built runners and the installed game, which plays a few seconds: a test of its own in the registry
  * Those named run, in the table's order; none named runs all. A new section is a function and a row of the table.
  *
  * It ends with a report of two sections: results (the same every run: no check may name a scratch path or a time) and run
@@ -3779,6 +3781,7 @@ static char *run_suites(const char *repo, const char *runner, const char *dir, c
     ProcOptions opt = {.timeout_ms = 300000, .kill_tree_on_close = true};
     ProcResult r = {0};
     proc_env_remove(&env, "MVC2_TEST_TMP");
+    proc_env_set(&env, "MVC2_TEST_RUN", "1");
     opt.env = (const char *const *)env.v;
     opt.nenv = env.n;
     for (size_t i = 0; i < words.n; i++) argv[1 + i] = words.v[i];
@@ -3856,6 +3859,82 @@ static void section_reads(Test *t)
     free(repo);
 }
 
+/* ---- gate: what starts through mvc2_test only ---- */
+
+/* Runs a program without MVC2_TEST_RUN, or with it as mvc2_test does. args: tabs between; frames: MVC2_FRAMES or NULL. */
+static bool run_gated(Test *t, const char *exe, const char *cwd, const char *args, const char *frames, bool marked, ProcResult *r)
+{
+    StrList words = *args ? util_py_split(args, "\t") : (StrList){0}, env = proc_env_current();
+    const char *argv[16] = {exe};
+    char *cfg = np_join(t->tmp, "gate_cfg");
+    ProcOptions opt = {.timeout_ms = 300000, .kill_tree_on_close = true, .use_show_window = true, .show_window = SW_SHOWMINNOACTIVE};
+    bool ok;
+    util_mkdirs(cfg);
+    proc_env_remove(&env, "MVC2_TEST_RUN");
+    proc_env_remove(&env, "MVC2_FRAMES");
+    proc_env_set(&env, "MVC2_CONFIG", cfg);
+    proc_env_set(&env, "SDL_WINDOW_ACTIVATE_WHEN_SHOWN", "0");
+    if (marked) proc_env_set(&env, "MVC2_TEST_RUN", "1");
+    if (frames) proc_env_set(&env, "MVC2_FRAMES", frames);
+    opt.env = (const char *const *)env.v;
+    opt.nenv = env.n;
+    opt.cwd = cwd;
+    for (size_t i = 0; i < words.n && i + 1 < N(argv); i++) argv[1 + i] = words.v[i];
+    ok = proc_run(argv, 1 + words.n, &opt, r, NULL, NULL);
+    strlist_free(&words);
+    strlist_free(&env);
+    free(cfg);
+    return ok;
+}
+
+/* code: the exit code that is right, or STARTED when only a refusal is wrong; refused: it says which command to use. */
+#define STARTED (-1)
+static void check_gated(Test *t, const char *exe, const char *cwd, const char *args, const char *frames, bool marked, int code,
+                        bool refused, const char *what)
+{
+    ProcResult r = {0};
+    bool ok = run_gated(t, exe, cwd, args, frames, marked, &r);
+    char *text = ok ? np_fmt("%s%s", r.out, r.err) : util_xstrdup("it did not start"), *detail;
+    bool says = (strstr(text, "mvc2_test run") || strstr(text, "mvc2_test probe -- ")) && strstr(text, "docs/TESTING.md");
+    size_t n = strlen(text);
+    detail = np_fmt("exit code %d%s, its output ends with \"%s\"", ok ? r.code : -1, r.timed_out ? ", timed out" : "", text + (n > 300 ? n - 300 : 0));
+    check(t, ok && !r.timed_out && (code == STARTED ? r.code != 2 : r.code == code) && says == refused, detail, "%s", what);
+    free(detail);
+    free(text);
+    if (ok) proc_result_free(&r);
+}
+
+static void section_gate(Test *t)
+{
+    char *repo = np_repo_root(), *dist = np_fmt("%s/ports/build-dist", repo), *game = np_fmt("%s/mvc2dc.exe", dist);
+    char *tools = np_fmt("%s/" TEST_TOOLS "/tools_c_tests.exe", repo), *editor = np_fmt("%s/" TEST_TOOLS "/move_editor_tests.exe", repo);
+    char *measure = np_fmt("%s/" TEST_TOOLS "/measure_movelists.exe", repo), *out = np_join(t->tmp, "gate_rows");
+    char *line = np_fmt("--repo-root\t%s\t--dist\t%s\t--moves\t05:norm_5lp\t--no-gen\t--out-dir\t%s", repo, dist, out);
+    check_gated(t, tools, repo, "--exact\tspan", NULL, false, 2, true, "the runner of the tools does not start by hand and says what to use");
+    check_gated(t, tools, repo, "--fast", NULL, false, 2, true, "nor with --fast");
+    check_gated(t, editor, repo, "--exact\tcol_flow", NULL, false, 2, true, "nor does the runner of the editor");
+    check_gated(t, tools, repo, "--list", NULL, false, 0, false, "--list, which mvc2_test asks, works everywhere");
+    check_gated(t, tools, repo, "--exact\tspan", NULL, true, 0, false, "with the mark of mvc2_test the runner of the tools starts");
+    check_gated(t, editor, repo, "--exact\tcol_flow", NULL, true, 0, false, "so does the runner of the editor");
+    check_gated(t, game, dist, "--training-check", NULL, false, 2, true, "a self-check of the game does not start by hand and says what to use");
+    check_gated(t, game, dist, "--headless\t--text-check", "60", false, 2, true, "nor with --headless and MVC2_FRAMES");
+    check_gated(t, game, dist, "--replay-verify\tnone.mvc2r", NULL, false, 2, true, "nor does one that takes a file");
+    check_gated(t, game, dist, "--text-check", NULL, true, 0, false, "with the mark a self-check starts");
+    check_gated(t, game, dist, "--versus-rec-check", NULL, false, STARTED, false, "--versus-rec-check, which Ultron's trainers use, starts by hand");
+    check_gated(t, game, dist, "--headless\t--versus-rec-check", NULL, false, STARTED, false, "also with --headless");
+    check_gated(t, game, dist, "", "60", false, 0, false, "a run of MVC2_FRAMES starts by hand");
+    check_gated(t, game, dist, "--training-char\t05", "60", false, 0, false, "so does one with --training-char");
+    check_gated(t, measure, repo, line, NULL, false, 0, false, "measure_movelists, which the editor's Measure button starts, measures a move");
+    free(line);
+    free(out);
+    free(measure);
+    free(editor);
+    free(tools);
+    free(game);
+    free(dist);
+    free(repo);
+}
+
 /* ---- the program ---- */
 
 static const struct {
@@ -3872,6 +3951,7 @@ static const struct {
     {"refuse", section_refuse},
     {"traced", section_traced},
     {"reads", section_reads},
+    {"gate", section_gate},
 };
 
 static int usage(const char *problem, const char *arg)
@@ -3925,6 +4005,12 @@ int main(int argc, char **argv)
         chosen[k] = any = true;
     }
 
+    { /* the small builds use the compiler that built this, not the first gcc of the caller's PATH */
+        const char *path = getenv("PATH");
+        char *set = np_fmt("PATH=" MVC2_COMPILER_DIR ";%s", path ? path : "");
+        _putenv(set);
+        free(set);
+    }
     repo = np_repo_root();
     t.tmp = np_mkdtemp("umvsc2_mvc2test_");
     utc(start, sizeof start);
