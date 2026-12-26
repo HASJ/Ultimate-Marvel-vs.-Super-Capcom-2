@@ -43,7 +43,7 @@ The move editor (built by default, see "The move editor") also needs `mingw-w64-
 - `tests/test_<name>.c` each define `void suite_<name>(void)`.
   `tests/runner.c` runs them as `tools_c_tests`.
   CMake lists the suites in `test_suites.inc` in the build directory.
-  The tests get the repo root as `MVC2_REPO_ROOT` and write their scratch files under `<build>/test_tmp` (`MVC2_TEST_TMP`, through `test_tmp()`): a top-level run uses its own `<build>/test_tmp/r_<pid>_<tick>`, removed after a pass;
+  The tests get the repo root from `test_root()` (`MVC2_REPO_ROOT`, defined for `runner.c` alone and the suite that tests it) and write their scratch files under `<build>/test_tmp` (`MVC2_TEST_TMP`, through `test_tmp()`): a top-level run uses its own `<build>/test_tmp/r_<pid>_<tick>`, removed after a pass;
   the environment variable of that name, which a parallel child gets as `<run folder>/job<k>`, takes precedence over the compiled-in value.
 
 ## The move editor

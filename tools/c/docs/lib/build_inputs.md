@@ -22,6 +22,7 @@ Paths in this page are relative to `tools/c`.
 - `windres` tells ninja nothing about what it read, so the files a `.rc` script names are looked up in the script.
 - Left out are `VERSION`, `ports/build-deps`, files outside the repository, and everything in the build folder, whose own inputs are listed.
   The options are hashed with `<root>`, `<build>` and `<deps>` in the place of those paths, so the same tree gives the same list in every checkout.
+- A compile that goes through ccache (`ccache NAME=VALUE... gcc ...`) is listed as the same compile without it: ccache gives an object only for the same compiler, options, source, headers and list of header names (`ports/port/cmake/ccache.cmake`), and ninja learns the headers either way.
 - A script that a command runs, and what the script opens, is known only when the CMake file names it (`DEPENDS`, `CMAKE_CONFIGURE_DEPENDS`).
 
 ## Static libraries
@@ -62,7 +63,7 @@ Paths in this page are relative to `tools/c`.
 ## What it refuses
 
 It gives an error, and no list, for a build it does not understand:
-a statement or a use of `$` that is not ninja's, a `dyndep`, a `depfile` without `deps`, a compiler started through another program, a log of another version (`.ninja_log` 7, `.ninja_deps` 4) or a damaged or cut one,
+a statement or a use of `$` that is not ninja's, a `dyndep`, a `depfile` without `deps`, a compiler started through another program that is not ccache with nothing but settings behind it, a log of another version (`.ninja_log` 7, `.ninja_deps` 4) or a damaged or cut one,
 a compile without a record or with the record of another build of the object, and a file in the build folder that nothing explains.
 
 `test_mvc2_test build` checks all of this on small builds.

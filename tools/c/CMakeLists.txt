@@ -4,6 +4,10 @@ cmake_minimum_required(VERSION 3.20)
 file(TOUCH ${CMAKE_BINARY_DIR}/CMakeFiles/configure_started)
 project(mvc2tools C)
 
+# compile through ccache, when there is one
+get_filename_component(MVC2_CCACHE_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../.. ABSOLUTE)
+include(${MVC2_CCACHE_ROOT}/ports/port/cmake/ccache.cmake)
+
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
@@ -106,8 +110,10 @@ get_filename_component(MVC2_REPO_ROOT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../.. ABSO
 add_executable(tools_c_tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/runner.c ${CMAKE_CURRENT_SOURCE_DIR}/tests/runner_shares.c
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/runner_reads.c ${MVC2TOOLS_TESTS} ${MVC2TOOLS_TEST_FIXTURES})
 target_include_directories(tools_c_tests PRIVATE ${CMAKE_CURRENT_BINARY_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/tests)
-target_compile_definitions(tools_c_tests PRIVATE MVC2_REPO_ROOT="${MVC2_REPO_ROOT_DIR}"
-  MVC2_TEST_TMP="${CMAKE_CURRENT_BINARY_DIR}/test_tmp")
+# the paths of this checkout, for the two files that use them alone (the others call test_root and test_tmp): ccache would
+# take a file compiled with them for another one in every checkout. The runner of the editor's tests is the same file.
+set_source_files_properties(tests/runner.c tests/test_runner_shares.c PROPERTIES COMPILE_DEFINITIONS
+  "MVC2_REPO_ROOT=\"${MVC2_REPO_ROOT_DIR}\";MVC2_TEST_TMP=\"${CMAKE_CURRENT_BINARY_DIR}/test_tmp\"")
 target_link_libraries(tools_c_tests PRIVATE mvc2tools)
 # the pages store runs the built gen_movelists (tests/test_pages_generated.c), so a build of the tests builds it too
 add_dependencies(tools_c_tests gen_movelists)
@@ -212,8 +218,6 @@ if(MVC2_EDITOR)
     ${MVC2EDITOR_TESTS})
   target_include_directories(move_editor_tests PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/editor_tests
     ${CMAKE_CURRENT_SOURCE_DIR}/tests)
-  target_compile_definitions(move_editor_tests PRIVATE MVC2_REPO_ROOT="${MVC2_REPO_ROOT_DIR}"
-    MVC2_TEST_TMP="${CMAKE_CURRENT_BINARY_DIR}/test_tmp")
   target_include_directories(move_editor_tests SYSTEM PRIVATE ${MVC2_TCL_INCLUDE_DIR})
   target_link_libraries(move_editor_tests PRIVATE mvc2editor)
   add_test(NAME move_editor_tests COMMAND move_editor_tests)
