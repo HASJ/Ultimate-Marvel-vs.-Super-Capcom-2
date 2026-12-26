@@ -1,0 +1,9 @@
+name     paintings
+asks     Is each picture of a hyper combo, a tag and a team hyper the right fighter's, in the colours he wears?
+kind     check
+run      pwsh -NoProfile -NonInteractive -File ports/tools/paintings_test.ps1 -Game {dist} -Out {out}
+reads    game:shared game:all
+reads    file:ports/tools/paintings_test.mjs file:assets/portraits/** file:assets/sections/**
+reads    dist:sections/** dist:paintings/** dist:movelists/**
+when     merge
+limit    5 min

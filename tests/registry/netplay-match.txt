@@ -1,0 +1,10 @@
+name     netplay-match
+asks     Do both sides of a netplay series keep the same replay of each match, whatever happens to the connection?
+kind     check
+parts    match ahead spoof openfail kill desync
+run      test_netplay_match --game {dist} {part}
+reads    game:shared game:all
+reads    dist:sections/** dist:paintings/** dist:movelists/**
+when     release                   # its matches are played at their own speed: 1278 s for all six on 2026-11-26
+limit    22 min
+needs    sound: it plays a replay again and compares the game's state, the sound CPU's too

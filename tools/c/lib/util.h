@@ -122,6 +122,9 @@ void smap_copy(StrMap *dst, const StrMap *src); /* dst must be uninitialised; ke
 
 /* Read a whole file untranslated, NUL-terminated after len bytes. NULL when it cannot be read. */
 unsigned char *util_read_bytes(const char *path, size_t *len);
+/* The same for a path in UTF-8, which the other helpers here take for the ANSI code page on Windows: a folder with an
+ * accented letter opens. Others may write, rename or delete the file meanwhile. Not noted in the input log. */
+unsigned char *util_read_bytes_utf8(const char *path, size_t *len);
 /* Path.read_text(): \r\n and a lone \r become \n. NULL when the file cannot be read. */
 char *util_read_text(const char *path);
 bool util_write_bytes(const char *path, const void *data, size_t len);

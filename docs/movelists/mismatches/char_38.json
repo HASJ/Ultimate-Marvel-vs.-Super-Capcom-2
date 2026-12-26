@@ -14,7 +14,8 @@
       "rec": "91",
       "hit": "Launch",
       "blk": "-75",
-      "air": "Launch"
+      "air": "Launch",
+      "down": "OTG"
     },
     "measured": {
       "st": "11",
@@ -22,46 +23,12 @@
       "rec": "39",
       "hit": "Launch",
       "blk": "-25",
-      "air": "Launch"
+      "air": "Launch",
+      "down": "OTG"
     },
     "deltas": {
       "rec": -52,
       "blk": 50
-    },
-    "note": "",
-    "code_timers": []
-  },
-  {
-    "char": "38",
-    "name": "Captain Commando",
-    "move_id": "norm_2hp",
-    "move": "Crouch HP",
-    "input": "2HP",
-    "kind": "NORM",
-    "air": false,
-    "status": "OK",
-    "computed": {
-      "st": "9",
-      "act": "8",
-      "rec": "13",
-      "hit": "+4",
-      "blk": "-3",
-      "air": "Launch",
-      "down": "OTG"
-    },
-    "measured": {
-      "st": "9",
-      "act": "8",
-      "rec": "25",
-      "hit": "-8",
-      "blk": "-15",
-      "air": "Launch",
-      "down": "OTG"
-    },
-    "deltas": {
-      "rec": 12,
-      "hit": -12,
-      "blk": -12
     },
     "note": "",
     "code_timers": []

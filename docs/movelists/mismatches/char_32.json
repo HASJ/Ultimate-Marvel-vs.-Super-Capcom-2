@@ -91,9 +91,9 @@
       "st": "22",
       "act": "10",
       "rec": "17",
-      "hit": "KD",
+      "hit": "HKD",
       "blk": "-9",
-      "air": "KD",
+      "air": "HKD",
       "down": "OTG"
     },
     "deltas": {
@@ -129,9 +129,9 @@
       "st": "22",
       "act": "20",
       "rec": "17",
-      "hit": "KD",
+      "hit": "HKD",
       "blk": "-19",
-      "air": "KD",
+      "air": "HKD",
       "down": "OTG"
     },
     "deltas": {
@@ -231,9 +231,9 @@
       "st": "22",
       "act": "10",
       "rec": "23",
-      "hit": "KD",
+      "hit": "HKD",
       "blk": "-8",
-      "air": "KD"
+      "air": "HKD"
     },
     "deltas": {
       "act": -20,
@@ -265,9 +265,9 @@
       "st": "22",
       "act": "20",
       "rec": "23",
-      "hit": "KD",
+      "hit": "HKD",
       "blk": "-18",
-      "air": "KD"
+      "air": "HKD"
     },
     "deltas": {
       "act": -10,

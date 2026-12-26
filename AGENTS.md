@@ -29,6 +29,20 @@ The beads are mirrored as GitHub issues on `HASJ/Ultimate-Marvel-vs.-Super-Capco
 
 Every bead carries one objective label, and its GitHub issue the same: `category::bugfix`, `category::character-rebalance`, `category::combat-system`, `category::character-animation`, `category::system-ui`, `category::qol` (training mode and other conveniences), `category::netplay`, `category::tools` (move editor, measuring, generators and their tests), `category::performance`, `category::port-and-build` (port, build, upstream merges), `category::docs`, `category::other` or `category::complaints` (an agent's end-of-task complaint about what slowed its work: a flaky test, a broken script, a stale doc). A bug gets `category::bugfix` plus the label of the area it breaks. Give it at creation (`bd create ... --labels category::<name>`); the push carries it to GitHub.
 
+## Testing
+
+Every test, measurement and review of this repo goes through `tools/c/build/mvc2_test` (the user, 2026-12-25). It keeps each result with what the result depended on, so a result stands, in every worktree and session, until a change reaches it.
+
+- **After a change**: build and install, then `mvc2_test need` lists the tests the change reaches and `mvc2_test run --needed` runs them. The change is proven when `need` lists nothing and no part it reaches is failing.
+- **Before a merge to `main`**: the same two with `--merge`.
+- **To try something in the game**: `mvc2_test probe <jobs file>`, or `probe -- <game arguments>`. Start with one character and one move.
+- **In a review**: run `need` first, then read the recorded results with `show` and `compare`, and spend runs on cases nobody ran.
+- A result that stands is the answer, a failure too: cite it as `<test>/<part>` with its key. `--again "<reason>"` and `--long "<reason>"` are for a reason outside your own caution, such as a suspected flake you can describe; the user reads every reason.
+- It joins the PC's queue by itself: call it directly, not through `heavy.py`. Exit codes: 0 passed, 1 failed, 2 wrong usage, 3 refused, 4 no result.
+- A question no test answers yet: `mvc2_test new <name>`. A new measured row becomes the accepted one with `mvc2_test accept`, once the change behind it is known.
+
+`docs/TESTING.md` has examples, the steps for a new test, and what to do when a test takes too long.
+
 ## Complaints
 
 Every task on this mod ends with complaints (the user, 2026-12-25; a trial since 2026-12-24):

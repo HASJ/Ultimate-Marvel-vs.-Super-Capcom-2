@@ -8,6 +8,7 @@
 #include <string.h>
 #include <wchar.h>
 #include <windows.h>
+#include <winternl.h>
 
 static char *fmt_msg(const char *fmt, ...) UTIL_PRINTF(1, 2);
 
@@ -273,6 +274,97 @@ static BOOL create_child(wchar_t *cmd, BOOL inherit, DWORD flags, wchar_t *env, 
     return ok;
 }
 
+/* ---- processor time ---- */
+
+#define LOOK_EVERY_MS 200
+#define LOOK_COUNTS_MS 1000      /* the most idle time that one look adds */
+#define LIMIT_EXIT 0x4D564332    /* the exit code of what a limit stopped: no program ends with it by itself */
+
+/* The processor time of the job's processes, also those that have ended, in 100 ns. */
+static bool job_time(HANDLE job, LONGLONG *used)
+{
+    JOBOBJECT_BASIC_ACCOUNTING_INFORMATION info;
+    if (!QueryInformationJobObject(job, JobObjectBasicAccountingInformation, &info, sizeof info, NULL)) return false;
+    *used = info.TotalUserTime.QuadPart + info.TotalKernelTime.QuadPart;
+    return true;
+}
+
+/* Every process of the PC with its threads (a list of SYSTEM_PROCESS_INFORMATION), malloc'ed; NULL when it fails. */
+static char *all_processes(void)
+{
+    typedef NTSTATUS(NTAPI * Query)(SYSTEM_INFORMATION_CLASS, PVOID, ULONG, PULONG);
+    HMODULE ntdll = GetModuleHandleW(L"ntdll.dll");
+    Query query = ntdll ? (Query)(void (*)(void))GetProcAddress(ntdll, "NtQuerySystemInformation") : NULL;
+    for (ULONG size = 1 << 20; query && size <= 1 << 28; size *= 2) {
+        char *list = malloc(size);
+        ULONG got = 0;
+        if (!list) return NULL;
+        if (NT_SUCCESS(query(SystemProcessInformation, list, size, &got))) return list;
+        free(list);
+    }
+    return NULL;
+}
+
+/* Whether a thread of the job runs or would run if it got a processor; also true when that cannot be told. A process that
+ * one of the job started outside it counts as well: Windows starts a console's conhost.exe so, at the program's priority,
+ * and on a loaded PC a program can wait seconds for it before its first line. since is when the job's first process was
+ * made: an older process only names a parent whose number was used again. */
+static bool wants_processor(HANDLE job, LONGLONG since)
+{
+    enum { MOST = 1024 }; /* processes */
+    struct {
+        JOBOBJECT_BASIC_PROCESS_ID_LIST list;
+        ULONG_PTR more[MOST];
+    } ids;
+    char *all;
+    bool wants = false;
+    if (!QueryInformationJobObject(job, JobObjectBasicProcessIdList, &ids, sizeof ids, NULL)) return true;
+    all = all_processes();
+    if (!all) return true;
+    for (const char *at = all;; at += ((const SYSTEM_PROCESS_INFORMATION *)at)->NextEntryOffset) {
+        const SYSTEM_PROCESS_INFORMATION *p = (const SYSTEM_PROCESS_INFORMATION *)at;
+        const SYSTEM_THREAD_INFORMATION *threads = (const SYSTEM_THREAD_INFORMATION *)(p + 1);
+        for (DWORD i = 0; i < ids.list.NumberOfProcessIdsInList; i++) {
+            ULONG_PTR id = ids.list.ProcessIdList[i];
+            if (id != (ULONG_PTR)p->UniqueProcessId &&
+                (id != (ULONG_PTR)p->InheritedFromUniqueProcessId || p->CreateTime.QuadPart < since))
+                continue;
+            for (ULONG k = 0; k < p->NumberOfThreads; k++) {
+                ULONG state = threads[k].ThreadState;
+                /* 4 ended, 5 waits for something, 8 waits for a gate; the others run, are ready, or are about to be */
+                if (state != 4 && state != 5 && state != 8) wants = true;
+            }
+        }
+        if (wants || !p->NextEntryOffset) break;
+    }
+    free(all);
+    return wants;
+}
+
+typedef struct {
+    ULONGLONG at;   /* the last look */
+    ULONGLONG idle; /* how long the job has used nothing and wanted nothing, in ms */
+    LONGLONG used;
+    LONGLONG since; /* when the first process was made, as a FILETIME */
+} Watch;
+
+/* Looks at the job's processor time, unless it did a moment ago, and says which limit is reached. */
+static void look(Watch *w, HANDLE job, const ProcOptions *opt, bool *cpu_over, bool *idle_over)
+{
+    ULONGLONG now = GetTickCount64(), gone = now - w->at;
+    LONGLONG used;
+    if (gone < LOOK_EVERY_MS) return;
+    w->at = now;
+    if (!job_time(job, &used)) return;
+    /* Asked at every look and not only at the limit: a thread that waits for its share may wait for something else for a
+     * moment, for example for the disk, just when it is looked at. */
+    if (used != w->used || (opt->idle_limit_ms && wants_processor(job, w->since))) w->idle = 0;
+    else w->idle += gone < LOOK_COUNTS_MS ? gone : LOOK_COUNTS_MS;
+    w->used = used;
+    *cpu_over = opt->cpu_limit_ms && (ULONGLONG)used / 10000 >= opt->cpu_limit_ms;
+    *idle_over = !*cpu_over && opt->idle_limit_ms && w->idle >= opt->idle_limit_ms;
+}
+
 bool proc_run(const char *const *argv, size_t argc, const ProcOptions *opt, ProcResult *res, char **err,
               unsigned long *winerr)
 {
@@ -287,7 +379,8 @@ bool proc_run(const char *const *argv, size_t argc, const ProcOptions *opt, Proc
     BOOL started;
     wchar_t *cmdw, *envw = NULL, *cwdw = NULL;
     char *cmd;
-    bool timed_out = false, stopped = false;
+    bool timed_out = false, stopped = false, cpu_over = false, idle_over = false;
+    bool limited = opt && (opt->cpu_limit_ms || opt->idle_limit_ms);
 
     memset(res, 0, sizeof *res);
     if (err) *err = NULL;
@@ -325,8 +418,8 @@ bool proc_run(const char *const *argv, size_t argc, const ProcOptions *opt, Proc
     si.hStdInput = h[4] == INVALID_HANDLE_VALUE ? NULL : h[4];
     si.hStdOutput = h[1];
     si.hStdError = h[3];
-    started = create_child(cmdw, TRUE, CREATE_NO_WINDOW | CREATE_UNICODE_ENVIRONMENT, envw, cwdw, &si, &pi,
-                           opt && opt->kill_tree_on_close, &job);
+    started = create_child(cmdw, TRUE, CREATE_NO_WINDOW | CREATE_UNICODE_ENVIRONMENT | (opt ? (DWORD)opt->priority_class : 0),
+                           envw, cwdw, &si, &pi, limited || (opt && opt->kill_tree_on_close), &job);
     last_err = GetLastError(); /* before CloseHandle, which may change it */
     free(cmdw);
     free(envw);
@@ -351,7 +444,12 @@ bool proc_run(const char *const *argv, size_t argc, const ProcOptions *opt, Proc
     ro.opt = re.opt = opt;
     ProcChild child = {.process = pi.hProcess, .job = job};
     ULONGLONG start = GetTickCount64();
-    bool failed = false;
+    Watch watch = {.at = start};
+    FILETIME made, ended, kernel, user;
+    if (limited && GetProcessTimes(pi.hProcess, &made, &ended, &kernel, &user))
+        watch.since = (LONGLONG)((ULONGLONG)made.dwHighDateTime << 32 | made.dwLowDateTime);
+    LONGLONG used = 0;
+    bool failed = false, ran = false;
     for (;;) {
         bool exited = proc_poll(&child);
         bool out_progress = false, err_progress = false;
@@ -370,10 +468,19 @@ bool proc_run(const char *const *argv, size_t argc, const ProcOptions *opt, Proc
             timed_out = true;
             break;
         }
+        if (limited && !exited) look(&watch, job, opt, &cpu_over, &idle_over);
+        if (cpu_over || idle_over) {
+            /* It may have ended since the poll above. A job whose first process has ended gets 1 s for the rest of it. */
+            ran = WaitForSingleObject(pi.hProcess, 0) != WAIT_OBJECT_0;
+            if (!proc_wait(&child, ran ? 0 : 1000)) break;
+            cpu_over = idle_over = false;
+            continue;
+        }
         if (!out_progress && !err_progress) Sleep(5);
     }
-    if (failed || timed_out || stopped) {
-        proc_kill(&child);
+    if (failed || timed_out || stopped || cpu_over || idle_over) {
+        if (cpu_over || idle_over) TerminateJobObject(job, LIMIT_EXIT);
+        else proc_kill(&child);
         if (!proc_wait(&child, PROC_INFINITE)) {
             failed = true;
             last_err = GetLastError();
@@ -393,6 +500,9 @@ bool proc_run(const char *const *argv, size_t argc, const ProcOptions *opt, Proc
         }
     }
     code = (DWORD)child.code;
+    /* it ended by itself between the last question and the stop */
+    if (ran && code != LIMIT_EXIT) cpu_over = idle_over = false;
+    if (job && job_time(job, &used)) res->cpu_ms = (unsigned long long)used / 10000;
     if (job) CloseHandle(job);
     CloseHandle(pi.hProcess);
     CloseHandle(pi.hThread);
@@ -405,7 +515,9 @@ bool proc_run(const char *const *argv, size_t argc, const ProcOptions *opt, Proc
     }
     res->timed_out = timed_out;
     res->stopped = stopped;
-    res->code = timed_out || stopped ? -1 : (int)code;
+    res->cpu_stopped = cpu_over;
+    res->idle_stopped = idle_over;
+    res->code = timed_out || stopped || cpu_over || idle_over ? -1 : (int)code;
     res->out_len = ro.buf.len;
     res->err_len = re.buf.len;
     res->out = ro.buf.s;

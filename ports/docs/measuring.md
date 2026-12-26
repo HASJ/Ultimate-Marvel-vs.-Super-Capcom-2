@@ -2,6 +2,9 @@
 
 Paths in this page are written as in `ports/README.md`: `port/` is under `ports/`; `src/`, `tools/` and `docs/` are under the repository root.
 
+To find something out with a job file, start it with `mvc2_test probe <jobs file>`, and to measure the cast after a change, use `mvc2_test run measure-cast` ([docs/TESTING.md](../../docs/TESTING.md)).
+Both set what a run needs (no sound, the teams, a run folder of its own) and keep the answer; this page has the words of a job file and what the game writes.
+
 - the frame meter (`port/training/frame_meter.c`) records a frame only when it changes frame data: startup,
   active (and the gap in a multi-hit), recovery, hitstun, blockstun, hitstop, super freeze, a projectile in flight, a jump's
   take-off, and a **landing** (`LAND`, `N_LAND`, the animation `pl_land_set` starts when a jump or an air attack touches the
@@ -15,7 +18,7 @@ Paths in this page are written as in `ports/README.md`: `port/` is under `ports/
   put the job's motion in again after the job's passes and prints `REFIRE` lines saying whether the move started. After a job's
   own passes one more runs for the outcome against an opponent in the air (`tm_air_outcome`): P2 jumps and is held 8 units above
   the floor in his jump (`MVC2_CS_HOLD_AIR` of `set_char_state`, called after each tick) until the move hits him, and the reaction's
-  name (`HKD`, `KD`, `Launch` ...) is the results line's twelfth field; `-` when the move did not touch him there (a low attack),
+  name (`HKD`, `KD`, `Launch` ...) is the results line's twelfth field, and like the hit column it is the result at the wall, where the opponent stands: a hyper that ends in a wall splat reads `HKD` (the user, 2026-12-25: the pages show the result at the wall); `-` when the move did not touch him there (a low attack),
   empty when the pass was not run (a job without a result, a throw's `close_in`, a job that moves P2's stick, a `probe`, a
   `non_attack`). `MVC2_MEASURE_NO_AIR=1` leaves the pass out. A third pass gives the outcome against an opponent lying down
   (`tm_down_outcome`), the thirteenth field: P2 is laid down in the lying step of a knockdown, where a hit still reaches him

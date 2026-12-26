@@ -22,6 +22,7 @@ RES	35	sp_thunder:HP	OK	18	1	1	86	KD	-	unblocked	KD	-
 RES	35	sp_inferno:LP	OK	33	1	1	79	KD	-59		KD	OTG
 RES	35	sp_inferno:HP	OK	33	1	1	79	KD	-59	st_from_hit	KD	OTG
 RES	35	sp_heart:*	OK	19	1	1	155	Launch	-4		Launch	OTG
-RES	35	sp_armageddon:*	OK	32	1	1	97	KD	+20	st_from_hit	KD	OTG
+STAMP	umvsc2-20000529-9a807bed	2a8296d864a8a2df	1209eada2f21df16
+RES	35	sp_armageddon:*	OK	32	1	1	97	HKD	+20	st_from_hit	HKD	OTG
 RES	35	sp_judgement:*	OK	20	1	1	119	Launch	-	st_from_hit,unblocked	Launch	-
 RES	35	sp_judgement_air:*	OK	31	1	1	119	-21	-44	st_from_hit	Launch	OTG

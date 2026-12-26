@@ -141,7 +141,7 @@ Input `236+PP`, status OK.
 | st | - | 45 |  |
 | act | - | - |  |
 | rec | - | - |  |
-| hit | - | KD |  |
+| hit | - | HKD |  |
 | blk | - | -44 |  |
 
 Harness note: st_from_hit,contact_cut,keep_act,keep_rec
@@ -255,7 +255,7 @@ Input `air 236+PP`, status OK.
 | st | - | 45 |  |
 | act | - | - |  |
 | rec | - | - |  |
-| hit | - | KD |  |
+| hit | - | HKD |  |
 | blk | - | -54 |  |
 
 Harness note: st_from_hit,contact_cut,keep_act,keep_rec

@@ -35,4 +35,5 @@ RES	02	sp_jsmr:LK	OK	9	5	4	11	-	-	whiffed,unblocked,not_air	-	-
 RES	02	sp_jsmr:HK	OK	7	7	6	19	-	-	whiffed,unblocked,not_air	-	-
 RES	02	sp_strike:*	OK	9	77	55	49	HKD	-61	far_whiff	HKD	OTG
 RES	02	sp_hurricane:*	OK	11	1	1	150	KD	-18		KD	OTG
-RES	02	sp_crossfire:*	OK	24	10	10	24	KD	-20	air_low	KD	-
+STAMP	umvsc2-20000529-9a807bed	15e7292693f1987f	91f20a5c041c43e9
+RES	02	sp_crossfire:*	OK	24	10	10	24	HKD	-20	air_low	HKD	-

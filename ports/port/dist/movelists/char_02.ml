@@ -44,4 +44,4 @@ MOVE	SPEC	Somersault Kick (air) (LK)	air 28+LK	9	5(4)	11	Launch	-	M	Invuln:1-10F
 MOVE	SPEC	Somersault Kick (air) (HK)	air 28+HK	7	7(6)	19	Launch	-	M	Invuln:1-8F,Calc:Hit
 MOVE	HYPER	Somersault Strike	214+KK	9	77(55)	49	HKD	-61	M	Invuln:6-15F
 MOVE	HYPER	Sonic Hurricane	236+PP	11	1	150	KD	-18	M	Projectile
-MOVE	HYPER	Crossfire Assault (air)	air 236+KK	24	10	24	KD	-20	M	
+MOVE	HYPER	Crossfire Assault (air)	air 236+KK	24	10	24	HKD	-20	M	

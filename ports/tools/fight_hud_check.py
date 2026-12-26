@@ -42,6 +42,7 @@ import struct
 import subprocess
 import sys
 import time
+import traceback
 from typing import NamedTuple
 import zlib
 
@@ -920,14 +921,30 @@ CHECKS = (("the clean ends of the full bars", check_ends),
           ("life bars and the fine art on the GPU at 1280x960", check_gpu))
 
 
+PARTS = ("looks", "meter", "fire", "smoke")
+
+
+def part_of(name):
+    """The part of tests/registry/fight-hud.txt that has a check: each has one, so none can be forgotten"""
+    return next((part for word, part in (("smoke", "smoke"), ("fire", "fire"), ("bars", "looks"), ("combinations", "looks")) if word in name), "meter")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    for key in ("game", "disc", "out"):
+    for key in ("game", "out"):
         parser.add_argument("--" + key, type=Path, required=True)
-    parser.add_argument("--patch", required=True)
+    parser.add_argument("--disc", type=Path)
+    parser.add_argument("--patch", help="without it the game folder is one that mvc2_test prepared: it has the disc and one patch, the games' folders in "
+                        "OUT are removed at the end, and exit code 2 says that a check could not be run, which is no verdict")
     parser.add_argument("--jobs", type=int, default=4, help="games run at once")
     parser.add_argument("--only", action="append", help="a part of a check's name (or 'combinations'); any number of them")
+    parser.add_argument("--part", choices=PARTS, help="one of the four parts that the checks fall into")
     args = parser.parse_args()
+    prepared = args.patch is None
+    if prepared:
+        args.patch, args.disc, args.out = next((args.game / "patches").iterdir()).name, args.game / "disc", args.out / "run"
+    elif not args.disc:
+        parser.error("--patch needs --disc")
     out, disc = args.out.resolve(), args.disc.resolve()
     if not args.patch.startswith("umvsc2-") or Path(args.patch).name != args.patch:
         parser.error("expected a single patch folder name")
@@ -959,7 +976,7 @@ def main():
             free.put(run)
 
     def wanted(name):
-        return not args.only or any(part in name for part in args.only)
+        return (not args.only or any(part in name for part in args.only)) and args.part in (None, part_of(name))
 
     def mix(run, disc, styles):
         """One combination's frame. Whether it is right shows only once all are there, so what the run left is kept till then"""
@@ -1013,9 +1030,20 @@ def main():
         (out / "wrong").rmdir()     # nothing was kept
     (out / "report.md").write_text(result + meta)
     print(result + meta)
+    if prepared:
+        for i in range(args.jobs):
+            shutil.rmtree(out / f"game{i}")
+        if missing and not failures:
+            sys.exit(2)
     if failures or missing:
         sys.exit(1)
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception:  # its exit code would be 1, which says that the test failed
+        if "--patch" in sys.argv:
+            raise
+        traceback.print_exc()
+        sys.exit(2)
