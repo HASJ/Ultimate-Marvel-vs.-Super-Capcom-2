@@ -3,9 +3,12 @@ name: Build
 # Builds the Windows port: the Dreamcast version alone (mvc2dc.exe), as the arcade version is switched off (-DMVC2_ARCADE=ON
 # builds it). The 3DS, PSP and MiSTer jobs are kept but switched off (`if: false`): the mod is built and tested on Windows
 # only. The ROM-exact builds can't run here: SHC and Sega's SDK libraries can't be redistributed.
+# A branch with a pull request is built once, by the pull request; main is built after each push.
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -115,6 +118,8 @@ jobs:
     env:
       SDL3_VERSION: 3.4.2
       SDL3_SHA256: 7b8f0c5453ea68e7afc6bacb79c44b8492aa312fce712fb3be5a7b3ada393cb2
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 400M
     defaults:
       run:
         shell: msys2 {0}
@@ -128,7 +133,7 @@ jobs:
             mingw-w64-i686-gcc
             mingw-w64-i686-cmake
             mingw-w64-i686-ninja
-            mingw-w64-i686-python
+            mingw-w64-i686-ccache
             mingw-w64-i686-zlib
             mingw-w64-i686-libunistring
 
@@ -146,7 +151,16 @@ jobs:
           tar -xzf sdl3.tar.gz -C "$dir" --strip-components=1
           rm sdl3.tar.gz
 
+      # what earlier builds compiled: main's for every branch, and a pull request's own
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ccache
+          key: ccache-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ccache-
+
+      # the generators run on the runner's own Python (find_package looks in the registry)
       - name: Build
         run: |
-          cmake -G Ninja -B build -DCMAKE_C_COMPILER=gcc -DCMAKE_PREFIX_PATH="$(cygpath -m "$RUNNER_TEMP")/sdl3/i686-w64-mingw32"
+          cmake -G Ninja -B build -DCMAKE_C_COMPILER=gcc -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_PREFIX_PATH="$(cygpath -m "$RUNNER_TEMP")/sdl3/i686-w64-mingw32"
           ninja -C build
+          ccache --show-stats
