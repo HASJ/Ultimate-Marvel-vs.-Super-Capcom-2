@@ -39,6 +39,6 @@ Not part of this: the ranking screen, the secret shop's icons, bead `mvc2-naomi-
 - [x] paint_pack, the build, sheet.mjs
 - [x] The port: pictures, request, hooks
 - [x] End-to-end test, docs (`ports/README.md`, `ports/docs/environment.md`, `tools/c/docs/cmd/paint_pack.md`, `docs/HOW_THE_GAME_WORKS.md`, `docs/balance/system.md` where they name the pictures)
-- [/] Two check passes: both made, the second's faults repaired
-- [ ] All maps in, merge, build, install
-- [/] SonSon: her drawing rebuilt from the small sketch and the game's own picture (the user, 2026-12-24), then the whole process: drawing, map and frames made; the map's files come with `feat/shouting-maps`
+- [x] Two check passes: both made, the second's faults repaired
+- [/] All maps in (v0.6.86.7x, 56 of 56; the user approved them in the game, 2026-12-26); tests, merge into main, build, install
+- [x] SonSon: her drawing rebuilt from the small sketch and the game's own picture (the user, 2026-12-24), then the whole process: drawing, map and frames made; the map's files come with `feat/shouting-maps`

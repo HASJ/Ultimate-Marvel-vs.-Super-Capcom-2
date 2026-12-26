@@ -41,28 +41,28 @@ Bead: `mvc2-naomi-dc-gdyy`. The user, 2026-12-24: "do both. for the shouting dra
 
 The PC is shared: at most 3 agents at a time over all the workflows (the queue thread, for the user). All first maps and first fault lists are done (`wt/shout-scratch/faults1/NAME.json`). What is left of the two check passes runs one agent a lane with `shouting-maps-slow.js` (session d8389d17, `workflows/scripts`), args `{todo: [{name, fix1: true when the first repair is still open}], notes}`; a run that stopped goes on with `resumeFromRunId`.
 
-- [/] Lane A: war_machine omega_red ken sakura guile rogue magneto spider_man wolverine_bone hulk doctor_doom juggernaut colossus sentinel silver_samurai blackheart dan m_bison megaman hayato anakaris tron kobun jill (the first two and those from colossus on with their first repair)
+- [x] Lane A: war_machine omega_red ken sakura guile rogue magneto spider_man wolverine_bone hulk doctor_doom juggernaut colossus sentinel silver_samurai blackheart dan m_bison megaman hayato anakaris tron kobun jill (the first two and those from colossus on with their first repair)
 - [x] Lane B, first batch: cammy akuma chun_li
 - [x] Lane B, second batch: psylocke gambit sabretooth thanos
 - [x] Lane B, third batch: captain_america ironman, and with their first repair marrow cable
 - [x] Lane B, fourth batch, with their first repair: shumagorath spiral dhalsim zangief
-- [/] Lane B, fifth batch, with their first repair: nash felicia bb_hood hiryu
-- [ ] After it, with their first repair (only while the game's side has one agent; `wt/shout-scratch/tools/state.js RUN...` shows it, `tools/save.sh NAME...` commits finished maps): jin roll captain_commando ruby_heart amingo
+- [x] Lane B, fifth batch, with their first repair: nash felicia bb_hood hiryu
+- [x] After it, with their first repair (only while the game's side has one agent; `wt/shout-scratch/tools/state.js RUN...` shows it, `tools/save.sh NAME...` commits finished maps): jin roll captain_commando ruby_heart amingo
 - [x] SonSon: rebuilt from the small sketch and the game's picture (`sonson.png` here is her source, scripts in `wt/shout-scratch/sonson`), corrected three times, mapped, two check passes. Never run clean.py for her
-- [/] The game's side (`portrait-port-wf_164458e0-4fb.js`, run `wf_164458e0-4fb`; worktree `wt/cutin-paintings`, branch `feat/shouting-port`): built and tested (60 of 60), uncommitted, in its two check passes. Before its commit run the suite doc_refs. Lane B waits while it has two checkers. The ten changed files in its `shout/clean/` are stray copies: never commit them, and merge that branch into this one, not the other way
+- [x] The game's side: built, two check passes and their repairs, merged into this branch with main's life bar frames (v0.6.86.72.0)
 
-- [ ] The full `paintings_test.ps1` once after the merge, with `heavy.py --test`: the user said yes, 2026-12-25 (in the queue thread: "both yes"). Parts of 5 minutes or less may run with `heavy.py --test` (`wt/shout-scratch/port/TEST-OK.txt`); builds and short runs go direct, without the queue
+- [/] The registered test `paintings` (`tools/c/build/mvc2_test`, `docs/TESTING.md`) on the build with every drawing, before the merge into main. The user has seen the drawings in the game and approved them ("more than happy... simply perfect", 2026-12-26)
 
 ## Checklist
 
 - [x] Tools: the light off (learned from the seven pairs), the paper off, full.mjs and look.py able to read this folder
 - [x] Wolverine, the pilot: first pass and two check passes (20 and 15 faults, all repaired); his pictures are `previews/wolverine-shouting-hyper.png` and `-clean.png`
 - [x] The user has seen the pilot. His mouth was brown, since his palette has no red that stays red in all six colours; it has the fixed red now
-- [ ] Then the others, one agent a fighter, with the steps and briefs of the pilot's workflow (`shouting-pilot-wf_1274216b-5ee.js`, session d8389d17, folder `workflows/scripts`; the tools' report with the commands and the drawings that need an eye is the first result line of its `journal.jsonl`)
-- [ ] LUTs are 11 to 17 MB each before compression: not in Git yet, commit them once at the end; a tighter `crop` makes them smaller
+- [x] Then the others, one agent a fighter, with the steps and briefs of the pilot's workflow (`shouting-pilot-wf_1274216b-5ee.js`, session d8389d17, folder `workflows/scripts`; the tools' report with the commands and the drawings that need an eye is the first result line of its `journal.jsonl`)
+- [x] The maps (`*.lut`, 11 to 17 MB each before compression) are in Git, committed once, when all were finished; `art/` stays out
 - [x] SonSon: the user, 2026-12-24: rebuild her; done
 - [x] akuma
-- [ ] amingo
+- [x] amingo
 - [x] anakaris
 - [x] bb_hood
 - [x] blackheart
@@ -98,7 +98,7 @@ The PC is shared: at most 3 agents at a time over all the workflows (the queue t
 - [x] omega_red
 - [x] psylocke
 - [x] rogue
-- [ ] roll
+- [x] roll
 - [x] ruby_heart
 - [x] ryu
 - [x] sabretooth
@@ -115,11 +115,11 @@ The PC is shared: at most 3 agents at a time over all the workflows (the queue t
 - [x] war_machine
 - [x] wolverine_bone
 - [x] zangief
-- [ ] The drawings take the paintings' place in the hyper
+- [x] The drawings take the paintings' place in the hyper
 - [x] SonSon's frames in `../cutin/shout.json` (branch `feat/shouting-port`), lower than the game's picture so that the life bars leave her brow free
-- [/] When the maps are finished (the 47 so far have it; `wt/shout-scratch/tools/crop.py NAME`): `crop` ([0, 0, width, height]) in every JSON here that lacks one, for paint_pack
+- [x] When the maps are finished: `crop` ([0, 0, width, height]) in every JSON here that lacks one, for paint_pack
 - [x] The paintings are in main (v0.6.86.40.0), built and installed. V3's copy does not need them (the user, 2026-12-24)
-- [/] A fixed red for mouths ("Fixed colours" in `../maps/format.md`): done in the maps' form, full.mjs, look.py and on Wolverine; paint_pack, the port, `../cutin/sheet.mjs` and the end-to-end test come with the drawings' way into the game
-- [ ] The calm paintings in the life bar portraits, in the player's colours
-- [ ] The shouting drawings on the versus/loading screen, in the player's colours
+- [x] A fixed red for mouths ("Fixed colours" in `../maps/format.md`): done in the maps' form, full.mjs, look.py and on Wolverine; paint_pack, the port, `../cutin/sheet.mjs` and the end-to-end test come with the drawings' way into the game
+- [x] The calm paintings in the life bar portraits, in the player's colours
+- [x] The shouting drawings on the versus/loading screen, in the player's colours
 - [-] The life bar portrait changes with what the fighter is doing
