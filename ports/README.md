@@ -61,7 +61,8 @@ or `.bin` of track 3), or its files already extracted.
   (`mvc2.exe`; `mvc2dc.exe` holds the Dreamcast's alone).
 - `port/tools/gen_host.py` finds what a program uses that nothing defines: its data left in place (filled
   from the user's program image at start-up and relocated), fixed buffers, and a stub for each library
-  routine the port lacks yet. It reads the objects of the link (the response files `gen_host_game.rsp` and
+  routine the port lacks yet. It writes a file only when its text changed, so an edit that adds no such name compiles none of them again.
+  It reads the objects of the link (the response files `gen_host_game.rsp` and
   `gen_host_host.rsp` that the build writes under `gen/<program>/`), never the build folder, so one commit gives
   one stub list and one patch id in every folder. The Dreamcast program's stubs and image-bound names are
   pinned in `port/data/stubs_dc.tsv` and `port/data/bound_dc.tsv`, each with its reason: a routine or an

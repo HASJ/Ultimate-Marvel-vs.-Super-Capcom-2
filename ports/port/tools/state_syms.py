@@ -48,6 +48,17 @@ def fnv(text):
     return h
 
 
+def write_changed(path, text):
+    """Only when it changed: an edit that moves no data then compiles nothing here (the command has restat)."""
+    data = text.encode("utf-8")
+    if os.path.exists(path):
+        with open(path, "rb") as f:
+            if f.read() == data:
+                return
+    with open(path, "wb") as f:
+        f.write(data)
+
+
 def main(tool, out, prefix, program, rsp):
     with open(rsp) as f:
         objects = [line.strip() for line in f if line.strip()]
@@ -82,16 +93,12 @@ def main(tool, out, prefix, program, rsp):
             if size > 0:
                 rows.append((fnv(f"{kind}:{key}#{r}"), kind == "b", a - lo, size, f"{key}#{r}"))
     rows.sort()
-    with open(out, "w", newline="\n") as f:
-        f.write('#include "naomi_state.h"\n\n')
-        f.write(f"const STATE_SYM {prefix}_state_syms[] = {{\n")
-        for id_, bss, off, size, key in rows:
-            f.write(f"    {{ 0x{id_:08x}u, {int(bss)}, 0x{off:x}, 0x{size:x} }},\n")
-        f.write("};\n")
-        f.write(f"const unsigned {prefix}_state_nsyms = {len(rows)};\n")
-    with open(re.sub(r"\.c$", ".txt", out), "w", newline="\n") as f:
-        for id_, bss, off, size, key in rows:
-            f.write(f"{id_:08x} {'b' if bss else 'd'} {off:x} {size:x} {key}\n")
+    c = ['#include "naomi_state.h"\n\n', f"const STATE_SYM {prefix}_state_syms[] = {{\n"]
+    c += [f"    {{ 0x{id_:08x}u, {int(bss)}, 0x{off:x}, 0x{size:x} }},\n" for id_, bss, off, size, key in rows]
+    c += ["};\n", f"const unsigned {prefix}_state_nsyms = {len(rows)};\n"]
+    write_changed(out, "".join(c))
+    write_changed(re.sub(r"\.c$", ".txt", out),
+                  "".join(f"{id_:08x} {'b' if bss else 'd'} {off:x} {size:x} {key}\n" for id_, bss, off, size, key in rows))
     print(f"{prefix}: {len(rows)} of the game's names in the state checksum")
 
 

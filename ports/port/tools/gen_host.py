@@ -114,6 +114,13 @@ def read_nm(lines, underscore):
     return defined, undefined - set(defined)
 
 
+def write_changed(path, text):
+    """Only when it changed: ninja then leaves what is compiled from it (the command has restat), as for most edits."""
+    old = path.read_bytes() if path.is_file() else None
+    if old != text.encode("utf-8"):
+        path.write_text(text, encoding="utf-8", newline="\n")
+
+
 def values_used(srcs):
     """{routine: its first use} for the routines whose value some caller takes: assigns, tests, returns or
     passes on."""
@@ -132,8 +139,11 @@ def value_stubs(decomp, prog, funcs):
     if prog.name == "Dreamcast":
         srcs = [f for f in srcs if not (decomp / "src/dc" / f.name).is_file()] + sorted((decomp / "src/dc").glob("*.c"))
     known = {l.split("\t")[0] for l in open(Path(__file__).resolve().parent.parent / "data" / "stub_values.tsv")}
-    used = values_used(srcs)
-    return [(n, used[n]) for n in funcs if n in used and n not in known]
+    names = [n for n in funcs if n not in known]
+    # only the files that hold one of the names are read line by line
+    texts = ((f, f.read_text(errors="replace")) for f in srcs)
+    used = values_used([f for f, text in texts if any(n in text for n in names)])
+    return [(n, used[n]) for n in names if n in used]
 
 
 def listed_names(path):
@@ -170,8 +180,9 @@ def main():
     syms, starts = read_symbols(decomp / prog.symbols)
     defines = read_defines(decomp / prog.sub)
     underscore = "--underscore" in sys.argv
-    defined, missing = read_nm(run_nm(nm, game_objs + host_objs, out), underscore)
-    _, game_missing = read_nm(run_nm(nm, game_objs, out), underscore)   # what the game itself uses
+    game_names = run_nm(nm, game_objs, out)
+    defined, missing = read_nm(game_names + run_nm(nm, host_objs, out), underscore)
+    _, game_missing = read_nm(game_names, underscore)   # what the game itself uses
     missing &= game_missing
 
     # the host's symbols, by the program's address
@@ -196,7 +207,8 @@ def main():
 
     # the words of the program's data that point at what the host defines; those into data left in place stay
     owners = sorted((a, n) for n, a in syms.items())
-    owners += [(a, None) for a in starts if a not in syms.values()]   # statics: no name to resolve
+    named = set(syms.values())
+    owners += [(a, None) for a in starts if a not in named]   # statics: no name to resolve
     owners.sort(key=lambda x: (x[0], x[1] is None))
     okeys = [a for a, _ in owners]
 
@@ -247,7 +259,7 @@ def main():
         else:
             c.append(f"    {{ (char *){at:#010x}, {t} + {toff:#x} }},")
     c += ["    { 0, 0 }", "};", ""]
-    (out / "host_data.c").write_text("\n".join(c), newline="\n")
+    write_changed(out / "host_data.c", "\n".join(c))
 
     unchecked = value_stubs(decomp, prog, funcs)
     if unchecked:
@@ -258,15 +270,15 @@ def main():
          '#include "naomi_host.h"', ""]
     for n in funcs:
         s.append(f"int {n}( void ) {{ host_stub( \"{n}\" ) ; return 0 ; }}")
-    (out / "host_stubs.c").write_text("\n".join(s) + "\n", newline="\n")
+    write_changed(out / "host_stubs.c", "\n".join(s) + "\n")
 
     pre = "_" if "--underscore" in sys.argv else ""
     prefix = opts["prefix"] + "." if "prefix" in opts else ""
     places = sorted({**data, **fixed}.items())
     d = [f"-Wl,--defsym,{pre}{prefix}{n}={ram(a):#x}" for n, a in places]
-    (out / "host_defsyms.rsp").write_text("\n".join(d) + "\n", newline="\n")
+    write_changed(out / "host_defsyms.rsp", "\n".join(d) + "\n")
     if prefix:
-        (out / "host_rename.txt").write_text("".join(f"{pre}{n} {pre}{prefix}{n}\n" for n, _ in places), newline="\n")
+        write_changed(out / "host_rename.txt", "".join(f"{pre}{n} {pre}{prefix}{n}\n" for n, _ in places))
     print(f"gen_host: {len(data)} data symbols in place, {len(relocs) - masked} relocations ({statics} to statics "
           f"left), {len(fixed)} fixed buffers, {len(funcs)} stubbed routines"
           + (f", {masked} words {'moved' if shift else 'masked'} to the RAM" if masked else ""))
