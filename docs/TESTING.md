@@ -75,6 +75,7 @@ It says why, and gives the command to go on. The exit codes are 0 passed, 1 fail
 - **It looked like a flake**: `--again "flake: <what looked wrong>"`, once. A part that gives two answers on the same code is marked flaky, and none of its results stand until it was repaired and passes twice with `--again "fixed: <what>"`.
 - **It takes longer than its limit**: run the part your question is about, or give `--long "<reason>"`.
 - **The build lacks your change**: build and install. There is no way past this one, as the result would be about other code.
+- **A source may have changed after the build read it**: build and install again. If the same file is named after that, build once with `--clean-first`: a normal build does not compile again what ninja takes for up to date, such as objects from before the build kept its lists.
 
 **What counts as a reason:** something outside the code changed (a new compiler outside the build, a repaired disc), the result looks wrong and you can say how, or the user asked.
 "To be sure", "final check", "for the review" and "a new session" do not count: an agent's own caution is no reason.

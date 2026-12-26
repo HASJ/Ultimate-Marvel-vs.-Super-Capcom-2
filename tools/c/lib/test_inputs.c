@@ -442,7 +442,10 @@ static bool add_source(Taker *k, const char *kind, const BuildInput *in, bool ga
     if (!in->spare) add(k, kind, in->path, in->hex);
     if (k->t->ran) return true;
     if (in->unsure) {
-        stale(k, command, "%s changed during the build: build again%s", in->path, game ? " and install" : "");
+        /* ninja does not run a compile again for a change time alone, so for such a file only a clean build helps */
+        stale(k, command, "%s may have changed after the build read it: build again%s; if it is still named after that, "
+              "build once with cmake --build %s --clean-first%s", in->path, game ? " and install" : "",
+              game ? "ports/build" : TEST_TOOLS, game ? " and install" : "");
         return true;
     }
     h = hash_of(k->t, in->path, code_hash_kind_of(in->path));

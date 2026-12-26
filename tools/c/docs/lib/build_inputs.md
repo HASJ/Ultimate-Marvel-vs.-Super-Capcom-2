@@ -58,6 +58,9 @@ Paths in this page are relative to `tools/c`.
   Without that file everything the configure read is unsure.
 - The next build makes a file sure when it runs the command again.
   Ninja does not always see that it must (a save while a generator or the configure ran, a file with an old time): saving the file again is the cure.
+- Objects that were built before the folder kept `build_inputs_runs.txt` have no facts.
+  When a file they read has a newer change time, such as from a hard link, it stays unsure through every normal build: one build with `--clean-first` is the cure.
+  That does not run the configure again, so a file the configure read is saved again instead, and it does not reach the port's generators, which have a build folder of their own (`cmake --build ports/build/host-gen/build --target clean`).
 
 ## What it refuses
 

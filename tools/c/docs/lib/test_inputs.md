@@ -45,7 +45,9 @@ What such a suite reads is only known after it ran ([test_registry](test_registr
 `stale` says why, with the commands that help:
 
 - there is no list, or it is not whole;
-- a source differs from the list, or changed during the build;
+- a source differs from the list;
+- a source may have changed after the build read it (a `U` line, [build_inputs](build_inputs.md)).
+  A normal build settles it only when ninja runs the commands that read the file again; otherwise it takes one build with `--clean-first`, and the reason says so;
 - a file of a library that the tool was linked without (an `N` line) differs from the list, or the library's folder (`tools/c/lib`, `tools/c/editor`) has a new source: the next link may take it, and only a build can tell.
   Such a file is no input, so the result stands when the build leaves it out again;
 - `src/`, `src/dc/` or `include/` has a file that the build does not know;
