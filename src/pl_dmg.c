@@ -334,6 +334,7 @@ armor:
 #ifdef HOST_PORT	/* where the armour branch is decided: the hit line above is printed before the decision (armor_ck changes the armour's count) */
 		if( pl_guard_trace_on() ) host_log( "GUARDTRACE f=%u armor pl%d by_work=%d armor=1 via=%s", host_frame(), dm_w->pl_no, at_w->work_no, dm_w->armor_flag ? "flag" : "timer" ) ;
 #endif
+		if( !at_w->chain_no && at_w->pl_type == PL_SHUMA_GORATH && ( dm_w->dm_atck_no & ATCK_NO_MASK ) == pl2d_at_dive ) at_w->hit_flag |= HR_ARMOR ;	/* his dive: not a clean hit (dive_hit_ck, src/s_pl2d.c) */
 		armor_back_set( dm_w, at_w ) ;
 		dm_hitmark_set( dm_w, at_w ) ;
 		return ;
@@ -379,6 +380,8 @@ armor:
 			dm_w->back_spd_x = at_w->spd.x ;
 			dm_w->acc.x = at_w->acc.x ;
 		}
+		if( dm_w->dm_no == 1 && !at_w->chain_no && at_w->pl_type == PL_SHUMA_GORATH
+		 && ( dm_w->dm_atck_no & ATCK_NO_MASK ) == pl2d_at_dive ) pl2d_dive_pop( dm_w, at_w ) ;
 		pl_bounce_on_damage_post( dm_w, at_w, bounce_prop, bounce_no_fly ) ;
 		pl_pds_react( dm_w ) ;	/* PDS: the reaction's hit stun, cut or ended */
 	}

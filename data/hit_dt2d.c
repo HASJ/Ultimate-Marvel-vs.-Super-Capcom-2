@@ -58,7 +58,7 @@ const HIT_DATA hit_dt_2d[] = {
 	{   4,                    ZU,         A_HI,        K_S,    1,   10,   10,     0, 0x00,   5, 0x60, MARK_N1, SC100, SD_KIK_S,   0,  20,  49,    0,                         0,  0,     0,  0,     0,     0,   0, YK_GD030, { 0, 0 } },	/* 0f: ATCK_JUMP_LK */
 	{   7,                    ZU,         A_HI,        K_M,    1,   10,   16,     0, 0x00,   3, 0x60, MARK_N2, SC200, SD_KIK_M,   0,  40,  54,    0,                         0,  0,     0,  0,     0,     0,   0, YK_GD060, { 0, 0 } },	/* 10: ATCK_JUMP_MK */
 	{  13,                    ZU,         A_HI,        K_L,    1,   10,   24,     0, 0x14,   6, 0x80, MARK_N3, SC300, SD_KIK_L,   0,  60,  62,    0,             AERIAL_FINISH,  0,     0,  0,     0,     0,   0, YK_GD060, { 0, 0 } },	/* 11: ATCK_JUMP_HK */
-	{   7,                     2,         A_HI,        K_M,   10,   10,   16,    11, 0x14,   7, 0x80, MARK_N2, SC300, SD_KIK_M,   0,  90,  55,   53,                         0,  0,     0,  0,     0,     0,   0,        2, { 0, 0 } },	/* 12 */
+	{   7,                  BU_O,         A_HI,        K_M,   10,   10,   40,    11, 0x14,   7, 0x80, MARK_N2, SC300, SD_KIK_M,   0,  90,  55,   53,                         0,  0,     0,  0,     0,     0,   0,        2, { 0, 0 } },	/* 12: pl2d_at_dive, j.2HK; on a hit pl2d_dive_pop sets the launch and the time before a recovery */
 	{  13,          BU_O | NO_ZU,         A_HI,        K_L,    1,   10,   24,     0, 0x1c,   6, 0x80, MARK_N3, SC300,       18,   0,  60,  56,   57,             AERIAL_FINISH,  0,     0,  0,     0,     0,   0, YK_GD060, { 0, 0 } },	/* 13 */
 	{ 0 },	/* 14 */
 	{ 0 },	/* 15 */

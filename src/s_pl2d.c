@@ -113,6 +113,8 @@ static Uint8 ray_ck( PLAYER_WORK *pl_w );
 static Uint8 sniper_ck( PLAYER_WORK *pl_w );
 static Uint8 hsniper_ck( PLAYER_WORK *pl_w );
 static void sniper_hold_keep( PLAYER_WORK *pl_w );
+static int dive_hit_ck( PLAYER_WORK *pl_w );
+static void dive_sniper_ck( PLAYER_WORK *pl_w );
 static Uint8 stare_ck( PLAYER_WORK *pl_w );
 static void stare_second_ck( PLAYER_WORK *pl_w );
 static Uint8 smash_ck( PLAYER_WORK *pl_w );
@@ -143,8 +145,9 @@ void pl2d_com_ck( PLAYER_WORK *pl_w )
 {
 	PL2D_LOCAL_W *lw = PL2D_LW( pl_w ) ;
 
-	if( pl_w->char_no.w == 0x0201 || lw->dive_flag ){	/* the back dash and the dive take no command */
-		sniper_hold_keep( pl_w ) ;
+	if( pl_w->char_no.w == 0x0201 || lw->dive_flag ){	/* the back dash and the dive take no command, but for a Sniper once the dive has hit */
+		if( lw->dive_flag && dive_hit_ck( pl_w ) ) dive_sniper_ck( pl_w ) ;
+		else sniper_hold_keep( pl_w ) ;
 		return ;
 	}
 	stare_second_ck( pl_w ) ;
@@ -298,14 +301,16 @@ static Uint8 smash_ck( PLAYER_WORK *pl_w )
 /*			Smash once it has hit or been guarded, and Mystic	*/
 /*			Stare once the eyes have left him, for a quarter	*/
 /*			of a gauge level (sniper_ck pays it), or for the	*/
-/*			hyper's own level alone. 2: whatever the			*/
-/*			animation's no-attack flag says						*/
+/*			hyper's own level alone. Out of the dive (j.2HK)	*/
+/*			that has hit it is free, as out of any normal.		*/
+/*			2: whatever the animation's no-attack flag says		*/
 /****************************************************************/
 Uint8 pl2d_sp_cancel_ck( PLAYER_WORK *pl_w )
 {
 	PL2D_LOCAL_W *lw = PL2D_LW( pl_w ) ;
 
 	if( !lw->cancel_to ) return 0 ;
+	if( pl_w->act_st == N_NML_ATCK ) return lw->dive_flag && dive_hit_ck( pl_w ) ? 2 : 0 ;
 	if( lw->cancel_to == pl2d_sp_sniper && *pl_w->gauge_level * 144 + *pl_w->gauge < PL2D_SNIPER_COST ) return 0 ;
 	if( pl_w->pl_sp_type == pl2d_sp_smash ) return pl_w->routine_2 && ( lw->drag_hits || pl_w->hit_flag ) ? 2 : 0 ;
 	if( pl_w->pl_sp_type == pl2d_sp_stare ) return pl_w->routine_2 == 2 && pl_w->routine_3 ? 2 : 0 ;
@@ -449,6 +454,37 @@ static void sniper_hold_keep( PLAYER_WORK *pl_w )
 	hsniper_hold( pl_w, pl_w->pl_sw_new ) ;
 	sniper_hold_keep_sw( pl_w, com_sniper_lp, &pl_w->com_w7 ) ;
 	sniper_hold_keep_sw( pl_w, com_sniper_hp, &pl_w->com_w8 ) ;
+}
+
+/*==============================================================*/
+/*			The dive (j.2HK) has hit a player who did not		*/
+/*			guard and whose armour did not take it (pl_damage)	*/
+/*==============================================================*/
+static int dive_hit_ck( PLAYER_WORK *pl_w )
+{
+	return ( pl_w->hit_flag & HR_HIT ) && !( pl_w->hit_flag & ( HR_GUARD | HR_ARMOR | HR_KIND_MASK ) ) ;
+}
+
+/*==============================================================*/
+/*			A Sniper of either kind out of a dive that has hit.	*/
+/*			The dive falls through the floor before it bounces,	*/
+/*			where no move can start: a release waits there		*/
+/*			for the bounce. The limit of one a normal jump		*/
+/*			holds: after a Sniper or a Smash he has no normal	*/
+/*			left to dive with									*/
+/*==============================================================*/
+static void dive_sniper_ck( PLAYER_WORK *pl_w )
+{
+	COM_WORK *cw[3] = { &pl_w->com_w7, &pl_w->com_w8, &pl_w->com_w9 } ;
+	int i ;
+
+	if( pl_w->pl_stance == STANCE_AIR && !( pl_w->pos.y > pl_w->ground_y ) ){
+		sniper_hold_keep( pl_w ) ;
+		for( i = 0 ; i < 3 ; i ++ ) if( cw[i]->step == 3 ) cw[i]->timer = 10 ;
+		return ;
+	}
+	if( hsniper_ck( pl_w ) ) return ;
+	sniper_ck( pl_w ) ;
 }
 
 /*==============================================================*/
@@ -1154,7 +1190,8 @@ static void jump_kick_move( PLAYER_WORK *pl_w )
 /*==============================================================*/
 static void dive_init( PLAYER_WORK *pl_w )
 {
-	pl_char_move( pl_w ) ;
+	if( dive_hit_ck( pl_w ) ) pl_char_set2( pl_w, Char_Jump_K, 5, 2 ) ;	/* one who meets it as he hangs there: he falls at once */
+	else pl_char_move( pl_w ) ;
 	if( pl_w->cg_flag1 ){
 		pl_w->routine_2 ++ ;
 		pl_w->spd.x = 0.0f ;
@@ -1179,6 +1216,8 @@ static void dive_fall( PLAYER_WORK *pl_w )
 	}
 }
 
+#define DIVE_REST	8	/* frames after the bounce of a dive that has hit: the last two poses, 4 each */
+
 /*--------------------------------------------------------------*/
 static void dive_bound( PLAYER_WORK *pl_w )
 {
@@ -1193,6 +1232,7 @@ static void dive_bound( PLAYER_WORK *pl_w )
 		pl_w->spd.y = 0.0f ;
 		pl_w->acc.x = 0.0f ;
 		pl_w->acc.y = 0.0f ;
+		if( dive_hit_ck( pl_w ) ) pl_char_set2( pl_w, Char_Jump_K, 5, 9 ) ;	/* DIVE_REST frames; the whole of it on block and on whiff */
 	}
 }
 
@@ -1203,6 +1243,42 @@ static void dive_end( PLAYER_WORK *pl_w )
 		pl_w->routine_2 = 0 ;
 		pl_stand_ret( pl_w ) ;
 	}
+}
+
+#define DIVE_POP_H	78.0f	/* where the opponent is, in dots over the floor, */
+#define DIVE_POP_TM	6		/* this many frames after he can act again */
+#define DIVE_POP_G	1.4732143f	/* the pull on them in the flight (dm_buttobi_init, src/pl_dm.c) */
+#define DIVE_POP_STUN	18	/* and from then on, the frames before an air recovery */
+
+/****************************************************************/
+/*			The dive's hit throws the opponent up from			*/
+/*			wherever it met them, so that they come down just	*/
+/*			over him as his recovery ends (pl_damage,			*/
+/*			src/pl_dmg.c, once the reaction has run): the		*/
+/*			frames he has left are the fall to 120 under the	*/
+/*			floor, the bounce (dive_fall and dive_bound, with	*/
+/*			pl_jump_move's own step: two steps a frame) and the	*/
+/*			rest. Across, they come within the reach of the		*/
+/*			3HP and the 2HK										*/
+/****************************************************************/
+void pl2d_dive_pop( PLAYER_WORK *dm_w, PLAYER_WORK *pl_w )
+{
+	Float y = pl_w->pos.y - pl_w->ground_y, spd = pl_w->routine_2 ? pl_w->spd.y : -DOT_Y( 8.0f ) ;
+	Float x = dm_w->pos.x - pl_w->pos.x, to ;
+	int side = x ? x > 0.0f : pl_w->pl_dir, tm = pl_w->routine_2 ? 0 : 1 ;
+
+	if( pl_w->routine_2 < 2 ){
+		for( ; y >= -120.0f && tm < 120 ; tm ++, spd -= 4.285714f ) y += spd * 2.0f - 2.142857f ;
+		y = 0.0f ;
+		spd = -spd / 8.0f ;
+	}
+	for( ; y >= 0.0f && tm < 120 ; tm ++, spd -= 4.285714f ) y += spd * 2.0f - 2.142857f ;
+	tm += DIVE_REST + DIVE_POP_TM ;
+	dm_w->back_spd_y = ( DOT_Y( DIVE_POP_H ) - ( dm_w->pos.y - dm_w->ground_y ) ) / tm + DIVE_POP_G * ( tm - 1 ) / 2.0f ;
+	dm_w->recover_timer = tm + DIVE_POP_STUN ;
+	if( x < 0.0f ) x = -x ;
+	to = x < DOT_X( 40.0f ) ? DOT_X( 40.0f ) : x > DOT_X( 72.0f ) ? DOT_X( 72.0f ) : x ;
+	dm_w->back_spd_x = ( side ? to - x : x - to ) / tm ;
 }
 
 /****************************************************************/
@@ -2090,6 +2166,30 @@ static int hsniper_wait_ck( PLAYER_WORK *pl )
 	return em->routine_1 == PL_DAMAGE && em->vital_new && em->dm_at_w == pl && ( em->dm_atck_no & ATCK_NO_MASK ) != pl2d_at_stare_2 ;
 }
 
+#define DIVE_FLOAT	27	/* frame of the startup, between the blink and the shot, at which the dive's opponent is highest */
+
+/*==============================================================*/
+/*			Mystic Sniper out of a dive that has hit: a			*/
+/*			lighter pull keeps the opponent in the dive's		*/
+/*			flight up until the shot, down to a third of it for	*/
+/*			one already near the top. One who is coming down	*/
+/*			falls as before										*/
+/*==============================================================*/
+static void sniper_dive_float( PLAYER_WORK *pl )
+{
+	PLAYER_WORK *em = pl->target_w ;
+	Float acc ;
+	int tm = DIVE_FLOAT - pl->timer0 ;
+
+	if( tm <= 0 || em->routine_1 != PL_DAMAGE || !em->routine_2 || em->dm_no != 1 || em->pl_stance != STANCE_AIR || !em->vital_new ) return ;
+	if( em->dm_at_w != pl || ( em->dm_atck_no & ATCK_NO_MASK ) != pl2d_at_dive || em->spd.y <= 0.0f ) return ;
+	acc = em->spd.y / tm ;
+	if( acc > DIVE_POP_G ) acc = DIVE_POP_G ;
+	if( acc < DIVE_POP_G / 3.0f ) acc = DIVE_POP_G / 3.0f ;
+	em->acc.y = -acc ;
+	if( em->recover_timer < tm + 10 ) em->recover_timer = tm + 10 ;
+}
+
 /*==============================================================*/
 /*			One frame of the startup: the windup, the aim that	*/
 /*			follows the opponent, the blink on the closed-eye	*/
@@ -2099,6 +2199,7 @@ static void sniper_start( PLAYER_WORK *pl, PL2D_LOCAL_W *lw, const SNIPER_DATA *
 {
 	int t = pl->timer0 ;
 
+	if( !d->hyper ) sniper_dive_float( pl ) ;
 	if( t < d->lock ) sniper_aim( pl, lw, t < SNIPER_AIM ? 0 : SNIPER_TURN ) ;
 	else if( t == d->lock ) sniper_lock( pl, lw, d ) ;
 	if( t < SNIPER_AIM ) pl_char_set2( pl, Char_Special, 21, t < SNIPER_AIM - 4 ? 0 : t < SNIPER_AIM - 2 ? 1 : 2 ) ;

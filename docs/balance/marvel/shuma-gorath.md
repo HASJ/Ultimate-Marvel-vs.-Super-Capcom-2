@@ -25,7 +25,7 @@
   - [x] Ends with Hyper Mystic Smash's recovery pose (`Char_Super`, 9: `pl2d_super_09`, 64 frames in `data/char_2d.c`) instead of `Char_Special` 24, so it is punishable point-blank on block (`sp_hray`, `src/s_pl2d.c`).
 - [x] Mystic Sniper (new move)
   - Hold LP or HP for 70 frames, then let go, on the ground or in the air (`com_sniper_lp`, `com_sniper_hp`, `sniper_ck`, `src/s_pl2d.c`, read by `com_hold_ck`, `src/pl_com.c`)
-    - Each button has its own charge, and both give the same move. The press still does its normal, and the charge goes on through his moves, hit stops, guards and hit stun, also where no Sniper can start: the `j.2HK` dive, the back dash and Chaos Dimension's powered-up state (`sniper_hold_keep`)
+    - Each button has its own charge, and both give the same move. The press still does its normal, and the charge goes on through his moves, hit stops, guards and hit stun, also where no Sniper can start: a `j.2HK` dive that has not hit, the back dash and Chaos Dimension's powered-up state (`sniper_hold_keep`)
     - The release is kept for 10 frames, so it cancels a normal like any special move. In the air it comes once a jump, without that limit in a super jump
     - A punch held for 20 frames or more no longer counts for Mystic Stare and Mystic Ray: it does not start them, and the other punch can (`tame_punch_ck`)
   - While a charge is ready his eye glows in Mystic Ray's colour, whatever he does and whichever costume he wears (`pl2d_ready_ck`, `src/s_pl2d.c`; `sniper_ready_disp`, `src/disp.c`)
@@ -80,6 +80,16 @@
 - j.2HK (the dive)
   - [x] Wider hit box while falling, as wide as the stone body: 68 dots to each side (was 46), at the same height (box 55, `data/hit_2d.c`)
   - [x] Wider hit box on landing: 62 dots to each side (was 42), at the same height (box 53)
+  - [x] A clean hit pops the opponent up a little over Shuma instead of knocking them down (the user, 2026-12-26; `pl2d_dive_pop`, `src/s_pl2d.c`, called by `pl_damage`, `src/pl_dmg.c`; row `pl2d_at_dive`, `data/hit_dt2d.c`)
+    - The launch is worked out from where the dive met them, on the floor or in the air: they are 78 dots over the floor, and within the reach of his `3HP` and `2HK`, 6 frames after he can act again (`DIVE_POP_H`, `DIVE_POP_TM`)
+    - They can recover in the air 18 frames after that (`DIVE_POP_STUN`), which is after the landing for one hit on the floor: if nothing follows they right themselves just over it
+  - [x] His recovery after a clean hit is short: the small bounce, then 8 frames (`dive_bound`, `DIVE_REST`; it was 32). `3HP` or `2HK` combos from it: against a standing opponent the button may come in any of about the first 10 frames he is free, against one hit high in the air in any of the first 6
+    - One who meets it while he still hangs in the air before the fall starts that fall at once (`dive_init`)
+    - On block and on whiff the slow bounce and its recovery are as before, and so they are on a hit that armour takes, like Mecha Zangief's: it is not a clean hit (`pl_damage`, `src/pl_dmg.c`)
+  - [x] After a clean hit it cancels into Mystic Sniper and Hyper Mystic Sniper, during the fall, the bounce or the recovery (the user, 2026-12-26; `dive_sniper_ck`, `pl2d_sp_cancel_ck`)
+    - The normal one is free, as out of any normal, and combos from the fall and the bounce. While it starts up the opponent falls more slowly, so that they are still in the air at the shot (`sniper_dive_float`)
+    - The hyper costs its level and does not combo, as out of his other moves (`hsniper_wait_ck`)
+    - The dive goes under the floor before it bounces: a release there comes out at the bounce
 - Mystic Stare
   - [x] Stuck eye bomb detonation timer decreased from `480` (`0x1e0`) to `120` frames (`shl2d_00_fly`, `src/shl2d_00.c`).
   - [x] Stuck eyes keep their fuse when Shuma leaves: a tag, a DHC or a Variable Counter no longer sets them off (the user, 2026-12-17; `shl2d_00_keep`, `src/shl2d_00.c`)

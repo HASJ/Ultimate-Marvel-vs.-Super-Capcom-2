@@ -1614,6 +1614,7 @@ static Uint8 sp_ok_common_ck( PLAYER_WORK *pl_w, int allow_fly_screen )
 		if( pl_w->pl_type == PL_AKUMA ) own_sp = pl1e_sp_cancel_ck( pl_w ) ;
 		else if( pl_w->pl_type == PL_SHUMA_GORATH ) own_sp = pl2d_sp_cancel_ck( pl_w ) ;
 	}
+	if( pl_w->act_st == N_NML_ATCK && pl_w->pl_type == PL_SHUMA_GORATH ) own_sp = pl2d_sp_cancel_ck( pl_w ) ;	/* his dive */
 	if( pl_w->sp_ng_timer ) return 0 ;
 	if( pl_w->atck_ng_timer ) return 0 ;
 	if( ( pl_w->act_st == N_GUARD || pl_w->act_st == N_AIR_GUARD ) && pl_w->guard_timer ) return 0 ;

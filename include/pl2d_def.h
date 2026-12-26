@@ -57,6 +57,7 @@ void pl2d_ray_hit( PLAYER_WORK *ray, PLAYER_WORK *dm, Uint16 no, Float *len ) ;
 #define	pl2d_at_air_throw		0x22	/* Air punch throw (catch_no 1) */
 #define	pl2d_at_devital_throw	0x23	/* Devitalization: the opponent thrown (devital_throw) */
 #define	pl2d_at_chaos_drop		0x24	/* Chaos Dimension grab: the opponent dropped back (chaos_catch_drop) */
+#define	pl2d_at_dive			0x12	/* j.2HK, the dive (jump_kick) */
 #define	pl2d_at_stare			0x30	/* Mystic Stare (him and the eyes, shl2d_00) */
 #define	pl2d_at_stare_2			0x31	/* Mystic Stare eye stuck to the opponent, its later hit */
 #define	pl2d_at_devital			0x38	/* Devitalization: his own hit as he comes down with the opponent */
@@ -119,6 +120,7 @@ void pl2d_wait_hold( PLAYER_WORK *pl_w ) ;
 int pl2d_finisher_ck( PLAYER_WORK *pl_w, int sp ) ;
 Uint8 pl2d_sp_cancel_ck( PLAYER_WORK *pl_w ) ;
 void pl2d_smash_drag( PLAYER_WORK *pl_w, PLAYER_WORK *at_w ) ;
+void pl2d_dive_pop( PLAYER_WORK *dm_w, PLAYER_WORK *pl_w ) ;
 
 #define PL2D_LW( pl )	( ( PL2D_LOCAL_W * )&( pl )->tlocal[0] )
 
