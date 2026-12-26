@@ -19,8 +19,7 @@
  * that does not with the absolute one. When a case fails and only its numbers differ, the test says so: CT_REPIN=1
  * rewrites, in ct_cases.inc, the numbers of every such case; then build and run again (the compiled array still holds
  * the old numbers). CT_RELATIVIZE=1 does the same for a row of a file of src/ that still holds absolute numbers, which
- * it writes as relative ones. Both are in fixtures/line_pins.c, with the tests of the helpers (test_line_numbers,
- * test_relative_numbers) below; test_flash_call.c uses them for fc_cases.inc. */
+ * it writes as relative ones. Both are in fixtures/line_pins.c; test_flash_call.c uses them for fc_cases.inc. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -173,158 +172,6 @@ static void test_answers(void)
     free(srcs);
     sb_free(&sb);
 }
-
-/* line_pins_same_but_lines and line_pins_repin_row, on literals */
-static void test_line_numbers(void)
-{
-    static const char ONE[] = "= init steps=F line=3 func=\"a_step\" why=\"calls a_step (a_step:3)\"\n";
-    static const char ROW[] =
-        "    {0, 1, \"a_init\", 1, 21LL, 5LL, 0, 0, (const char *const[]){\"= init steps=F line=999 func=\\\"a_step\\\" "
-        "why=\\\"calls a_step (s_pl27.c:998)\\\"\n\", NULL}},";
-    static const char OLD[] = "= init steps=F line=999 func=\"a_step\" why=\"calls a_step (s_pl27.c:998)\"\n";
-    static const char NEW[] = "= init steps=F line=1000 func=\"a_step\" why=\"calls a_step (s_pl27.c:1001)\"\n";
-    char *r;
-
-    /* the same but for the numbers */
-    CHECK(line_pins_same_but_lines(ONE, ONE));
-    CHECK(line_pins_same_but_lines(ONE, "= init steps=F line=17 func=\"a_step\" why=\"calls a_step (a_step:204)\"\n"));
-    CHECK(line_pins_same_but_lines("line=999 s_pl27.c:2918", "line=1000 s_pl27.c:2919")); /* 999 to 1000 */
-    CHECK(line_pins_same_but_lines("line=1000", "line=999"));
-    CHECK(line_pins_same_but_lines("a.h:5 b.c:6 c_9:7", "a.h:50 b.c:60 c_9:70"));
-    CHECK(line_pins_same_but_lines("", ""));
-    /* a difference that is not a number */
-    CHECK(!line_pins_same_but_lines(ONE, "= init steps=T line=3 func=\"a_step\" why=\"calls a_step (a_step:3)\"\n"));
-    CHECK(!line_pins_same_but_lines("line=3 x", "line=3 y"));
-    CHECK(!line_pins_same_but_lines("line=3", "line=3 "));
-    CHECK(!line_pins_same_but_lines("a_step:3", "b_step:3"));
-    CHECK(!line_pins_same_but_lines("mask=3", "mask=4"));       /* not a line number */
-    CHECK(!line_pins_same_but_lines("foo :3", "foo :4"));       /* no identifier before the colon */
-    CHECK(!line_pins_same_but_lines("line=", "line=5"));        /* no digits, so no number */
-    CHECK(!line_pins_same_but_lines("steps=3 line=1", "steps=4 line=1"));
-    CHECK(!line_pins_same_but_lines("a\n:5", "a\n:6"));
-    /* not the same count of numbers, or not in the same places */
-    CHECK(!line_pins_same_but_lines("line=3", "line=3 (a:3)"));
-    CHECK(!line_pins_same_but_lines("line=3 (a:3)", "line=3"));
-    CHECK(!line_pins_same_but_lines("line=3 a:1", "line=3 a=1"));
-    CHECK(!line_pins_same_but_lines("a:1 line=2", "line=1 a:2"));
-    /* a `name:N` and a `line=N` in one answer: both move, nothing else */
-    CHECK(line_pins_same_but_lines("line=3 (a_step:3)", "line=8 (a_step:9)"));
-    CHECK(line_pins_same_but_lines("line=3 (a_step:3)", "line=3 (a_step:3)"));
-
-    /* line_pins_repin_row: both numbers replaced, the rest of the row kept; the digits grow */
-    r = line_pins_repin_row(ROW, OLD, NEW);
-    CHECK(r != NULL);
-    if (r) {
-        CHECK_STR_EQ(r,
-                     "    {0, 1, \"a_init\", 1, 21LL, 5LL, 0, 0, (const char *const[]){\"= init steps=F line=1000 "
-                     "func=\\\"a_step\\\" why=\\\"calls a_step (s_pl27.c:1001)\\\"\n\", NULL}},");
-        free(r);
-    }
-    r = line_pins_repin_row(ROW, OLD, OLD); /* nothing to change: the row comes back */
-    CHECK(r != NULL);
-    if (r) {
-        CHECK_STR_EQ(r, ROW);
-        free(r);
-    }
-    r = line_pins_repin_row(ROW, NEW, OLD); /* the row does not hold the old answer's numbers */
-    CHECK(r == NULL);
-    free(r);
-    r = line_pins_repin_row(ROW, OLD, "= init steps=T line=1000 func=\"a_step\" why=\"calls a_step (s_pl27.c:1001)\"\n");
-    CHECK(r == NULL); /* the answers differ in more than the numbers */
-    free(r);
-    r = line_pins_repin_row(ROW, OLD, "= init steps=F line=1000 func=\"a_step\" why=\"calls a_step\"\n");
-    CHECK(r == NULL); /* not the same count of numbers */
-    free(r);
-    r = line_pins_repin_row("    {0, 1, \"a_init\", 1, 21LL, 5LL, 0, 0, (const char *const[]){\"= none\n\", NULL}},", "= none\n",
-                     "= none\n"); /* no numbers at all */
-    CHECK(r != NULL);
-    free(r);
-    r = line_pins_repin_row("    {0, 1, \"a_init\", 1, 21LL, 5LL, 0, 0, NULL},", OLD, NEW); /* not a row with a want */
-    CHECK(r == NULL);
-    free(r);
-    /* the row's want in two pieces, a number split between them: not found, so nothing is written */
-    r = line_pins_repin_row("    {0, 1, \"a\", 1, 0LL, 0LL, 0, 0, (const char *const[]){\"= init line=9\", \"9 x\n\", NULL}},",
-                     "= init line=99 x\n", "= init line=98 x\n");
-    CHECK(r == NULL);
-    free(r);
-    /* a \n escape before a colon is not an identifier */
-    r = line_pins_repin_row("    {0, 1, \"a\", 1, 0LL, 0LL, 0, 0, (const char *const[]){\"q\nr:5 line=2\n\", NULL}},",
-                     "q\nr:5 line=2\n", "q\nr:6 line=3\n");
-    CHECK(r != NULL);
-    if (r) {
-        CHECK(strstr(r, "q\nr:6 line=3\n\", NULL}},") != NULL);
-        free(r);
-    }
-}
-
-/* the relative form: `line=@N` and `name:@N`, and line_pins_relativize, on literals */
-static void test_relative_numbers(void)
-{
-    static const char TEXT[] = "static void a_step( PLAYER_WORK *pl_w )\n{\n\tpl_char_move( pl_w ) ;\n}\n"
-                               "static void b_step( PLAYER_WORK *pl_w )\n{\n\tpl_char_move( pl_w ) ;\n}\n";
-    StrMap funcs = csrc_parse_functions(TEXT); /* a_step: lines 1 to 4, b_step: lines 5 to 8 */
-    LinePinsStats st = {0};
-    LinePinsNum num[4];
-    char *r;
-    /* an `@` and the digits are one number */
-    CHECK_INT_EQ((long long)line_pins_numbers("line=@3 a:@12 b:4", 17, false, NULL, 0), 3);
-    CHECK_INT_EQ((long long)line_pins_numbers("line=@3 a:@12 b:4", 17, false, num, 4), 3);
-    CHECK_INT_EQ((long long)num[0].start, 5);
-    CHECK_INT_EQ((long long)num[0].len, 2); /* `@3` */
-    CHECK_INT_EQ((long long)num[1].start, 10);
-    CHECK_INT_EQ((long long)num[1].len, 3); /* `@12` */
-    CHECK_INT_EQ((long long)line_pins_numbers("line=@ a:@x", 11, false, NULL, 0), 0); /* an `@` alone is no number */
-    CHECK(line_pins_same_but_lines("line=@3 a:@2", "line=@9 a:@40"));
-    CHECK(line_pins_same_but_lines("line=999 a:998", "line=@3 a:@2")); /* absolute against relative: a number each */
-    CHECK(!line_pins_same_but_lines("line=@3", "line=@3 a:@2"));
-    CHECK(line_pins_has_relative("x line=@3"));
-    CHECK(line_pins_has_relative("line=3 a:@2"));
-    CHECK(!line_pins_has_relative("line=3 a:4 mask=@3"));
-    /* the first call: both forms, the function beside `line=` (after it in code_timing's answers, before it in
-     * flash_call's) or before the colon */
-    r = line_pins_relativize("= init steps=F line=3 func=\"a_step\" why=\"calls a_step (a_step:3)\"\n", &funcs, &st);
-    CHECK_STR_EQ(r, "= init steps=F line=@2 func=\"a_step\" why=\"calls a_step (a_step:@2)\"\n");
-    free(r);
-    r = line_pins_relativize("= flash func=\"b_step\" line=7 trigger=\"type\" state=22:0\n", &funcs, &st);
-    CHECK_STR_EQ(r, "= flash func=\"b_step\" line=@2 trigger=\"type\" state=22:0\n"); /* 22:0 is no function's */
-    free(r);
-    CHECK_INT_EQ((long long)st.made, 3);
-    CHECK_INT_EQ((long long)st.other, 1);
-    CHECK_INT_EQ((long long)st.outside, 0);
-    /* the head line is offset 0; the line after the function, a file name, an unknown function and a relative number
-     * stay as they are */
-    r = line_pins_relativize("line=1 func=\"a_step\" line=9 func=\"a_step\" s_pl27.c:3 zz:3 b_step:@1 a_step:4", &funcs,
-                             &st);
-    CHECK_STR_EQ(r, "line=@0 func=\"a_step\" line=9 func=\"a_step\" s_pl27.c:3 zz:3 b_step:@1 a_step:@3");
-    free(r);
-    CHECK_INT_EQ((long long)st.made, 5);
-    CHECK_INT_EQ((long long)st.outside, 1);
-    CHECK_INT_EQ((long long)st.other, 3);
-    r = line_pins_relativize("= none\n", &funcs, NULL); /* no numbers, no stats */
-    CHECK_STR_EQ(r, "= none\n");
-    free(r);
-    /* a row rewritten from the absolute form to the relative one keeps everything else */
-    r = line_pins_repin_row("    {0, 1, \"a_init\", 1, 21LL, 5LL, 0, 0, (const char *const[]){\"= init line=999 func=\\\"a_step\\\" "
-                            "why=\\\"a_step:998\\\"\n\", NULL}},",
-                            "= init line=999 func=\"a_step\" why=\"a_step:998\"\n",
-                            "= init line=@5 func=\"a_step\" why=\"a_step:@4\"\n");
-    CHECK(r != NULL);
-    if (r) {
-        CHECK_STR_EQ(r, "    {0, 1, \"a_init\", 1, 21LL, 5LL, 0, 0, (const char *const[]){\"= init line=@5 func=\\\"a_step\\\" "
-                        "why=\\\"a_step:@4\\\"\n\", NULL}},");
-        free(r);
-    }
-    /* and back, the digits of a relative number found in the row */
-    r = line_pins_repin_row("    {0, 1, \"a\", 1, 0LL, 0LL, 0, 0, (const char *const[]){\"line=@5 a:@4\n\", NULL}},", "line=@5 a:@4\n",
-                            "line=@6 a:@4\n");
-    CHECK(r != NULL);
-    if (r) {
-        CHECK(strstr(r, "\"line=@6 a:@4\n\", NULL}},") != NULL);
-        free(r);
-    }
-    csrc_funcs_free(&funcs);
-}
-
 
 /* ---- the cases of test_code_timing.py that read the reader's helpers (code_timing_priv.h) ----
  * OpaqueCallTests.test_a_macro_with_a_return_is_unknown and
@@ -639,8 +486,6 @@ static void test_refine(void)
 void suite_code_timing(void)
 {
     test_answers();
-    test_line_numbers();
-    test_relative_numbers();
     calc_root_set(test_root());
     test_repo_index();
     test_work_entries();

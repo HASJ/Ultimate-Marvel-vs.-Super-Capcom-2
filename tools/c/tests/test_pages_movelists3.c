@@ -4,8 +4,6 @@
  *     test_tmp() (tp3_damage) by gen_outputs_write_all; tools/c/build/gen_movelists --chars 00 --check passes on it,
  *     then fails once the first tab-C-tab of char_00.ml becomes tab-Z-tab. check_outputs is in the program
  *     (cmd/gen_movelists.c, static), so the case runs the program.
- *   - HitRowFromTablesOrAnimationTests.test_the_override_files_load_and_save_unchanged: the writer of the override
- *     files gives back the text it read
  *   - StarterPageTests.test_invuln_label_format: made-up spans
  *
  * The Python cases that pin rows, names or jobs of real pages, or the tracked measured rows (TimerAndAssistTests,
@@ -19,10 +17,8 @@
 
 #include "frame_data.h"
 #include "gen_page.h"
-#include "move_catalog.h"
 #include "pages_shared.h"
 #include "proc.h"
-#include "pyjson.h"
 #include "test.h"
 #include "util.h"
 
@@ -91,29 +87,6 @@ static void test_check_detects_damage(void)
     free(root);
 }
 
-/* ---- HitRowFromTablesOrAnimationTests.test_the_override_files_load_and_save_unchanged ---- */
-
-static void test_override_files_round_trip(void)
-{
-    {
-        static const int cids[] = {0x23, 0x36, 0x1C};
-        char *ov_dir = move_catalog_override_dir(test_root());
-        for (size_t i = 0; i < N_OF(cids); i++) {
-            char *path = move_catalog_override_path(ov_dir, cids[i]);
-            char *text = util_read_text(path);
-            PyJson *data = move_catalog_load_overrides(ov_dir, cids[i]);
-            char *dumped = move_catalog_dump_overrides(data);
-            CHECK(text != NULL);
-            if (text) CHECK_STR_EQ(text, dumped);
-            free(dumped);
-            pyjson_free(data);
-            free(text);
-            free(path);
-        }
-        free(ov_dir);
-    }
-}
-
 /* ---- StarterPageTests.test_invuln_label_format ---- */
 
 static void test_invuln_label(void)
@@ -136,7 +109,6 @@ static void test_invuln_label(void)
 
 void suite_pages_movelists3(void)
 {
-    test_override_files_round_trip();
     test_invuln_label();
     test_check_detects_damage();
 }

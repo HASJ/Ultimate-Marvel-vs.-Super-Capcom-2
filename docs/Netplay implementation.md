@@ -333,7 +333,7 @@ All PowerShell commands invoke `pwsh.exe -NoProfile -NonInteractive` explicitly,
    ```
 
 2. **Phase 1 — Savestate Determinism & `MEM_WRITE_WATCH` Torture Test**:
-   - Headless mode (`MVC2_FRAMES=1800 --savestate-check`): Runs a scripted 2-player Dreamcast Versus match (`MVC2_PRESS=...`), saves state every 7 frames, simulates 8 frames forward, records `savestate_hash()`, rewinds 8 frames via `savestate_load()`, re-simulates those 8 frames with identical inputs, and asserts **bit-exact `savestate_hash()` equality** and **zero untracked dirty pages** across 1,800 frames:
+   - Headless mode (`MVC2_FRAMES=1800 --savestate-check`): Runs a scripted 2-player Dreamcast Versus match (`MVC2_PRESS=...`), saves state every 8 frames, simulates 8 frames forward, records the hash of the 8th (`savestate_hash_detail()`), rewinds 8 frames via `savestate_load()`, re-simulates those 8 frames with identical inputs, and asserts **bit-exact equality of the hashes** and **zero untracked dirty pages** across 1,800 frames:
    ```powershell
    pwsh.exe -NoProfile -NonInteractive -Command "$env:MVC2_FRAMES='1800'; $env:MVC2_SAVESTATE_TEST='1'; & 'mvc2-naomi-dc/ports/build-dist/mvc2dc.exe'"
    ```

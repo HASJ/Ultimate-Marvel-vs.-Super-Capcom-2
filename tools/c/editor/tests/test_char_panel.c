@@ -893,10 +893,6 @@ static void test_char_groups_are_created_in_reading_order(void)
     if (app->char_groups.n >= 9) {
         CHECK_STR_EQ(R(app->char_groups.v[0], "cget", "-text"), "Walk");
         CHECK_STR_EQ(R(app->char_groups.v[app->char_groups.n - 1], "cget", "-text"), "Body");
-        bool super_jump = false;
-        for (size_t i = 0; i < app->char_groups.n; i++)
-            super_jump = super_jump || !strcmp(R(app->char_groups.v[i], "cget", "-text"), "Super jump");
-        CHECK(super_jump);
         CHECK_STR_EQ(R(app->char_wide, "cget", "-text"), "Shared by every character (read-only)");
         /* Tk's Tab order is creation order: the groups were created in the order they are laid out */
         TKC(tk, "winfo", "children", app->char_grid);

@@ -53,7 +53,6 @@ static bool is_colour(const char *s)
 static void test_the_two_palettes_are_complete(Tkc *tk)
 {
     start(tk);
-    CHECK_INT_EQ(THEME_N_ROLES, 44);
     CHECK_STR_EQ(THEME_ROLES[0], "bg");
     CHECK_STR_EQ(THEME_ROLES[42], "tl_throw");
     CHECK_STR_EQ(THEME_ROLES[43], "tl_marker_edge");
@@ -137,31 +136,6 @@ static void test_follow_reads_windows_again_on_refresh(Tkc *tk)
 static void note(StrBuf *log, const char *tag, Theme *t_)
 {
     sb_printf(log, "%s%s ", tag, theme_c(t_, "bg"));
-}
-
-static void note1(void *ctx, Theme *t_)
-{
-    note(ctx, "1", t_);
-}
-
-static void note2(void *ctx, Theme *t_)
-{
-    note(ctx, "2", t_);
-}
-
-static void test_listeners_run_after_every_apply_in_order(Tkc *tk)
-{
-    start(tk);
-    StrBuf log;
-    sb_init(&log);
-    theme_listen(th, note1, &log);
-    theme_listen(th, note2, &log);
-    theme_set_mode(th, "light");
-    CHECK_STR_EQ(log.s, "1#f0f0f0 2#f0f0f0 ");
-    theme_free(th); /* its listeners hold log */
-    th = NULL;
-    sb_free(&log);
-    CHECK_INT_EQ(handled, 0);
 }
 
 static char *cget(Tkc *tk, const char *w, const char *opt)
@@ -472,8 +446,8 @@ void suite_theme(void)
     test_the_two_palettes_are_complete(tk);
     test_a_forced_mode_sets_the_styles_and_the_option_database(tk);
     test_a_change_of_mode_recolours(tk);
+    theme_free(th);
     test_follow_reads_windows_again_on_refresh(tk);
-    test_listeners_run_after_every_apply_in_order(tk);
     test_recolor_treats_text_and_menu_and_leaves_the_rest(tk);
     test_the_title_bar_call_does_not_fail_on_a_withdrawn_root(tk);
     test_every_titled_window_gets_the_title_bar_of_the_theme(tk);

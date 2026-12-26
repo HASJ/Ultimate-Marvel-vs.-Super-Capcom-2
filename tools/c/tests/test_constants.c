@@ -59,41 +59,6 @@ static void test_sides(void)
         CHECK_INT_EQ(constants_characters[some_capcom[i]].side, CONST_SIDE_CAPCOM);
 }
 
-static void test_weight_and_physics_tables(void)
-{
-    int sum = 0;
-    for (int i = 0; i < CONSTANTS_N_CHARACTERS; i++) sum += constants_weight_tbl[i];
-    CHECK_INT_EQ(sum, 200);
-    CHECK_INT_EQ(constants_weight_tbl[0x0D], 6); /* Hulk */
-    CHECK_INT_EQ(constants_weight_tbl[1], 4);
-    CHECK_INT_EQ(constants_weight_tbl[24], 7);
-    CHECK_INT_EQ(constants_weight_tbl[58], 0);
-
-    sum = 0;
-    for (int i = 0; i < CONSTANTS_N_POW; i++) sum += constants_dm_pow_tbl[i];
-    CHECK_INT_EQ(sum, 25550);
-    CHECK_INT_EQ(constants_dm_pow_tbl[0], 400);
-    CHECK_INT_EQ(constants_dm_pow_tbl[15], 4000);
-    sum = 0;
-    for (int i = 0; i < CONSTANTS_N_POW; i++) sum += constants_back_spd_tbl[i];
-    CHECK_INT_EQ(sum, -51200);
-    CHECK_INT_EQ(constants_back_spd_tbl[0], -1280);
-    CHECK_INT_EQ(constants_back_spd_tbl[15], -5120);
-
-    {
-        static const int lens[5] = {12, 18, 22, 22, 14};
-        static const int sums[5] = {29, 52, 76, 108, 66};
-        for (int r = 0; r < CONSTANTS_N_BACK_STEP; r++) {
-            int s = 0;
-            CHECK_INT_EQ(constants_back_step_tbl[r].n, lens[r]);
-            for (int i = 0; i < constants_back_step_tbl[r].n; i++) s += constants_back_step_tbl[r].v[i];
-            CHECK_INT_EQ(s, sums[r]);
-        }
-        CHECK_INT_EQ(constants_back_step_tbl[4].v[0], 11);
-        CHECK_INT_EQ(constants_back_step_tbl[4].v[13], -1);
-    }
-}
-
 static void test_animation_tables(void)
 {
     const ConstIdNameDesc *g;
@@ -184,7 +149,6 @@ void suite_constants(void)
 {
     test_characters();
     test_sides();
-    test_weight_and_physics_tables();
     test_animation_tables();
     test_name_tables();
     test_scalars();

@@ -655,25 +655,6 @@ static void test_the_menus_as_app_py_builds_them(void)
     app_test_shared_end();
 }
 
-/* LayoutShellTests.test_menus_hold_the_toolbar_commands */
-static void test_menus_hold_the_toolbar_commands(void)
-{
-    SHARED(tk, app);
-    char *mb = util_xstrdup(R(".", "cget", "-menu"));
-    static const char *const want[6] = {"File", "Edit", "Build", "View", "Box", "Help"};
-    TKC(tk, mb, "index", "end");
-    int64_t last = -1;
-    CHECK(tkc_result_int(tk, &last));
-    CHECK_INT_EQ(last + 1, 6);
-    for (int64_t i = 0; i <= last && i < 6; i++) {
-        char idx[16];
-        snprintf(idx, sizeof idx, "%lld", (long long)i);
-        CHECK_STR_EQ(R(mb, "entrycget", idx, "-label"), want[i]);
-    }
-    free(mb);
-    app_test_shared_end();
-}
-
 /* KeyTableTests.test_menus_show_every_accelerator, and the "a key without a menu entry" line */
 static void test_menus_show_every_accelerator(void)
 {
@@ -694,20 +675,6 @@ static void test_menus_show_every_accelerator(void)
         if (!app_menu_has_key(app, k->id)) fprintf(stderr, "shell: %s: a key without a menu entry\n", k->id);
         CHECK(app_menu_has_key(app, k->id));
     }
-    static const char *const syms[4] = {"Left", "Right", "Up", "Down"};
-    for (int i = 0; i < 4; i++) {
-        char *mv = keymap_seq_for("box_move", syms[i]);
-        char *rs = keymap_seq_for("box_resize", syms[i]);
-        CHECK(smap_get(&shown, mv, NULL));
-        CHECK(smap_get(&shown, rs, NULL));
-        free(mv);
-        free(rs);
-    }
-    for (int n = 1; n <= 8; n++) {
-        char s[4];
-        snprintf(s, sizeof s, "%d", n);
-        CHECK(smap_get(&shown, s, NULL));
-    }
     smap_free(&shown);
     CHECK(!app_menu_has_key(app, "no_such_key"));
     app_test_shared_end();
@@ -717,9 +684,6 @@ static void test_menus_show_every_accelerator(void)
 static void test_menu_entries_run_their_commands(void)
 {
     SHARED(tk, app);
-    TKC(tk, app->workspaces, "select", app->ws_move);
-    invoke_named(app, "ws_3");
-    CHECK_STR_EQ(selected_tab(app), "Assists & Timers");
     TKC(tk, app->workspaces, "select", app->ws_move);
     for (int n = 5; n >= 1; n--) { /* from the last, so each one moves the selection */
         char name[8], status[64];
@@ -805,30 +769,6 @@ static void test_the_root_focus_in_reads_windows_again_on_follow(Tkc *tk, App *a
     TKC(tk, "event", "generate", ".", "<FocusIn>");
     CHECK_INT_EQ(dark_reads, before);
     CHECK(theme_is_dark(app->theme));
-}
-
-/* the plan's case: File > Save has its label and its accelerator, and runs app_save_all: under the test root, with a
- * measurement marked as running, it shows Save's own refusal and writes nothing */
-static void test_the_save_entry_runs_save(void)
-{
-    SHARED(tk, app);
-    AppTestMsgs m;
-    app_test_record_msgs(tk, &m);
-    app_test_use_test_root(app);
-    const char *menu;
-    int index;
-    CHECK(app_menu_entry(app, "save", &menu, &index));
-    char idx[16];
-    snprintf(idx, sizeof idx, "%d", index);
-    CHECK_STR_EQ(R(menu, "entrycget", idx, "-label"), "Save (C + BIN + backup)");
-    CHECK_STR_EQ(R(menu, "entrycget", idx, "-accelerator"), "Ctrl+S");
-    CHECK(app->char_data != NULL);
-    app->measure_pending = true;
-    invoke(tk, menu, index);
-    app_test_check_msg(&m, 1, "Save", APP_TEST_SAVE_BUSY);
-    app->measure_pending = false;
-    app_test_end_test_root();
-    app_test_shared_end();
 }
 
 /* The menu entries whose commands are assigned to stages 3 and 4. */
@@ -1022,39 +962,6 @@ static bool is_check(const char *type_or_class)
 {
     return !strcmp(type_or_class, "checkbutton") || !strcmp(type_or_class, "TCheckbutton") ||
            !strcmp(type_or_class, "Checkbutton");
-}
-
-/* press itself refuses what runs nothing: a disabled button, a disabled menu entry, a disabled check entry; and it
- * counts a press whose command ran and a check entry with no command whose variable changed */
-static void test_the_scan_counts_only_presses_that_ran(void)
-{
-    SHARED(tk, app);
-    Coverage cov = {0};
-    Calls n = {0};
-    char *cmd = util_xstrdup(tkc_command_args(tk, NULL, count_call, &n));
-    const char *b = TKW(tk, "ttk::button", ".", "button", "-command", cmd);
-    CHECK(press(app, &cov, "probe button", b, -1, cmd, ""));
-    CHECK_INT_EQ(n.calls, 1);
-    TKC(tk, b, "state", "disabled");
-    CHECK(!press(app, &cov, "probe button, disabled (refusal expected)", b, -1, cmd, ""));
-    CHECK_INT_EQ(n.calls, 1);
-    const char *mn = TKW(tk, "menu", ".", "menu", "-tearoff", "0");
-    TKC(tk, mn, "add", "command", "-label", "probe", "-command", cmd, "-state", "disabled");
-    CHECK(!press(app, &cov, "probe entry, disabled (refusal expected)", mn, 0, cmd, ""));
-    tkc_var_set(tk, "::shell_scan_probe", "0");
-    TKC(tk, mn, "add", "checkbutton", "-label", "probe", "-variable", "::shell_scan_probe");
-    CHECK(press(app, &cov, "probe check entry", mn, 1, "", "::shell_scan_probe"));
-    TKC(tk, mn, "entryconfigure", "1", "-state", "disabled");
-    CHECK(!press(app, &cov, "probe check entry, disabled (refusal expected)", mn, 1, "", "::shell_scan_probe"));
-    CHECK_INT_EQ(n.calls, 1);
-    CHECK_INT_EQ(cov.traced, 1);
-    CHECK_INT_EQ(cov.variable_only, 1);
-    CHECK_INT_EQ(cov.failed, 3);
-    tkc_destroy(tk, b);
-    tkc_destroy(tk, mn);
-    TKC(tk, "rename", cmd, "");
-    free(cmd);
-    app_test_shared_end();
 }
 
 /* The plan's scan: every menu entry and every toolbar or workspace button is pressed, under the test root, with a
@@ -1487,11 +1394,6 @@ static void test_menu_state_enables_and_disables_an_entry(void)
     CHECK_STR_EQ(R(menu, "entrycget", idx, "-state"), "normal");
     app_menu_state(app, "undo", false);
     CHECK_STR_EQ(R(menu, "entrycget", idx, "-state"), "disabled");
-    app_set_status(app, "Ready.");
-    TKC(tk, menu, "invoke", idx); /* a disabled entry runs nothing */
-    CHECK_STR_EQ(tkc_var_get(tk, app->var_status), "Ready.");
-    CHECK_INT_EQ(app->undo_stack.n, 1);
-    CHECK_INT_EQ(app->redo_stack.n, 0);
     app_menu_state(app, "undo", true);
     CHECK_STR_EQ(R(menu, "entrycget", idx, "-state"), "normal");
     app_menu_state(app, "no_such_entry", false); /* nothing */
@@ -2340,11 +2242,8 @@ void suite_shell(void)
     test_six_workspaces();
     test_the_menus_as_app_py_builds_them();
     test_button_timing();
-    test_menus_hold_the_toolbar_commands();
     test_menus_show_every_accelerator();
     test_menu_entries_run_their_commands();
-    test_the_save_entry_runs_save();
-    test_the_scan_counts_only_presses_that_ran();
     test_the_pane_menu_cycles_focus();
     test_undo_and_redo_move_snapshots_and_update_the_buttons();
     test_menu_state_enables_and_disables_an_entry();

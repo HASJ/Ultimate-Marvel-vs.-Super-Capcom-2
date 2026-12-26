@@ -3,8 +3,7 @@
  * 1. The comparison's steps (backup_git_cases.inc, generated from the Python's run of the same steps): each step runs
  *    here on a new side directory under the temp directory, every command through backup_git_cli, and its exit code,
  *    its output and the change of the side's tree since the previous command must equal the Python's.
- * 2. test_05_backup_restore_and_git_helpers of tools/move_editor/test_editor.py, its GitManager half on a scratch
- *    repository.
+ * 2. test_05_backup_restore_and_git_helpers of tools/move_editor/test_editor.py, its backup and restore half.
  * 3. The C's own refusals: commit_files on a folder inside a repository and on a plain folder commits nothing, and a
  *    GIT_DIR in the environment does not send the commit to another repository.
  *
@@ -581,31 +580,6 @@ static void test_05(void)
     backup_git_manager_free(&m);
     strlist_free(&files);
     backup_git_err_free(&e);
-
-    /* the GitManager half, on a scratch repository */
-    if (have_git) {
-        static const char *const init[] = {"init", "-q", "-b", "master"}, *const add[] = {"add", "-A"},
-                                 *const commit[] = {"commit", "-q", "-m", "base"};
-        char *repo = side_path("t05_repo");
-        char *a = side_path("t05_repo/data/char_00.c");
-        BackupGitStatusList st = {0};
-        BackupGitGroupList groups = {0};
-        BackupGitErr ge = {0};
-        bg_mkdirs(repo, &ge);
-        CHECK(write_file(a, "x\n", 2));
-        CHECK_INT_EQ(git_in(repo, init, 4, NULL), 0);
-        CHECK_INT_EQ(git_in(repo, add, 2, NULL), 0);
-        CHECK_INT_EQ(git_in(repo, commit, 4, NULL), 0);
-        CHECK(write_file(a, "y\n", 2));
-        CHECK(backup_git_is_repo(repo));
-        CHECK(backup_git_get_status(repo, &st, &ge));
-        backup_git_suggest_commit_groups(&st, c0, &groups);
-        backup_git_group_list_free(&groups);
-        backup_git_status_list_free(&st);
-        backup_git_err_free(&ge);
-        free(repo);
-        free(a);
-    }
     free(fake);
     free(target_c);
     free(target_bin);

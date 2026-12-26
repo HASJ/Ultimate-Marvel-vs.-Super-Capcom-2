@@ -36,6 +36,14 @@ byte-for-byte copy of it: `sed -n '/^<!-- check-flags: begin/,/^<!-- check-flags
 - `--synctest` (or the variable `MVC2_SYNCTEST`): a GGPO synctest session of 1500 frames (`--synctest N`, with `MVC2_FRAMES` not set)
 <!-- check-flags: end -->
 
+`--savestate-check` (`savestate_run_self_test`, `port/sys/savestate.c`) goes through 1800 scripted frames of a versus fight in windows
+of 8. It hashes the whole state before the save, after it, after the 8th frame, after the load, and after the 8th frame of the second run.
+Every eighth window, the first one included, has all its frames hashed in both runs: only there is a difference seen that is gone again by the 8th frame.
+When the two runs end differently, `SAVESTATE_TEST FAIL [resim, the window's last frame]` names the window (`f=`) and the regions; the
+window is then repeated, from the snapshot of the window before it, with a hash per frame, and `SAVESTATE_TEST FAIL [resim]` names
+the first frame that differs (`f=` plus `k=`) and its regions. When the difference does not come back, the log says so and the window
+and the regions are all it names.
+
 With `MVC2_PUNISH_TRACE=1`, `--training-check` logs the hit and the front word as well as the result of
 `check_excalibur` (`port/training/training_check.c`). Strider whiffs air LP Excalibur twice. The first pass checks
 recovery through the fall and landing. In the second, Ryu walks under him and jabs him during the fall. Look for

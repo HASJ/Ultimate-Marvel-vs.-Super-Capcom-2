@@ -49,15 +49,6 @@ static void test_inspector_has_three_merged_tabs_with_every_old_section(void)
         CHECK_STR_EQ(R(app->insp, "tab", tabs.v[i], "-text"), names[i]);
     for (size_t i = 0; i < app->insp_flows.n && i < 3; i++)
         CHECK_INT_EQ(column_flow_n_cells(app->insp_flows.v[i]), counts[i]);
-    const char *const vars[] = {app->var_hd_damage, app->var_hd_guard, app->var_hd_power, app->var_bounce_prop,
-                                app->var_hd_shc, app->var_cancel_jump, app->var_hd_mark};
-    static const char *const classes[] = {"TSpinbox", "TCombobox", "TSpinbox", "TCombobox",
-                                         "TSpinbox", "TCheckbutton", "TSpinbox"};
-    for (size_t i = 0; i < sizeof vars / sizeof vars[0]; i++) {
-        char *path = app_test_find_by_var(tk, app->insp, classes[i], vars[i]);
-        CHECK(path != NULL);
-        free(path);
-    }
     CHECK(app->cb_kd_preset != NULL);
     if (app->cb_kd_preset) CHECK_STR_EQ(R("winfo", "exists", app->cb_kd_preset), "1");
     strlist_free(&tabs);

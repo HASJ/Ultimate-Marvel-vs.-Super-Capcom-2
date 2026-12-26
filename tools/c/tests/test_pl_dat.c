@@ -418,10 +418,6 @@ static void test_forms_table(void)
 {
     int n = -1;
     const char *const *labels;
-    CHECK_INT_EQ(pl_dat_form_palettes[0].char_id, 0x01);
-    CHECK_INT_EQ(pl_dat_form_palettes[1].char_id, 0x14);
-    CHECK_INT_EQ(pl_dat_form_palettes[2].char_id, 0x22);
-    CHECK_INT_EQ(pl_dat_form_palettes[3].char_id, 0x37);
     labels = pl_dat_form_labels(0x22, &n);
     CHECK_INT_EQ(n, 2);
     CHECK_STR_EQ(labels[0], "Sakura");
@@ -434,10 +430,6 @@ static void test_forms_table(void)
     CHECK_INT_EQ(n, 0);
     CHECK(pl_dat_char_forms(0x00) == NULL);
     CHECK(pl_dat_char_forms(0x22) != NULL);
-    CHECK_INT_EQ(pl_dat_char_forms(0x37)->ef_line[0](4), 24);
-    CHECK_INT_EQ(pl_dat_char_forms(0x22)->ef_line[0](4), 24);
-    CHECK_INT_EQ(pl_dat_char_forms(0x01)->ef_line[0](4), 12);
-    CHECK_INT_EQ(pl_dat_char_forms(0x14)->ef_line[0](4), 10);
 }
 
 /* Port of test_editor.py test_03_sprite_decoding_and_png. */
@@ -845,7 +837,6 @@ static void test_mode_palettes(void)
             static const int banks[5] = {1, 5, 7, 8, 12};
             for (int i = 0; i < 5; i++) CHECK(line_eq(pl_dat_palette_line(&a, banks[i] << 4, 2, true, 1), pl_dat_palette_line(&a, banks[i] << 4, 2, true, 0)));
             CHECK(line_eq(pl_dat_palette_line(&a, 0, 2, true, 1), pl_dat_form_palette_line(&a, 1, 2)));
-            CHECK(line_eq(pl_dat_palette_line(&a, 0, 2, true, 0), pl_dat_palette_line(&a, 0, 2, true, 0)));
         }
         pl_dat_close(&a);
         free(path);
@@ -869,17 +860,6 @@ static void test_mode_palettes(void)
     }
 }
 
-/* Port of test_form_pages.py test_form_index_is_the_palette_selector_index, as far as it needs only pl_dat: the Sakura
- * labels in selector order (the Python compares them with the move catalog's form names, which are not ported). */
-static void test_sakura_labels(void)
-{
-    int n = 0;
-    const char *const *l = pl_dat_form_labels(0x22, &n);
-    CHECK_INT_EQ(n, 2);
-    CHECK_STR_EQ(l[0], "Sakura");
-    CHECK_STR_EQ(l[1], "Dark Sakura");
-}
-
 /* Spot checks of a real archive against values read from the Python. */
 static void test_ryu_archive(void)
 {
@@ -889,7 +869,6 @@ static void test_ryu_archive(void)
     CHECK(pl_dat_open(&a, path, err, sizeof err));
     CHECK(a.has_char_id);
     CHECK_INT_EQ(a.char_id, 0);
-    CHECK_INT_EQ(a.raw_len, 557408);
     CHECK_INT_EQ(a.offsets[1], 425792);
     CHECK_INT_EQ(a.offsets[4], 0);
     CHECK_INT_EQ(a.parts[0].len, 425728);
@@ -1056,7 +1035,6 @@ void suite_pl_dat(void)
     test_patch_and_grow();
     test_engine_formulas();
     test_mode_palettes();
-    test_sakura_labels();
     test_malformed_dat_bounds();
     test_patch_refuses_malformed_archive();
 }

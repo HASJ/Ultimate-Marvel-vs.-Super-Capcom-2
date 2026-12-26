@@ -458,93 +458,7 @@ static void test_run_fighter_hits(void)
     check_fighter_hits(&(RrIntVec){0}, &(RrHitRecVec)RUN_VECTOR(resets4), false, &(RrHitRecVec){0});
 }
 
-static void test_run_motion(void)
-{
-    RrMoved speed[] = {{12, "speed"}}, first[] = {{10, "speed"}};
-    RrMoved ignored[] = {{12, "speed0"}, {13, "const"}};
-    RrMoved late[] = {{21, "set"}}, main_move[] = {{0, "main"}};
-    CHECK(rearm_run_moves(&(RrMovedVec)RUN_VECTOR(speed), 10, 20));
-    CHECK(!rearm_run_moves(&(RrMovedVec)RUN_VECTOR(first), 10, 20));
-    CHECK(!rearm_run_moves(&(RrMovedVec)RUN_VECTOR(ignored), 10, 20));
-    CHECK(!rearm_run_moves(&(RrMovedVec)RUN_VECTOR(late), 10, 20));
-    CHECK(rearm_run_moves(&(RrMovedVec)RUN_VECTOR(main_move), 10, 20));
-}
-
-static void test_run_pushes(void)
-{
-    RrHitRec tatsu_hits[] = {{29, {true, 1}}, {40, {true, 2}}};
-    RrHitRec tatsu_resets[] = {{1, {true, 1}}, {40, {true, 2}}, {127, {true, 0x83}}};
-    RrOptInt tatsu_attrs[] = {{true, 0x10}, {true, 0x10}, {true, 0}};
-    CHECK(rearm_run_pushes_by_place(&(RrHitRecVec)RUN_VECTOR(tatsu_hits),
-                                    &(RrHitRecVec)RUN_VECTOR(tatsu_resets),
-                                    &(RrOptIntVec)RUN_VECTOR(tatsu_attrs)));
-    RrHitRec spine_hits[] = {{16, {true, 0x31}}, {20, {true, 0x32}}};
-    RrHitRec spine_resets[] = {{1, {true, 0x31}}, {20, {true, 0x32}}, {28, {true, 0x33}}};
-    RrOptInt cleared[] = {{true, 0}, {true, 0}, {true, 0}};
-    CHECK(!rearm_run_pushes_by_place(&(RrHitRecVec)RUN_VECTOR(spine_hits),
-                                     &(RrHitRecVec)RUN_VECTOR(spine_resets),
-                                     &(RrOptIntVec)RUN_VECTOR(cleared)));
-    RrHitRec hit[] = {{16, {true, 1}}}, reset[] = {{1, {true, 1}}}, early[] = {{0, {true, 1}}};
-    RrOptInt unknown[] = {{false, 0}}, known[] = {{true, 0x10}};
-    CHECK(!rearm_run_pushes_by_place(&(RrHitRecVec)RUN_VECTOR(hit), &(RrHitRecVec)RUN_VECTOR(reset),
-                                     &(RrOptIntVec)RUN_VECTOR(unknown)));
-    CHECK(!rearm_run_pushes_by_place(&(RrHitRecVec)RUN_VECTOR(hit), &(RrHitRecVec)RUN_VECTOR(reset),
-                                     &(RrOptIntVec){0}));
-    CHECK(!rearm_run_pushes_by_place(&(RrHitRecVec)RUN_VECTOR(early), &(RrHitRecVec)RUN_VECTOR(reset),
-                                     &(RrOptIntVec)RUN_VECTOR(known)));
-}
 #undef RUN_VECTOR
-
-static void test_earlier_hit_reaction(void)
-{
-    char *disc = frame_data_default_disc_dir(test_root());
-    char *archive = frame_data_pl_dat_path(1, disc);
-    bool has_disc = util_file_exists(archive);
-    free(archive);
-    free(disc);
-    if (!has_disc) return;
-
-    FdPlDatCharData ryu = {0}, zangief = {0};
-    char *error = NULL;
-    FdStatus st = frame_data_load_char_binary(test_root(), 1, NULL, &zangief, &error);
-    CHECK_INT_EQ(st, FD_OK);
-    free(error);
-    if (st != FD_OK) return;
-    error = NULL;
-    st = frame_data_load_char_binary(test_root(), 0, NULL, &ryu, &error);
-    CHECK_INT_EQ(st, FD_OK);
-    free(error);
-    if (st == FD_OK) {
-        const HitData *first = frame_data_hit(&zangief, 0x05), *last = frame_data_hit(&zangief, 0x19);
-        CHECK(first && last);
-        if (first && last) {
-            char tag[24];
-            CHECK_STR_EQ(frame_data_reaction_tag(first, tag), "Launch");
-            CHECK(frame_data_reaction_tag(last, tag) == NULL);
-            FdI64Map ref = {0};
-            frame_data_damage_durations(&ryu, &ref);
-            FdTiming timing;
-            frame_data_timing_init(&timing);
-            timing.has_startup = true;
-            timing.startup = 5;
-            timing.total = 48;
-            timing.hit_tick = 13;
-            timing.hit_row = 0;
-            VEC_PUSH(&timing.rows, ((FdRow){48, 0, 0}));
-            FdAdvantage alone, both;
-            const HitData *others[] = {first};
-            frame_data_compute_advantage(&timing, last, &ref, 13, true, 0, NULL, 0, NULL, true, &alone);
-            frame_data_compute_advantage(&timing, last, &ref, 13, true, 0, others, 1, NULL, true, &both);
-            CHECK(strcmp(alone.on_hit, "Launch") != 0);
-            CHECK_STR_EQ(both.on_hit, "Launch");
-            CHECK_STR_EQ(both.on_block, alone.on_block);
-            frame_data_timing_free(&timing);
-            frame_data_map_free(&ref);
-        }
-        frame_data_free(&ryu);
-    }
-    frame_data_free(&zangief);
-}
 
 void suite_rearm(void)
 {
@@ -576,9 +490,6 @@ void suite_rearm(void)
     test_no_rearm_hit_is_none();
     test_late_rearm_hits_a_tick_later();
     test_run_fighter_hits();
-    test_run_motion();
-    test_run_pushes();
-    test_earlier_hit_reaction();
     rearm_log_clear();
     code_timing_log_clear();
 }

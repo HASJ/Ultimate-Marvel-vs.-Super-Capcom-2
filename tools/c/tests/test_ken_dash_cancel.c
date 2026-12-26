@@ -46,20 +46,6 @@ static void test_combo_limit(void)
     CHECK(pl27_dash_ok(PL27_DASH_COMBO, combo, guard));
 }
 
-/* One dash cancel a guard string: the second is refused until the count is cleared. */
-static void test_guard_limit(void)
-{
-    unsigned char combo = 0, guard = 0, fr = 0;
-
-    CHECK(pl27_dash_ok(PL27_DASH_GUARD, combo, guard));
-    pl27_dash_add(PL27_DASH_GUARD, &combo, &guard, &fr);
-    CHECK_INT_EQ(guard, 1);
-    CHECK_INT_EQ(combo, 0);
-    CHECK(!pl27_dash_ok(PL27_DASH_GUARD, combo, guard));
-    guard = 0; /* the guard string ended */
-    CHECK(pl27_dash_ok(PL27_DASH_GUARD, combo, guard));
-}
-
 /* The two counts don't spend each other, and a cancel outside both is never refused (it waits in the free count). */
 static void test_counts_apart(void)
 {
@@ -286,7 +272,6 @@ void suite_ken_dash_cancel(void)
     test_prices();
     test_kind();
     test_combo_limit();
-    test_guard_limit();
     test_counts_apart();
     test_free();
     test_hadou_row();

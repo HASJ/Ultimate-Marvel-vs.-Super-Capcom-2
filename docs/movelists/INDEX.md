@@ -50,7 +50,7 @@ computed from `PLXX_DAT.BIN`.
 | 2a | [Storm](char_2a_storm.txt) | full | 34 | 34 | 0 |
 | 2b | [Sabretooth](char_2b_sabretooth.txt) | full | 26 | 26 | 0 |
 | 2c | [Magneto](char_2c_magneto.txt) | full | 33 | 32 | 0 |
-| 2d | [Shuma-Gorath](char_2d_shuma_gorath.txt) | full | 29 | 28 | 1 |
+| 2d | [Shuma-Gorath](char_2d_shuma_gorath.txt) | full | 32 | 28 | 1 |
 | 2e | [War Machine](char_2e_war_machine.txt) | full | 36 | 30 | 0 |
 | 2f | [Silver Samurai](char_2f_silver_samurai.txt) | full | 25 | 24 | 1 |
 | 30 | [Omega Red](char_30_omega_red.txt) | full | 26 | 25 | 0 |

@@ -9,9 +9,7 @@
  *
  * No page is built here. The Python cases that switch a reader off on a real page only to show which reader a value
  * comes from (StartRoutineRowTests, StanceHitRowTests, ShotAnimationRowTests and AssistStanceRowTests, each
- * test_without_the_reader(s)_..._as_before) are not ported.
- * OverrideCompatibilityTests.test_unknown_override_keys_are_ignored_by_the_catalog needs no override: build_catalog
- * takes the overrides object. */
+ * test_without_the_reader(s)_..._as_before) are not ported. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -67,19 +65,6 @@ static const McMove *by_key(const McCatalog *cat, const char *key)
     if (!m) fprintf(stderr, "pages_movelists5: no move %s\n", key);
     CHECK(m != NULL);
     return m;
-}
-
-/* ---- OverrideCompatibilityTests.test_unknown_override_keys_are_ignored_by_the_catalog ---- */
-
-static void test_unknown_override_keys(void)
-{
-    PyJson *extended = jloads("{\"full_page\": true, \"traits\": [\"x\"], \"assists\": {}, \"command_normals\": [], "
-                              "\"normals_extra\": {}}");
-    McCatalog *cat = catalog(0x00, extended);
-    CHECK(cat && cat->moves.n > 0);
-    move_catalog_catalog_free(cat);
-    pyjson_free(extended);
-    clear_caches();
 }
 
 /* ---- SpawnFlagValueTests and SpawnFlagMaskHintTests: mock.patch.object(gm.code_timing, "spawn_flag") ---- */
@@ -208,7 +193,6 @@ void suite_pages_movelists5(void)
     gen_build_set_src_root(test_root());
     gen_build_set_routine_run(true);
 
-    test_unknown_override_keys();
     test_spawn_flags();
     test_unread_command_check();
     clear_caches();

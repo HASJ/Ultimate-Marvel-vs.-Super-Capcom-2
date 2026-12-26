@@ -2,9 +2,9 @@
  * TooltipCoverageTests.test_the_named_fields_are_covered_on_label_and_input (tools/move_editor/test_tooltips.py).
  * The other cases of that class are in test_key_actions.c, test_app_assists.c and test_tooltip.c.
  *
- * Ryu (00) is loaded read only on a withdrawn root. Each label and each input gets its own check: a label needs one
- * widget with that text and a tooltip; a variable needs at least one entry, spinbox or combobox bound to it, and
- * each of those inputs needs a tooltip. */
+ * Ryu (00) is loaded read only on a withdrawn root. Each label and each variable gets its own check: a label needs one
+ * widget with that text and a tooltip; a variable needs at least one entry, spinbox or combobox bound to it. The
+ * inputs' own tooltips are checked by test_every_widget_has_a_tooltip (test_key_actions.c). */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -75,8 +75,6 @@ static void test_the_named_fields_are_covered_on_label_and_input(void)
                 if (strcmp(cls, "TEntry") && strcmp(cls, "TSpinbox") && strcmp(cls, "TCombobox")) continue;
                 if (!TKC_TRY(tk, all.v[i], "cget", "-textvariable") || strcmp(tkc_result(tk), VARS[v].var)) continue;
                 inputs++;
-                snprintf(expr, sizeof expr, "%s: input %s has a tooltip", VARS[v].name, all.v[i]);
-                test_check(__FILE__, __LINE__, tooltip_has(app->tips, all.v[i]), expr);
             }
             snprintf(expr, sizeof expr, "%s: an input is bound to it", VARS[v].name);
             test_check(__FILE__, __LINE__, inputs > 0, expr);

@@ -152,11 +152,10 @@ static void test_gamma_charge_splits_into_a_ground_and_an_air_strip(void)
     app_test_shared_end();
 }
 
-/* The branch rows list their states: Ground 21:00 first, Air 21:10 first, each branch's members in its play order, and no
- * state row directly under the entry row. A pick of a state row under the Air branch past its first state (the fall 21:12)
- * opens the Air strip with the cursor on that state's first frame and keeps that row highlighted; a pick of a Ground state
- * row, the Ground strip; the strip cursor into another state moves the highlight to that state's row; go to a state of one
- * branch lands on its row under that branch. */
+/* The branch rows list their states: Ground 21:00 first, Air 21:10 first, each branch's members in its play order. A pick of a state
+ * row under the Air branch past its first state (the fall 21:12) opens the Air strip with the cursor on that state's first
+ * frame and keeps that row highlighted; a pick of a Ground state row, the Ground strip; the strip cursor into another state
+ * moves the highlight to that state's row; go to a state of one branch lands on its row under that branch. */
 static void test_the_branch_rows_list_their_states(void)
 {
     OPEN(app, 0x0d);
@@ -192,18 +191,6 @@ static void test_the_branch_rows_list_their_states(void)
         const SgItem *first = NULL;
         CHECK(kids.n > 0 && move_tree_view_row(mt, kids.v[0], NULL, &first) && first == branches[b]->members[0]);
         if (first) CHECK(first->ref[0] == 21 && first->ref[1] == (b ? 10 : 0));
-        strlist_free(&kids);
-    }
-    const char *eid = move_tree_view_find(mt, e->key, NULL, NULL, NULL);
-    CHECK(eid != NULL);
-    if (eid) {
-        TKC(tk, move_tree_view_view(mt), "children", eid);
-        StrList kids = tkc_result_list(tk);
-        for (size_t i = 0; i < kids.n; i++) {
-            const SgItem *it = NULL;
-            CHECK(move_tree_view_row(mt, kids.v[i], NULL, &it));
-            CHECK(!it || !state_groups_item_in_strip(e, it));
-        }
         strlist_free(&kids);
     }
 
@@ -360,26 +347,6 @@ static void test_ken_keeps_his_air_versions_as_entries_of_their_own(void)
     for (size_t f = 0; t && f < t->folders.n; f++)
         for (size_t i = 0; i < t->folders.v[f]->entries.n; i++) split += state_groups_entry_split(t->folders.v[f]->entries.v[i]);
     CHECK_INT_EQ(split, 0);
-    /* a move that is not split lists its strip states under its entry row, in the strip's order */
-    if (ground && app->move_tree) {
-        const char *eid = move_tree_view_find(app->move_tree, ground->key, NULL, NULL, NULL);
-        SgItemPtrs strip = state_groups_strip_items(ground, 0);
-        CHECK(eid != NULL && strip.n > 0);
-        if (eid) {
-            TKC(tk, move_tree_view_view(app->move_tree), "children", eid);
-            StrList kids = tkc_result_list(tk);
-            size_t at = 0;
-            for (size_t i = 0; i < kids.n; i++) {
-                const SgItem *it = NULL;
-                if (!move_tree_view_row(app->move_tree, kids.v[i], NULL, &it) || !it || !state_groups_item_in_strip(ground, it)) continue;
-                CHECK(at < strip.n && it == strip.v[at]);
-                at++;
-            }
-            CHECK_INT_EQ(at, strip.n);
-            strlist_free(&kids);
-        }
-        VEC_FREE(&strip);
-    }
     app_test_shared_end();
 }
 

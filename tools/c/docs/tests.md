@@ -24,6 +24,7 @@ When both `pages_changed#2` and `pages_changed#4` are selected, the runner sched
 Part 4 rechecks and reuses the tree from a successful part 2 in the same scratch folder.
 It starts fresh when run alone, after a failure, or when part 3 ran in between.
 Part 3 keeps its independent reference build and damaged-index recovery run.
+The suite builds six characters as if they were all (`MVC2_GEN_TEST_ALL`, [gen_movelists](cmd/gen_movelists.md)), and a part whose first full run fails ends there.
 A child that ends without the line of a suite, or runs past the timeout, counts one failure per suite it did not report, and the runner names them;
 a share whose suites all reported still counts one failure, named, when its child was stopped at the timeout (for instance a helper process it left running), ended without its `total:` line, or exited with a code that disagrees with the failures it reported (0, else 1).
 The runner reads the last line of a suite and a `total:` line only after the last suite line (a test may echo another run's output), and writes the child's lines again in text mode (no doubled carriage returns);
@@ -39,7 +40,7 @@ The runner sets `MVC2_TEST_NO_TIMES=1` for the processes it starts, so that a te
 A test that needs the build directory asks `test_build_dir()`, not `test_tmp()`, whose folder differs per run and in a child.
 A suite that cannot run without the game's disc data (`ports/build-dist/disc`, which git does not hold, so a new worktree has none) starts with `if (!test_disc()) return;` (`tests/runner.c`):
 without the data the suite, or each part of a split one, counts one failure that names the folder and says to copy it from an installed build, and the other suites of the process still run.
-`c_data` asks it only in the case that patches an archive, since the rest of that suite reads the sources.
+`c_data` asks it only in the case that compares every character with its disc file, and runs on without it, since the rest of that suite reads the sources.
 The cases that skip themselves without a disc file print a note, as before (`art`, `frame_data_load`, `pl_dat_build`, `pl_spr_pack`, `sound_names`).
 Every top-level run (one started without `MVC2_TEST_TMP` in its environment) makes its own scratch folder `<build>/test_tmp/r_<pid>_<tick>` (hex) and puts it in `MVC2_TEST_TMP`, so its children and the helper processes its tests start inherit it,
 and two runs of the same build at once (two `tools_c_tests`, or `move_editor_tests` beside them) never share scratch files.
@@ -99,6 +100,7 @@ The suite `runner_shares` checks this with two top-level runs at once (its helpe
 - A hand-written pin in a test (`test_move_preview.c`, `test_routine_run.c`, `test_rearm.c`) calls `src_pin_line(root, file, function, fragment)` (`tests/fixtures/src_pin.c`): the file line of the first line of the function that holds the fragment, a piece of the statement (`->timer0 = `), not of a comment.
   It stops the run with a message naming file, function and fragment when one is missing.
 - The roster baseline `tests/preview_roster_baseline.inc` has the move's label, its total ticks and its span count after the two hashes; they are not compared, they are what a failure prints (`00 Stand LP (norm_5lp): total 13 -> 14, spans 5 -> 4`).
+  The suite also has a table of reviewed throws (`throw_cases`) with what their previews must say, and checks that a throw without its reach, or with a held hit that may kill, is refused.
   The capture program that writes the rows is `PREVIEW_ROSTER_CAPTURE` in `tests/test_preview_roster.c`; the compile line is in the file's header.
 - A number of the game that the move runner or a test assumes is read from the source, not copied: `lib/engine_values.h` holds the full vital (`ENGINE_VITAL_MAX`, 200) and the rows of `src/chrdef.c` that the runner copies (the first four rows of `vital_rate_tbl`, row 0 of `dm_hit_rate_tbl`, `def_rate_tbl[0]`), and the move runner (`lib/routine_run_*.c`) and the preview tests use its macros instead of a literal 200 or a copy of those rows.
   The suite `engine_values` (`tests/test_engine_values.c`, in the fast tier) reads `VITAL_MAX` of `include/pl_work.h` and those tables of `src/chrdef.c`, with `VITAL_PART( n )` evaluated as `n * VITAL_MAX / 144`, and fails naming the value that differs; a change of `VITAL_MAX` is one edit in the header of the table.
@@ -117,12 +119,11 @@ The suite `runner_shares` checks this with two top-level runs at once (its helpe
   Not read: the generated pages (`docs/movelists`, which keep their lines because a tool writes them), `docs/balance` (named already), the dated cause notes and snapshots, `docs/superpowers` (finished plans) and the roadmap (a record).
 - `sel_pose` (`tests/test_sel_pose.c`): the six tests of the former `tools/test_sel_pose.py` (deleted after `bd9d7e3`), which check `src/sel_pose.c` (the select preview's taunt and win poses) against `data/char_XX.c`, with the Python's messages.
   What they read equals the Python on the 59 rows.
-  The suite also writes `<build>/test_tmp/sel_pose/char_XX.txt`, one line per character.
 - `form_palettes` (`tests/test_form_palettes.c`): the ModeMovesTests of `tools/move_editor/test_form_palettes.py` for the four mode characters (01, 14, 22, 37):
   the catalog's forms block, the forms of the mode-only moves, and that a frame of each mode-only move draws in other colours in the mode (`ports/build-dist/disc/PLXX_DAT.BIN`).
   The C editor's form-selection tests are in `editor/tests/test_app_forms.c` (see also `editor/tests/ported_cases.md`); EngineFormulaTests are in `test_pl_dat.c`.
 - `pages_rearm` (`tests/test_pages_rearm.c`):
-  OtherHitsTests, RunHitsTests, RunMotionTests and RunPushTests of `tools/move_editor/test_rearm.py`, and the `reader_none`/`reader_error` cases of RearmRowTests and RunAdvantageRowTests as one case per class on one move each,
+  OtherHitsTests, RunMotionTests and RunPushTests of `tools/move_editor/test_rearm.py`, and the `reader_none`/`reader_error` cases of RearmRowTests and RunAdvantageRowTests as one case per class on one move each,
   on fresh builds of Ryu's page with the rearm readers' test overrides (`rearm_set_*_override`; NULL, the default, runs the real reader, and no program sets one).
   The MEASURED rows of the two classes pin real page rows and are not ported: `pages_generated` compares every generated file with the tracked one.
 - `pages_forms` (`tests/test_pages_forms.c`): SubsetWriteTests of `tools/move_editor/test_form_pages.py` on made-up pages, and DhalsimVariantsTests.test_untagged_measurement_does_not_overlay_a_variant on a copy of Dhalsim's shared page.
@@ -131,14 +132,14 @@ The suite `runner_shares` checks this with two top-level runs at once (its helpe
 - `pages_movelists` (`tests/test_pages_movelists.c`): the cases of `tools/test_movelists.py` on made-up input: the refill and loops cases on made-up animations, and MergeMeasuredTests on made-up measurements merged into a copy of Ryu's shared page.
   The cases that pin rows of real pages or check the structure of the written files are not ported: `pages_generated` stands in for them.
 - `pages_movelists3` (`tests/test_pages_movelists3.c`):
-  GeneratorTests.test_check_detects_damage (Ryu's shared page written to an out-root under `test_tmp()`; `gen_movelists --chars 00 --check` passes on it and fails once the .ml is damaged), the round trip of the override files, and the invuln label on made-up spans.
+  GeneratorTests.test_check_detects_damage (Ryu's shared page written to an out-root under `test_tmp()`; `gen_movelists --chars 00 --check` passes on it and fails once the .ml is damaged) and the invuln label on made-up spans.
 - `pages_movelists4` (`tests/test_pages_movelists4.c`): AutoMergeTests (4 cases) of `tools/test_movelists.py` with their literals.
   It runs `gen_movelists` (built next to the runner) four times, each on a fresh out-root under `test_tmp()` holding `tools/movelist_measured/char_00.txt` (`--chars 00`, merged or `--no-measured`), and reads the `.ml` it wrote (about 10 s).
 - `pages_movelists5` (`tests/test_pages_movelists5.c`): the cases of `tools/test_movelists.py` that `mock.patch` a reader on made-up input:
-  SpawnFlagValueTests and SpawnFlagMaskHintTests (`gen_build_set_spawn_flag_override`) and CatalogHitRowsTests' unread command check (`move_catalog_set_ck_level_map_override`), plus OverrideCompatibilityTests' unknown-keys case.
+  SpawnFlagValueTests and SpawnFlagMaskHintTests (`gen_build_set_spawn_flag_override`) and CatalogHitRowsTests' unread command check (`move_catalog_set_ck_level_map_override`).
   NULL, the default, runs the real reader; a test sets one and restores NULL, and no program sets one.
   No page is built (about 11 s).
-- `pages_routine_run` (`tests/test_pages_routine_run.c`): GeneratorTests.test_no_environment_variable_switches_the_run_off (on Hulk's sp_charge:LK row of the shared page) and StopGainRuleTests on made-up routines, from `tools/move_editor/test_routine_run.py`.
+- `pages_routine_run` (`tests/test_pages_routine_run.c`): StopGainRuleTests on made-up routines, from `tools/move_editor/test_routine_run.py`.
 - `pages_generated` (`tests/test_pages_generated.c`, `tests/pages_shared.h`): the pages the pages suites share, and every generated file against the tracked one.
   - The store holds every character's page, filled once per process by the first suite that asks for any page (`pages_shared_page`, `pages_shared_copy`):
     one run of the built `gen_movelists.exe` (next to the runner) with `--dump-pages <test_tmp>/store_<pid>_<tick> --no-measured --repo-root <repo>` (a folder of this process's own,

@@ -9,8 +9,8 @@
  *     structure has a free function. A "dict" is a StrMap in insertion order whose values are pointers to the structure.
  *   - Python's Optional[...] returns are a bool (false for None) with the value in an out parameter, or a NULL string.
  *   - Integers die on int64 overflow (util_die), as util.h says. c_eval lets nothing else die: it returns a status.
- *   - c_eval keeps the quirks of the Python (see csrc_eval.c): an operator evaluates `a << b` and `a >> b` eagerly, so every
- *     binary operator except `&&` and `||` gives a ValueError when its right operand is negative.
+ *   - c_eval keeps the quirks of the Python (see csrc_eval.c), but for negative right operands: they are computed like any
+ *     other, and a shift by a negative count is Unknown, where the Python raised ValueError for every operator but `&&` and `||`.
  *
  * Limits: an expression nested more than CSRC_MAX_DEPTH levels deep stops the program (Python raises RecursionError at a
  * depth that depends on its frame count); a `/` whose operands pass 2^53 in size stops the program (Python's int true
@@ -117,7 +117,7 @@ typedef struct {
     CEvalStatus status;
     int64_t value;   /* CEVAL_OK */
     char *msg;       /* CEVAL_UNKNOWN: the Unknown's message, malloc'ed */
-    const char *err; /* CEVAL_ERROR: the exception's name, a string literal ("ValueError") */
+    const char *err; /* CEVAL_ERROR: the exception's name, a string literal ("TypeError") */
 } CEvalResult;
 
 /* c_eval. Free the result with csrc_eval_free. */

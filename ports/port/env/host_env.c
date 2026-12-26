@@ -286,6 +286,7 @@ const HOST_ENV_ROW host_env_rows[] = {
 
     /* ---- the tools' own: read by programs of tools/c and by the scripts of ports/tools ---- */
     ROW("MVC2_GEN_JOBS", NUM, VALUE, TOOL, 0, "gen_movelists: child processes when --jobs is not given (1 to 64)"),
+    ROW("MVC2_GEN_TEST_ALL", LIST, VALUE, TOOL, 0, "gen_movelists, for its test: the characters that stand for all 59, 00,05"),
     ROW("MVC2_GEN_TEST_FAIL_CHAR", STR, VALUE, TOOL, 0, "gen_movelists, for its test: the children of that character fail on purpose"),
     ROW("MVC2_TEST_STORE", PATH, VALUE, TOOL, 0, "mvc2_test: the folder of the recorded results; unset: test-store beside the main checkout"),
     ROW("MVC2_TEST_RUN", BOOL, SET, TOOL, 0, "mvc2_test sets it for the commands it starts, and takes every other MVC2_ variable of the caller away; the game's sockets then listen on 127.0.0.1 only, and without it the self-checks and the test suites do not start"),
@@ -296,7 +297,6 @@ const HOST_ENV_ROW host_env_rows[] = {
     ROW("MVC2_SURVEY_CHARS", LIST, VALUE, TOOL, 0, "test_ground_air_survey: only those characters, 03,27"),
     ROW("MVC2_INPUT_LOG_COLD", STR, VALUE, TOOL, 0, "test_input_log: a cold run, <id>|<stamp path>[|<root>]"),
     ROW("MVC2_DUMP_SAMPLE", NUM, VALUE, TOOL, 0, "the catalog fixture dumper walks every K-th function of a file"),
-    ROW("MVC2_NO_ROUTINE_RUN", BOOL, SET, TOOL, 0, "set by a test of the routine run; nothing reads it"),
     ROW("MVC2_RULE_ROWS_BASELINE", PATH, VALUE, TOOL, 0, "the suite rule_rows_dump compares the 17 rule tables' dump with this folder (from rule_rows_dump --out)"),
 };
 

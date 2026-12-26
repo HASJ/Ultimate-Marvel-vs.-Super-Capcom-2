@@ -3,10 +3,11 @@
  * Exceptions become statuses. The parser and the evaluator return 0 for a value, 1 for Unknown (the message in
  * EvErr.msg) and 2 for another Python exception (its name in EvErr.err). c_eval's `||`/`&&` fallback catches Unknown only.
  *
+ * What C leaves undefined has no value here: a division by zero is Unknown "div0", a shift by a negative count Unknown "shift".
+ * The walker follows both branches of an `if` it cannot decide, so an expression meets values the game never gives it
+ * (`x - 24` with x still 0): a negative operand is a number like any other.
+ *
  * Quirks kept from the Python:
- *   - The binary operators build a dict of every operator's result before they pick one, so `a << b` and `a >> b` run for
- *     every operator but `&&` and `||`: a negative `b` raises ValueError whatever the operator is. The division by zero
- *     check comes first (Unknown "div0").
  *   - `/` is int(a / b) on floats, `%` floors, `~v` is -v - 1.
  *   - A table entry is evaluated with c_eval on the same env, so a table that names itself recurses without end in Python
  *     (RecursionError); here the nesting depth is limited to CSRC_MAX_DEPTH and the program stops.
@@ -409,7 +410,7 @@ static int ev(const Node *n, const CEnv *env, EvErr *e, int64_t *out)
     st = ev(n->b, env, e, &b);
     if (st) return st;
     if ((n->op == OP_DIV || n->op == OP_MOD) && b == 0) return unknown(e, "div0");
-    if (b < 0) return raise_err(e, "ValueError"); /* the dict's `a << b` and `a >> b` entries */
+    if ((n->op == OP_SHL || n->op == OP_SHR) && b < 0) return unknown(e, "shift");
     switch (n->op) {
     case OP_OR: *out = a | b; break;
     case OP_XOR: *out = a ^ b; break;

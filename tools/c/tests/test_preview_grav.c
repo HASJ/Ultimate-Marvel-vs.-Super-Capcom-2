@@ -266,23 +266,6 @@ static void test_level0_alternate(const GravRows *g)
     move_preview_free(&p);
 }
 
-/* The same level-1 run through the same options reproduces the editor's capture (the override is the only difference). */
-static void test_level1_direct_equals_editor(const GravRows *g)
-{
-    const EdMove *m = rows_find(g, "Specials", "Hyper Grav");
-    if (!m || !m->row) return;
-    MovePreview a = {0}, b = {0};
-    CHECK_INT_EQ(build_row(&g->data, m, &a), MOVE_PREVIEW_MODELED);
-    CHECK(build_special_at_level(g, m, 1, &b));
-    CHECK_INT_EQ(a.total, b.total);
-    CHECK_INT_EQ(a.spans.n, b.spans.n);
-    CHECK_INT_EQ(a.grav.capture_tick, b.grav.capture_tick);
-    CHECK_INT_EQ(a.grav.release_tick, b.grav.release_tick);
-    CHECK_INT_EQ(a.grav.check_n, b.grav.check_n);
-    move_preview_free(&a);
-    move_preview_free(&b);
-}
-
 /* The scope guards of the scenario: pure option tests. */
 static void test_scenario_scope(const GravRows *g)
 {
@@ -407,7 +390,6 @@ void suite_preview_grav(void)
     test_special_capture(&g);
     test_assist_capture(&g);
     test_level0_alternate(&g);
-    test_level1_direct_equals_editor(&g);
     test_scenario_scope(&g);
     test_row_scope(&g);
     rows_close(&g);

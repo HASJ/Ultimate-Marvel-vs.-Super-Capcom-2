@@ -4,7 +4,7 @@
  * set of versions is a bit mask over the walker's distinct versions in sorted order, so `sorted(allowed)` and `min(allowed)`
  * are the bit order. The Python's merged env dict (defs, the version's fields, the combo, the form) is a stack of layers.
  *
- * A c_eval that raises something other than Unknown (the Python lets a ValueError escape) leaves the walk through longjmp:
+ * A c_eval that raises something other than Unknown (the name `__tables__`, a TypeError) leaves the walk through longjmp:
  * the walker keeps the state the walk had reached, as the Python's does, and the strings the walk held at that moment leak.
  * An int64 overflow in c_eval stops the program (util.h). */
 #include <stdio.h>

@@ -287,10 +287,10 @@
     "code_timers": [
       "killerbee_init:2147 timer0 {'*': 32}",
       "killerbee_init:2148 timer1 {'*': 0}",
-      "killerbee_dive:2281 timer1 {'*': 1}",
-      "killerbee_dive:2295 timer0 {'*': 16}",
-      "killerbee_catch:2496 timer1 {'*': 8}",
-      "killerbee_keep:2512 timer1 {'*': 24}"
+      "killerbee_dive:2284 timer1 {'*': 1}",
+      "killerbee_dive:2298 timer0 {'*': 16}",
+      "killerbee_catch:2499 timer1 {'*': 8}",
+      "killerbee_keep:2515 timer1 {'*': 24}"
     ]
   },
   {
@@ -327,7 +327,7 @@
     },
     "note": "",
     "code_timers": [
-      "shaft_up:2823 timer0 {'*': 0}"
+      "shaft_up:2826 timer0 {'*': 0}"
     ]
   },
   {
@@ -362,10 +362,10 @@
     "code_timers": [
       "killerbee_init:2147 timer0 {'*': 32}",
       "killerbee_init:2148 timer1 {'*': 0}",
-      "killerbee_dive:2281 timer1 {'*': 1}",
-      "killerbee_dive:2295 timer0 {'*': 16}",
-      "killerbee_catch:2496 timer1 {'*': 8}",
-      "killerbee_keep:2512 timer1 {'*': 24}"
+      "killerbee_dive:2284 timer1 {'*': 1}",
+      "killerbee_dive:2298 timer0 {'*': 16}",
+      "killerbee_catch:2499 timer1 {'*': 8}",
+      "killerbee_keep:2515 timer1 {'*': 24}"
     ]
   }
 ]

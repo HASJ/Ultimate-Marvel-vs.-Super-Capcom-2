@@ -1,8 +1,9 @@
 """Replay the super tag cases (Magneto with Akuma and Ken, and with Strider and Akuma) and the counter tag's timing with the Windows port.
 
 A super tag is an assist button pressed in the middle of the point's hyper combo while that partner is off the
-screen. Every case is one measurement job run by its own game process with `MVC2_GRAV_TRACE`, whose log lines
-(`CTAG`, `TAGFREEZE`, `TAGPORTRAIT`, `TAGCTRL`; src/pl_tag.c) say the frame of each step."""
+screen. Every case is one measurement job or more, and the cases with the same partners are played by one run of the game,
+with `MVC2_GRAV_TRACE`, whose log lines (`CTAG`, `TAGFREEZE`, `TAGPORTRAIT`, `TAGCTRL`; src/pl_tag.c) say the frame of
+each step. A case reads the trace and the log lines of its own jobs only."""
 
 import argparse
 from datetime import datetime, timezone
@@ -60,6 +61,61 @@ def read_log(text):
                 fields["what"] = m[2].split()[1] if len(m[2].split()) > 1 else ""
             log.append((m[1], fields))
     return log
+
+
+def split_log(text):
+    """The lines of the game's log by the job that wrote them, by the job's name: the `MEASURE_MOVELIST job` line ends a job's own. A refused job has none."""
+    jobs, own = {}, []
+    for line in text.splitlines():
+        if m := re.search(r"MEASURE_MOVELIST job \w+ (\S+) ", line):
+            jobs[m[1]], own = own, []
+        else:
+            own.append(line)
+    return jobs
+
+
+def jobs_of(name, inputs, setup, expect):
+    """A case's CHAR line and its JOB lines by the job's name: one named as the case, or for a list of inputs `<case>_<number>` each."""
+    section = "NORM" if name.startswith("counter_tag") else "HYPER"
+    char = "CHAR\t" + "\t".join(expect.get("char", (MAGNETO, "Magneto")))
+    if not isinstance(inputs, list):
+        return char, {name: f"JOB\t{name}\t{section}\t{inputs}\tauto\t{setup}"}
+    tags = expect.get("tags", [""] * len(inputs))
+    return char, {f"{name}_{i}": f"JOB\t{name}_{i}\t{section}\t{one}\tauto\t{setup}" + (f",{tag}" if tag else "") for i, (one, tag) in enumerate(zip(inputs, tags))}
+
+
+def play(home, out, env, run, cases):
+    """Plays the jobs of the cases ({name: jobs_of}) in one run of the game, character by character. Returns each job's trace rows and log lines by the
+    job's name, and by the case's name what kept its jobs from being played: a run that crashed says nothing sure about any of its cases, so it fails them all."""
+    manifest = ["MVC2MJOB 1"]
+    for char in dict.fromkeys(char for char, _ in cases.values()):
+        manifest += [char] + [line for own, jobs in cases.values() if own == char for line in jobs.values()]
+    names = [line.split("\t")[1] for line in manifest if line.startswith("JOB\t")]
+    (home / "jobs.txt").write_text("\n".join(manifest) + "\n", encoding="ascii")
+    trace = out / f"{run}.trace"
+    (home / "mvc2.log").unlink(missing_ok=True)
+    code = subprocess.run([home / "mvc2dc.exe", "--measure-movelist=jobs.txt", "--measure-out=results.txt"], cwd=home,
+                          env={**env, "MVC2_MEASURE_TRACE": str(trace)}, creationflags=subprocess.CREATE_NO_WINDOW, timeout=300).returncode
+    text = ""
+    if not code or (home / "mvc2.log").exists():
+        text = shutil.copy2(home / "mvc2.log", out / f"{run}.log").read_text(encoding="utf-8", errors="replace")
+    logs = split_log(text)
+    # a job the game refuses plays nothing, and one that could not start clean plays on from the job before it; the game still ends with 0
+    errors = []
+    for m in re.finditer(r"MEASURE_MOVELIST FAIL (.+?): (.*)|\bF5ERR (\S+) (.*)", text):
+        who = m[1] or m[3]
+        if line := re.fullmatch(r"line (\d+)", who):
+            who = manifest[int(line[1]) - 1].split("\t")[1]
+        errors.append((who, f"refused: {who}: {m[2]}" if m[1] else f"error: {who}: {m[4]}"))
+    if code:
+        at = next((name for name in names if name not in logs and name not in dict(errors)), None)
+        crash = f"the game ended with exit code {code} in the run {run}, which plays this case too, " + (f"at the job {at}" if at else "after its last job")
+        return {}, {}, {case: [crash] for case in cases}
+    traces, faults = read_traces(trace.read_text(encoding="utf-8")), {}
+    for case, (_, jobs) in cases.items():
+        # an error that names none of the jobs (a character's boot) is every case's
+        faults[case] = [error for who, error in errors if who in jobs or who not in names] or [f"not played: {name}" for name in jobs if name not in logs or name not in traces]
+    return traces, logs, faults
 
 
 def costs_of(rows):
@@ -283,31 +339,31 @@ def main():
     failed = not_run = False
     results = {}
     try:
+        cases = {name: case for name, case in cases.items() if not only or name in only}
+        # the run that plays each case: one for each pair of partners, and one of its own for the case that is drawn
+        run_of = {name: name if args.shot_token and name == args.shot_case else "partners_" + case[2].replace(",", "_") for name, case in cases.items()}
+        runs = {}
         for name, (inputs, setup, partners, kind, expect) in cases.items():
-            if only and name not in only:
-                continue
-            if kind in ("hits", "chase"):
-                job = ["MVC2MJOB 1", "CHAR\t" + "\t".join(expect["char"])] + [f"JOB\t{name}_{i}\tHYPER\t{one}\tauto\t{setup}" + (f",{tag}" if tag else "") for i, (one, tag) in enumerate(zip(inputs, expect["tags"]))]
-            elif isinstance(inputs, list):
-                job = ["MVC2MJOB 1", f"CHAR\t{MAGNETO}\tMagneto"] + [f"JOB\t{name}_{i}\tHYPER\t{one}\tauto\t{setup}" for i, one in enumerate(inputs)]
-            elif name.startswith("counter_tag"):
-                job = ["MVC2MJOB 1", f"CHAR\t{MAGNETO}\tMagneto", f"JOB\t{name}\tNORM\t{inputs}\tauto\t{setup}"]
-            else:
-                job = ["MVC2MJOB 1", "CHAR\t" + "\t".join(expect.get("char", (MAGNETO, "Magneto"))), f"JOB\t{name}\tHYPER\t{inputs}\tauto\t{setup}"]
-            (home / "jobs.txt").write_text("\n".join(job) + "\n", encoding="ascii")
-            env = {**env_base, "MVC2_MEASURE_P1_PARTNERS": partners, "MVC2_MEASURE_TRACE": str(out / f"{name}.trace")}
-            if args.shot_token and name == args.shot_case:
-                env["MVC2_SHOT"] = args.shots or ""
-                job[-1] += "," + args.shot_token
-                (home / "jobs.txt").write_text("\n".join(job) + "\n", encoding="ascii")
-            subprocess.run([home / "mvc2dc.exe", "--measure-movelist=jobs.txt", "--measure-out=results.txt"],
-                           cwd=home, env=env, creationflags=subprocess.CREATE_NO_WINDOW, check=True, timeout=300)
-            shutil.copy2(home / "mvc2.log", out / f"{name}.log")
-            jobs = read_traces((out / f"{name}.trace").read_text(encoding="utf-8"))
+            run = run_of[name]
+            if run not in runs:
+                env = {**env_base, "MVC2_MEASURE_P1_PARTNERS": partners}
+                played = {one: jobs_of(one, cases[one][0], cases[one][1], cases[one][4]) for one in cases if run_of[one] == run}
+                if run == name:
+                    env["MVC2_SHOT"] = args.shots or ""
+                    own = played[name][1]
+                    own[list(own)[-1]] += "," + args.shot_token
+                runs[run] = play(home, out, env, run, played)
+            traces, logs, faults = runs[run]
+            own = jobs_of(name, inputs, setup, expect)[1]
+            jobs = {one: traces[one] for one in own if one in traces}
             rows = ([{}] + list(jobs.values()))[-1]
-            log = read_log((out / f"{name}.log").read_text(encoding="utf-8", errors="replace"))
-            # a job the game refuses plays nothing, and the game still ends with 0
-            problems = [f"refused: {m[1]}" for m in re.finditer(r"MEASURE_MOVELIST FAIL (.*)", (out / f"{name}.log").read_text(encoding="utf-8", errors="replace"))]
+            log = read_log("\n".join(line for one in own for line in logs.get(one, [])))
+            results[name] = (rows, log)
+            problems = faults[name]
+            if problems:
+                failed = True
+                lines.append(f"- {name} failed. Problems: {problems}.")
+                continue
             note = ""
             if kind == "counter":
                 fire = [int(f["f"]) for n, f in log if n == "CTAG" and f["what"] == "fire"]
@@ -456,7 +512,6 @@ def main():
                     note = (f"points {points}, gauge costs {costs}, freeze {len(freeze)} frames not inverted, control "
                             f"{wait} frames after the tag, ran {ran:.1f} dots, hyper combo {hyper_ticks(rows, slot)} ticks, "
                             f"old point's hyper ends at tick {finish}, it leaves at tick {left}.")
-            results[name] = (rows, log)
             failed |= bool(problems)
             lines.append(f"- {name} {'failed' if problems else 'passed'}. {note}" + (f" Problems: {problems}." if problems else ""))
         # The Gold Tag at turbo speed: the window is three displayed frames wherever turbo's extra steps fall

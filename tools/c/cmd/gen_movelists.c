@@ -818,10 +818,11 @@ static void remove_stamp(const char *out_root, int64_t id)
 /* Are ids exactly the 59 characters, in order (what --changed selects when every character is stale)? */
 static bool all_characters(const GenCharIds *ids)
 {
-    if (ids->n != GEN_ALL_CHARS) return false;
-    for (size_t i = 0; i < ids->n; i++)
-        if (ids->v[i] != (int64_t)i) return false;
-    return true;
+    GenCharIds all = gen_outputs_all_chars();
+    bool same = ids->n == all.n;
+    for (size_t i = 0; same && i < ids->n; i++) same = ids->v[i] == all.v[i];
+    VEC_FREE(&all);
+    return same;
 }
 
 /* The files of the mismatch report that belong to one character, noted in its log (written by this run or left there). */
@@ -920,7 +921,7 @@ int main(int argc, char **argv)
     }
     if (!out_root) out_root = root;
     if (!repo_root) repo_root = root;
-    GenCharIds chars = gen_page_parse_chars(spec);
+    GenCharIds chars = spec && *spec ? gen_page_parse_chars(spec) : gen_outputs_all_chars();
     int result = 0;
     if (check) {
         result = check_outputs(out_root, &chars);

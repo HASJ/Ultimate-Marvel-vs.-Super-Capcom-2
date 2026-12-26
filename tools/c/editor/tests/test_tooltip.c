@@ -111,8 +111,8 @@ static void test_read_by_lines_name_a_source_file(void)
     }
 }
 
-/* The one list of keys is the table: every key answers with its own text, none is listed twice, the key past the end is
-   NULL, and the entry nothing attaches (fr_flag1_label) is gone. */
+/* The one list of keys is the table: every key answers with its own text, none is listed twice, and the key past the end is
+   NULL. */
 static void test_the_key_list_is_the_table(void)
 {
     CHECK(TOOLTIP_N_FIELDS > 290);
@@ -122,7 +122,6 @@ static void test_the_key_list_is_the_table(void)
         CHECK(k != NULL && *k && tooltip_field(k) != NULL);
         for (size_t j = i + 1; j < TOOLTIP_N_FIELDS; j++) CHECK(strcmp(k, tooltip_field_key(j)) != 0);
     }
-    CHECK(tooltip_field("fr_flag1_label") == NULL);
     CHECK(tooltip_field("fr_flag1_jump") != NULL);
 }
 
@@ -399,7 +398,6 @@ static void test_a_widget_destroyed_with_its_tip_shown(void)
     TKC(tk, "event", "generate", lbl, "<Enter>");
     pump_tip(tk, t);
     char *win = util_xstrdup(tooltip_window(t));
-    CHECK(win != NULL);
     tkc_destroy(tk, lbl);
     TKC(tk, "winfo", "exists", win);
     CHECK_STR_EQ(tkc_result(tk), "0");

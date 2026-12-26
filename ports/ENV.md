@@ -73,6 +73,7 @@ logged at start-up.
 | `MVC2_GD_PROGS` | switch | number, not 0 | port |  | GD reader keeps the program files; on when not 0 |
 | `MVC2_GD_SEEK` | number | the value | port |  | the GD drive's simulated seek time |
 | `MVC2_GEN_JOBS` | number | the value | tools |  | gen_movelists: child processes when --jobs is not given (1 to 64) |
+| `MVC2_GEN_TEST_ALL` | list | the value | tools |  | gen_movelists, for its test: the characters that stand for all 59, 00,05 |
 | `MVC2_GEN_TEST_FAIL_CHAR` | text | the value | tools |  | gen_movelists, for its test: the children of that character fail on purpose |
 | `MVC2_GL1` | text | the value | port |  | words that switch parts of the OpenGL 1 renderer |
 | `MVC2_GPUCOUNT` | switch | off only for number 0 | port |  | GPU renderer: 0 draws every layer with no count |
@@ -160,7 +161,6 @@ logged at start-up.
 | `MVC2_NET_TEST_DESYNC` | number | the value | port | tests | test runs: this side alone holds left for 30 frames from that frame |
 | `MVC2_NET_TEST_FAIL_OPEN` | number | the value | port | tests | match n's session fails to open |
 | `MVC2_NET_TEST_ROUND30` | switch | set at all | port | tests uncached | a 30-second round at the first match; net_match_check.c sets it itself with _putenv, so it is read every time |
-| `MVC2_NO_ROUTINE_RUN` | switch | set at all | tools |  | set by a test of the routine run; nothing reads it |
 | `MVC2_OBJLOG` | text | the value | port |  | logs the objects drawn |
 | `MVC2_OSC` | text | the value | port |  | HOST or HOST:PORT (9000) that OSC messages go to; off or 0: none; wins over mvc2.cfg's osc |
 | `MVC2_OSC_HOST` | text | the value | port |  | OSC's host; with MVC2_OSC_PORT it replaces MVC2_OSC |

@@ -15,7 +15,7 @@ Assists
   ------+------------------+------------+--------------------+--------------------------------
   Alpha | Mystic Stare (H) | Projectile | Hyper Mystic Smash | Pos:+80, Dmg:2, Mid, Projectile
   Beta  | Mystic Smash     | Expansion  | Hyper Mystic Smash | Pos:+48, Dmg:4, Mid, Launch
-  Gamma | Mystic Stare (H) | Balance    | Hyper Mystic Smash | Pos:+80, Dmg:2, Mid, Projectile
+  Gamma | Mystic Ray       | Balance    | Hyper Mystic Ray   | Pos:+80, Dmg:4, Mid
 
 Normals
 -------
@@ -49,15 +49,17 @@ Command Normals
 
 Specials
 --------
-  Move                    | Input       | St | Act | Rec | Hit    | Blk | Src | Properties
-  ------------------------+-------------+----+-----+-----+--------+-----+-----+--------------------
-  Mystic Stare (LP)       | [4]6+LP     | 12 | 1   | 43  | +4     | -3  | [M] | Projectile
-  Mystic Stare (HP)       | [4]6+HP     | 16 | 1   | 47  | +2     | -4  | [M] | Projectile
-  Mystic Smash (LK)       | [4]6+LK     | 25 | 13  | 24  | Launch | -22 | [M] |
-  Mystic Smash (HK)       | [4]6+HK     | 41 | 15  | -   | Launch | -   | [M] | Calc:Hit
-  Mystic Smash (air) (LK) | air [4]6+LK | 49 | 10  | -   | Launch | -   | [C] |
-  Mystic Smash (air) (HK) | air [4]6+HK | 49 | 10  | -   | Launch | -   | [M] | Calc:St/Act/Hit
-  Devitalization          | 63214+K     | -  | -   | 33  | -      | -   | [M] | Invuln:34-87F,Throw
+  Move                    | Input        | St | Act | Rec | Hit    | Blk | Src | Properties
+  ------------------------+--------------+----+-----+-----+--------+-----+-----+--------------------
+  Mystic Stare (LP)       | 4,6+LP       | 12 | 1   | 43  | -6     | -3  | [M] | Projectile
+  Mystic Stare (HP)       | 4,6+HP       | 16 | 1   | 47  | -8     | -4  | [M] | Projectile
+  Mystic Smash (LK)       | 236+LK       | 25 | 13  | 24  | Launch | -22 | [M] |
+  Mystic Smash (HK)       | 236+HK       | 41 | 15  | -   | Launch | -   | [M] | Calc:Hit
+  Mystic Smash (air) (LK) | air 236+LK   | 5  | 10  | -   | Launch | -   | [C] |
+  Mystic Smash (air) (HK) | air 236+HK   | 5  | 10  | -   | Launch | -   | [M] | Calc:St/Act/Hit
+  Devitalization          | 63214+K      | -  | -   | 33  | -      | -   | [M] | Invuln:34-87F,Throw
+  Mystic Ray              | 28+P         | -  | -   | -   | -      | -   | [-] |
+  Mystic Sniper           | [LP] release | -  | -   | -   | -      | -   | [-] |
 
 Hypers
 ------
@@ -65,6 +67,7 @@ Hypers
   -------------------+--------+----+-----+-----+--------+-----+-----+-------------------------------
   Chaos Dimension    | 236+PP | 8  | 13  | 8   | Launch | -10 | [M] | Overhead,Dur:500F,Calc:Hit/Blk
   Hyper Mystic Smash | 236+KK | 21 | 1   | 135 | KD     | -36 | [M] | Projectile
+  Hyper Mystic Ray   | 214+PP | -  | -   | -   | -      | -   | [-] | Hard KD
 
 [M] = measured in game, [C] = computed from the character data, [-] = no frame data
 

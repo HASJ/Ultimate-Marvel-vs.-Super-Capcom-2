@@ -1,8 +1,5 @@
 /* test_sel_pose: the former tools/test_sel_pose.py (deleted after bd9d7e3), the check of src/sel_pose.c (the select preview's taunt and win pose table)
- * against the character data, one C test for each of its six tests with the same messages.
- *
- * It also writes <test_tmp>/sel_pose/char_XX.txt, one line per row (one file per character) with what the tests read (the row's fields and whether each
- * taunt and win is in the data), which was compared once with handoff/py/sel_pose_ref.py on the real data. */
+ * against the character data, one C test for each of its six tests with the same messages. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -204,32 +201,6 @@ static void test_row_without_win_says_why(void)
         if (rows[i].n == 0) CHECK(strstr(rows[i].tail, "no win:") != NULL);
 }
 
-/* <test_tmp>/sel_pose/char_XX.txt: "<id> <group> <no> <n> listed <a,b,..> taunt <-|?|0|1> wins <0|1,...> no_taunt <0|1> no_win <0|1>" */
-static void write_dump(void)
-{
-    char *dir = util_path_join(test_tmp(), "sel_pose");
-    util_mkdirs(dir);
-    for (size_t i = 0; i < nrows; i++) {
-        const SelRow *r = &rows[i];
-        const char *name = group_table(r->group);
-        char fname[32];
-        char *path;
-        StrBuf sb;
-        sb_init(&sb);
-        snprintf(fname, sizeof fname, "char_%02x.txt", (int)r->id);
-        path = util_path_join(dir, fname);
-        sb_printf(&sb, "%02x %s %lld %lld listed ", (int)r->id, r->group, (long long)r->no, (long long)r->n);
-        for (size_t a = 0; a < r->nlisted; a++) sb_printf(&sb, a ? ",%lld" : "%lld", (long long)r->listed[a]);
-        sb_printf(&sb, " taunt %s wins ", !strcmp(r->group, "N") ? "-" : !name ? "?" : present(r->id, name, r->no) ? "1" : "0");
-        for (size_t a = 0; a < r->nwins; a++) sb_printf(&sb, a ? ",%d" : "%d", present(r->id, "win", r->listed[a]) ? 1 : 0);
-        sb_printf(&sb, " no_taunt %d no_win %d\n", strstr(r->tail, "no taunt:") ? 1 : 0, strstr(r->tail, "no win:") ? 1 : 0);
-        CHECK(util_write_bytes(path, sb.s, sb.len));
-        sb_free(&sb);
-        free(path);
-    }
-    free(dir);
-}
-
 void suite_sel_pose(void)
 {
     read_rows();
@@ -239,7 +210,6 @@ void suite_sel_pose(void)
     test_wins_exist_in_character_data();
     test_row_without_taunt_says_why();
     test_row_without_win_says_why();
-    write_dump();
     for (size_t i = 0; i < nrows; i++) {
         free(rows[i].group);
         free(rows[i].tail);

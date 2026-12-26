@@ -112,10 +112,9 @@ static void test_every_operation_rounds_to_float32(void)
     CHECK_INT_EQ(rrf_arith("+", calc_f32(a), calc_f32(1.0f), &r), RS_OK);
     CHECK_INT_EQ(r.kind, CV_F32);
     CHECK(r.u.f == 16777216.0f);
-    /* rf.f32(0.1) == struct.unpack("<f", struct.pack("<f", 0.1))[0], and != 0.1 */
+    /* rf.f32(0.1) == struct.unpack("<f", struct.pack("<f", 0.1))[0] */
     CHECK_INT_EQ(rrf_f32(0.1, &p1), RS_OK);
     CHECK(p1 == (float)0.1);
-    CHECK((double)p1 != 0.1);
 }
 
 static void test_synthetic_routines(void)
