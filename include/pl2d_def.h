@@ -29,6 +29,7 @@
 #define PL2D_SNIPER_COST   36   /* gauge points to cancel Mystic Smash or Mystic Stare into it */
 #define PL2D_RAY_RADIUS 12.0f
 #define PL2D_HRAY_RADIUS 19.2f
+#define PL2D_HRAY_CLOSE 120.0f	/* up to here from the eye, its first frame can't be guarded with a direction held only since the flash (pl2d_hray_guard_ck) */
 extern void pl2d_eyes_ray_hit( PLAYER_WORK *em_w, PLAYER_WORK *ray ) ;	/* src/shl2d_00.c */
 #define PL2D_IS_RAY( w ) ( ( w )->chain_no == CHAIN_SHL && ( w )->ef_no == PL2D_RAY_EF )
 
@@ -50,6 +51,7 @@ _Static_assert( sizeof( PL2D_RAY_W ) <= sizeof( MATRIX ), "PL2D_RAY_W exceeds ob
 #endif
 
 void pl2d_ray_hit( PLAYER_WORK *ray, PLAYER_WORK *dm, Uint16 no, Float *len ) ;
+int pl2d_hray_guard_ck( PLAYER_WORK *dm_w, PLAYER_WORK *at_w ) ;	/* src/s_pl2d.c */
 
 /* atck_no: the character's own records in the hit table, after the common ATCK_ ones */
 #define	pl2d_at_crouch_mp_2		0x19	/* Second hit of the crouching medium punch */

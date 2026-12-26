@@ -1652,6 +1652,41 @@ void pl2d_ray_hit( PLAYER_WORK *ray, PLAYER_WORK *dm, Uint16 no, Float *len )
 	}
 }
 
+/****************************************************************/
+/*			Whether a player guards Hyper Mystic Ray out of the	*/
+/*			stop its flash leaves them in (hyper_ef_nml_move,	*/
+/*			src/hyper_ef.c). In it no guard can start, and it	*/
+/*			lasts longer than the beam takes to come: a player	*/
+/*			who holds back, in an act a guard could start from,	*/
+/*			guards here instead. Not on the beam's first frame	*/
+/*			when the nearest edge of their body is within		*/
+/*			PL2D_HRAY_CLOSE of the eye. One already guarding is	*/
+/*			guard_ck's (src/pl_dmg.c), which calls this			*/
+/****************************************************************/
+int pl2d_hray_guard_ck( PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
+{
+	Sint16 *no = &dm_w->frame_box->body_box0 ;
+	Float gap = 0.0f ;
+	int i, n = 0 ;
+
+	if( !PL2D_IS_RAY( at_w ) || PL2D_RAY( at_w )->kind != PL2D_RAY_HYPER || dm_w->cpu_flag || dm_w->routine_1 != PL_NORM ) return 0 ;
+	if( dm_w->act_st > N_BACK_DASH && dm_w->act_st != N_SJUMP && dm_w->act_st != N_SJUMP_AIR && dm_w->act_st != N_FALL ) return 0 ;
+	if( !pl_guard_dir_ck( dm_w ) ) return 0 ;
+	if( at_w->master_w->routine_3 || at_w->master_w->timer0 ) return 1 ;	/* past the first frame */
+	for( i = 0 ; i < 4 ; i ++ ){
+		HIT_BOX *b = &dm_w->hit_box_tbl[no[i] & BOX_MASK] ;
+		Float x ;
+
+		if( !( no[i] & BOX_MASK ) || !b->w || !b->h ) continue ;
+		x = dm_w->pos.x + DOT_X( b->x * dm_w->scale.x ) * ( dm_w->disp_dir ? -1 : 1 ) - PL2D_RAY( at_w )->hit_x ;
+		if( !at_w->disp_dir ) x = -x ;
+		x -= DOT_X( b->w * dm_w->scale.x ) ;
+		if( !n || x < gap ) gap = x ;
+		n ++ ;
+	}
+	return gap > PL2D_HRAY_CLOSE ;
+}
+
 static void ray_move( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *pl = ew->master_w ;

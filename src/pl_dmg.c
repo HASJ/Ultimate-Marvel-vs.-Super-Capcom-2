@@ -60,6 +60,7 @@ static Uint8 guard_ck( PLAYER_WORK *dm_w, PLAYER_WORK *at_w );
 static int dummy_guard_ck( PLAYER_WORK *dm_w, PLAYER_WORK *at_w );
 #endif
 static int auto_guard_ck( PLAYER_WORK *dm_w, PLAYER_WORK *at_w );
+static int hray_guard_ck( PLAYER_WORK *dm_w, PLAYER_WORK *at_w );
 static int guard_ng_ck( PLAYER_WORK *dm_w );
 static int guard_prot_ck( PLAYER_WORK *dm_w, PLAYER_WORK *at_w );
 static void guard_prot_set( PLAYER_WORK *dm_w, PLAYER_WORK *at_w );
@@ -247,7 +248,8 @@ void pl_damage( PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
 			if( dm_w->vital_new ) return ;
 		}
 #endif
-		if( ( pl_guard_ok( dm_w ) && guard_ck( dm_w, at_w ) ) || auto_guard_ck( dm_w, at_w ) || guard_prot_ck( dm_w, at_w ) ){
+		if( ( pl_guard_ok( dm_w ) && guard_ck( dm_w, at_w ) ) || auto_guard_ck( dm_w, at_w ) || guard_prot_ck( dm_w, at_w )
+		 || hray_guard_ck( dm_w, at_w ) ){
 			guard_set( dm_w, at_w ) ;
 			if( dm_w->vital_new ) return ;
 		}
@@ -731,6 +733,17 @@ static int guard_prot_ck( PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
 #ifdef HOST_PORT
 	if( pl_guard_trace_on() ) host_log( "GUARDTRACE f=%u protected pl%d kind=%02x left=%d", host_frame(), dm_w->pl_no, dm_w->hit_data_adrs->atck_kind, dm_w->guard_prot_timer ) ;
 #endif
+	return 1 ;
+}
+
+/*==============================================================*/
+/*			Hyper Mystic Ray, guarded in the stop its flash		*/
+/*			leaves the player in								*/
+/*==============================================================*/
+static int hray_guard_ck( PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
+{
+	if( !pl2d_hray_guard_ck( dm_w, at_w ) || guard_ng_ck( dm_w ) ) return 0 ;
+	guard_mark_set( dm_w, at_w ) ;
 	return 1 ;
 }
 
