@@ -10,6 +10,7 @@
 #include "build_inputs.h"
 #include "char_reach.h"
 #include "code_hash.h"
+#include "game_data.h"
 #include "input_log.h"
 #include "netplay_test.h"
 #include "pl_dat_build.h"
@@ -56,7 +57,10 @@ struct TestTree {
     bool ran;
     StrMap hashes; /* "E" or "C" and the path: Hashed */
     StrMap lists;  /* the path of a build_inputs file: List */
-    StrMap paintings; /* the name: twice the round it was compared in, and 1 when it is current */
+    GameData data_files; /* the install's list */
+    char *data_files_err; /* why it cannot be read */
+    unsigned data_files_round;
+    StrMap made; /* an installed file that the build made: twice the round it was compared in, and 1 when it is current */
     StrList files; /* what git knows of and what it does not ignore */
     unsigned files_round;
     CharReach *reach; /* of the sources whose hash is reach_of */
@@ -183,7 +187,7 @@ TestTree *test_tree_open(const char *root, const char *memory)
     t->round = 1;
     smap_init(&t->hashes);
     smap_init(&t->lists);
-    smap_init(&t->paintings);
+    smap_init(&t->made);
     if (memory) {
         t->memory = util_xstrdup(memory);
         read_memory(t);
@@ -209,7 +213,9 @@ void test_tree_close(TestTree *t)
     }
     smap_free(&t->hashes);
     smap_free(&t->lists);
-    smap_free(&t->paintings);
+    smap_free(&t->made);
+    game_data_free(&t->data_files);
+    free(t->data_files_err);
     strlist_free(&t->files);
     char_reach_free(t->reach);
     free(t->root);
@@ -602,77 +608,75 @@ static int data_of(const char *name)
     return _stricmp(again, name) == 0 ? (int)id : -1;
 }
 
-/* The number of a painting's fighter ("id" in its .json, two hex digits) and the painter's name: the source files of
- * PLXX.PNT. False when no fighter has that number. */
-static bool painting_sources(TestTree *t, const char *name, StrList *out)
+/* The install's list of its data files, read once in a round. NULL when it is damaged. */
+static const GameData *data_files_of(TestTree *t)
 {
-    static const char MAPS[] = "assets/portraits/maps/v2";
-    char *dir = test_files_join(t->root, MAPS);
-    StrList files = {0};
-    bool found = _stricmp(name, "GLOW.PNT") == 0;
-    if (found) {
-        strlist_push(out, "assets/portraits/cutin/glow.png");
-        strlist_push(out, "assets/portraits/cutin/glow_team.png");
-    } else if (test_files_list(dir, false, &files)) {
-        for (size_t i = 0; i < files.n && !found; i++) {
-            char *path = test_files_join(dir, files.v[i]), *text = NULL;
-            const char *id;
-            if (util_endswith(path, ".json") && (text = test_files_read_text(path)) && (id = strstr(text, "\"id\""))) {
-                id = strchr(id + 4, '"');
-                found = id && strlen(name) == 8 && _strnicmp(id + 1, name + 2, 2) == 0;
-            }
-            if (found) {
-                char *stem = util_xstrndup(files.v[i], strlen(files.v[i]) - 5), *s;
-                static const char *const ENDS[] = {".json", ".lut", ".sections.lut"};
-                for (size_t e = 0; e < N(ENDS); e++) {
-                    s = test_files_format("%s/%s%s", MAPS, stem, ENDS[e]);
-                    strlist_push(out, s);
-                    free(s);
-                }
-                strlist_push(out, "assets/portraits/cutin/frames.json");
-                free(stem);
-            }
-            free(path);
-            free(text);
-        }
+    if (t->data_files_round != t->round) {
+        char *dist = test_files_join(t->root, TEST_DIST);
+        game_data_free(&t->data_files);
+        free(t->data_files_err);
+        t->data_files_err = NULL;
+        game_data_read(dist, &t->data_files, &t->data_files_err);
+        t->data_files_round = t->round;
+        free(dist);
     }
-    strlist_push(out, "tools/c/cmd/paint_pack.c");
-    strlist_free(&files);
-    free(dir);
-    return found;
+    return t->data_files_err ? NULL : &t->data_files;
 }
 
-/* A painting is packed by the build: it is current when it was written after everything it is packed from, as for ninja,
- * and the installed one is a copy of it. */
-static bool compare_painting(Taker *k, const char *name, const Hashed *installed)
+/* A file that the build made is current when it was written after everything it is made from, as for ninja, and the
+ * installed one is a copy of it. A source that is not there does not count: a fighter's palette sections are optional. */
+static bool compare_made(Taker *k, const GameDataFile *file, const Hashed *installed)
 {
-    char *built = test_files_format("ports/build/paintings/%s", name), *full = test_files_join(k->t->root, built);
-    const Hashed *h = hash_of(k->t, built, CODE_HASH_EXACT);
+    char *full = test_files_join(k->t->root, file->built);
+    const Hashed *h = hash_of(k->t, file->built, CODE_HASH_EXACT);
     TestFileStamp own, s;
-    StrList sources = {0};
-    bool ok = h->state == HASH_OK && strcmp(h->hex, installed->hex) == 0 && test_files_stamp(full, &own) &&
-              painting_sources(k->t, name, &sources);
-    for (size_t i = 0; ok && i < sources.n; i++) {
-        char *path = test_files_join(k->t->root, sources.v[i]);
-        TestFilesState state = test_files_state(path);
-        if (state != TEST_FILES_NONE) ok = test_files_stamp(path, &s) && s.written < own.written;
+    bool ok = h->state == HASH_OK && strcmp(h->hex, installed->hex) == 0 && test_files_stamp(full, &own);
+    for (size_t i = 0; ok && i < file->sources.n; i++) {
+        char *path = test_files_join(k->t->root, file->sources.v[i]);
+        if (test_files_state(path) != TEST_FILES_NONE) ok = test_files_stamp(path, &s) && s.written < own.written;
         free(path);
     }
-    strlist_free(&sources);
-    free(built);
     free(full);
     return ok;
 }
 
-/* The answer of a round is kept: many parts can read the paintings, and the comparison opens a file for each fighter. */
-static bool check_painting(Taker *k, const char *name, const Hashed *installed)
+/* The answer of a round is kept: many parts can read the same files. */
+static bool check_made(Taker *k, const GameDataFile *file, const Hashed *installed)
 {
     SmapVal v;
     bool ok;
-    if (smap_get(&k->t->paintings, name, &v) && v.i / 2 == k->t->round) return v.i % 2 != 0;
-    ok = compare_painting(k, name, installed);
-    smap_set(&k->t->paintings, name, smap_val_i((int64_t)k->t->round * 2 + ok));
+    if (smap_get(&k->t->made, file->installed, &v) && v.i / 2 == k->t->round) return v.i % 2 != 0;
+    ok = compare_made(k, file, installed);
+    smap_set(&k->t->made, file->installed, smap_val_i((int64_t)k->t->round * 2 + ok));
     return ok;
+}
+
+/* Is an installed data file what the sources make now? Only the files of the list's folders are looked at. */
+static bool check_data_file(Taker *k, const char *name, const Hashed *installed)
+{
+    const GameData *data = data_files_of(k->t);
+    const GameDataFile *file;
+    const Hashed *from;
+    if (!data) {
+        stale(k, BUILD_GAME, "%s", k->t->data_files_err);
+        return true;
+    }
+    if (!game_data_covers(data, name)) return true;
+    file = game_data_find(data, name);
+    if (!data->listed) {
+        stale(k, BUILD_GAME, "there is no %s/%s, which says what %s is made from: build and install first", TEST_DIST, GAME_DATA_FILE, name);
+    } else if (!file) {
+        stale(k, BUILD_GAME, "the build does not install %s any more: build and install, or delete it", name);
+    } else if (file->built) {
+        if (!check_made(k, file, installed))
+            stale(k, BUILD_GAME, "the installed %s is not made from its sources as they are: build and install first", name);
+    } else {
+        from = hash_of(k->t, file->sources.v[0], CODE_HASH_EXACT);
+        if (from->state == HASH_UNKNOWN) return fail(k, "%s cannot be read", file->sources.v[0]);
+        if (from->state != HASH_OK || strcmp(from->hex, installed->hex) != 0)
+            stale(k, BUILD_GAME, "the installed build does not have your change to %s: install first", file->sources.v[0]);
+    }
+    return true;
 }
 
 /* An installed file, by its path below ports/build-dist. */
@@ -695,20 +699,8 @@ static bool add_installed(Taker *k, const char *name)
                 stale(k, BUILD_GAME, "the installed %s cannot be compared with data/ (%s): install first", name + 5, why);
             free(why);
         }
-    } else if (util_startswith(name, "movelists/") || util_startswith(name, "sections/")) {
-        char *source = util_startswith(name, "movelists/") ? test_files_format("ports/port/dist/%s", name)
-                                                           : test_files_format("assets/%s", name);
-        const Hashed *from;
-        if (name[0] == 's') /* pl2a.sec is installed as PL2A.SEC */
-            for (char *p = source; *p; p++)
-                if (*p >= 'A' && *p <= 'Z') *p = (char)(*p + 32);
-        from = hash_of(k->t, source, CODE_HASH_EXACT);
-        if (from->state == HASH_UNKNOWN) ok = fail(k, "%s cannot be read", source);
-        else if (from->state != HASH_OK || strcmp(from->hex, h->hex) != 0)
-            stale(k, BUILD_GAME, "the installed build does not have your change to %s: install first", source);
-        free(source);
-    } else if (util_startswith(name, "paintings/") && !check_painting(k, name + 10, h)) {
-        stale(k, BUILD_GAME, "the installed %s is not packed from the assets as they are: build and install first", name);
+    } else if (id < 0) {
+        ok = check_data_file(k, name, h);
     }
     free(path);
     return ok;

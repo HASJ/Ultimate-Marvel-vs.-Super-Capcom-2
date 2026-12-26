@@ -797,10 +797,15 @@ moved, `team_change_ck` (`src/pl_team.c`) carries out the requests:
   the incoming fighter's own portrait (`pl_tag_portrait_show`, `src/pl_tag.c`): the first picture of its picture file, the
   one `pl_pic_set` (`src/pl_pic_ef.c`) slides in beside a hyper combo's flash, sent into the same texture by `pl_pic_send`
   (`src/sel_sub.c`) and drawn by a work of list 11 that runs and is drawn during the freeze. On the desktop port what these
-  models show is the fighter's painting in the colours he wears, not that texture: as the work is drawn, `painting_named`
-  (`ports/port/game/disp_host.c`) finds the fighter from its `ef_w`, and `nl_painting_draw` (`ports/port/nl/nl_painting.c`)
-  gives the model a texture of the port's own. The team hyper's small pictures (`pl_pic_send2`, `src/sel_sub.c`) take the same
-  way.
+  models show is the fighter's shouting drawing in the colours he wears, not that texture: as the work is drawn,
+  `painting_named` (`ports/port/game/disp_host.c`) finds the fighter from its `ef_w`, and `nl_painting_draw`
+  (`ports/port/nl/nl_painting.c`) gives the model a texture of the port's own; while the colours are inverted
+  `nl_painting_turned` gives it a negative, so that the picture alone comes out in its own colours. The team hyper's small
+  pictures (`pl_pic_send2`, `src/sel_sub.c`) take the same way, and so do the versus screen's six (`painting_versus`, by
+  the model: `st_demo_ef1_set`) and the life bars' faces (`painting_face`, by the bar's `master_w`), which show the
+  fighter's calm painting. A variable counter has no picture in the game: the port alone draws the incoming fighter's
+  while `game_stop` is set and he is in it (`counter_picture`, `ports/port/game/disp_host.c`), with no work and no write:
+  `nl_painting_plain` leaves the model's light and fade colour out, so none is set, which the state would keep.
 - **Super tag** (the mod's). An assist button pressed while the human point is in its hyper combo (`act_st` at `N_SUPER`)
   and that partner is off the screen: `pl_super_tag_ck` (`src/pl_tag.c`), called from `pl_wait_com_ck` (`src/pl_act.c`), or,
   for a press in the hyper combo's flash, where no fighter runs its command check, `pl_active_tag_flash_input`

@@ -3965,7 +3965,7 @@ static int build(float* zscale, uint32_t* want_vcap) {
             float fb[4];
             int j, k, fitted = 0, lattice = 0, snap_geom;
             /* hud smooth or arcade: only sprites read as sprites, and the port's own finer art, which keeps to its own
-               texels; arcade: the front in the game's pixels, but for a model that shows the port's art (hires 2) */
+               texels; arcade: the front in the game's pixels, but for a model that shows the port's art (hires 2 and 3) */
             int as_sprite = sprite(s, o) && (hud_mode == RD_HUD_SHARP || s->origin == RD_SPRITE || s->hires);
             int blocks = hud_mode == RD_HUD_ARCADE && s->origin == RD_FRONT && s->hires < 2 && exact_edges;
             float move_x = 0, move_y = 0, lx0, hx, ly0, hy;
@@ -4062,7 +4062,9 @@ static int build(float* zscale, uint32_t* want_vcap) {
                 }
                 for (j = 0; j < 3; j++) {
                     float x = snap16(t->v[j].x), y = snap16(t->v[j].y);
-                    if (!s->hires && is_corner(x, y)) {
+                    if (s->hires == 3) {
+                        x = floor_f(x + 0.5f), y = floor_f(y + 0.5f);
+                    } else if (!s->hires && is_corner(x, y)) {
                         if (lattice && shared_grid) {
                             /* on the CPS2's pixels: a corner at the grid line whose pixel centres it takes (the
                                first after it), as the art drawn one pixel a texel would be */
