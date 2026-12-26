@@ -300,6 +300,9 @@ static void test_relative_numbers(void)
     CHECK_INT_EQ((long long)st.made, 5);
     CHECK_INT_EQ((long long)st.outside, 1);
     CHECK_INT_EQ((long long)st.other, 3);
+    r = line_pins_relativize("ev atck fn=\"b_step\" line=7 ver=0,0\n", &funcs, &st); /* the move catalog's form */
+    CHECK_STR_EQ(r, "ev atck fn=\"b_step\" line=@2 ver=0,0\n");
+    free(r);
     r = line_pins_relativize("= none\n", &funcs, NULL); /* no numbers, no stats */
     CHECK_STR_EQ(r, "= none\n");
     free(r);

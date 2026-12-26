@@ -89,7 +89,7 @@ The suite `runner_shares` checks this with two top-level runs at once (its helpe
 ## Pins: where a test says a thing is in the source
 
 - A test names a thing of the game's source by function and statement, never by the line number of its file: a line moves with every edit above it, a function stays where it is until it is renamed.
-  The expected answers of `code_timing` (`tests/ct_cases.inc`) and `flash_call` (`tests/fc_cases.inc`) hold `line=@N` and `name:@N` in a case on a file of `src/`: N is the offset from the first line of the function (`func="name"` beside `line=`, or the `name` before the colon).
+  The expected answers of `code_timing` (`tests/ct_cases.inc`), `flash_call` (`tests/fc_cases.inc`) and the events of `move_catalog1` (`tests/move_catalog1_cases.inc`, by hand: the two switches below do not reach it) hold `line=@N` and `name:@N` in a case on a file of `src/`: N is the offset from the first line of the function (`func="name"` beside `line=`, `fn="name"` before it, or the `name` before the colon).
   A line outside its function, a file name (`s_pl27.c:2918`) and every case on text inside the case stay absolute.
   The tests compare a row that holds an `@` with the relative form of the engine's answer (`line_pins_relativize`, `tests/fixtures/line_pins.c`) and a row that does not with the absolute one.
 - When a case fails and the answers differ only in their numbers, the test says "only line numbers differ".

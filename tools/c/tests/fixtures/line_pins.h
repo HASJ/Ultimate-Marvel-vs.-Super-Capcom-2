@@ -4,7 +4,7 @@
  * s_pl27.c:2918, before the colon). Two forms exist:
  *   - absolute, `line=2382`: the file line. It moves with every edit above it.
  *   - relative, `line=@7`, `name:@7`: the line's offset from the first line of function `name` (for `line=`, the
- *     function of the `func="name"` beside it). It moves only when the function itself changes. A relative number is
+ *     function of the `func="name"` beside it, or of the `fn="name"` before it). It moves only when the function itself changes. A relative number is
  *     written only where the line lies inside its function; the rest stays absolute.
  * Two answers are "the same but for the lines" when they are byte-equal once each number (an optional `@` and its
  * digits) is ignored. CT_REPIN=1 uses that to rewrite the numbers in the case file of a test; CT_RELATIVIZE=1 rewrites
