@@ -16,7 +16,9 @@
     "5HP steps forward and 5HK hops forward."
   ],
   "assists": {
-    "gamma": { "notes": "Dmg:22, Projectile, one homing missile; Hoover can be hit until it ends" }
+    "gamma": {
+      "notes": "Dmg:22, Projectile, one homing missile; Hoover can be hit until it ends"
+    }
   },
   "command_names": {
     "j.6HP": "Jump Forward HP",
