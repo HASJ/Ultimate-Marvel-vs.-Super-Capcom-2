@@ -129,5 +129,5 @@ The PC is shared: at most 3 agents at a time over all the workflows (the queue t
 The user approved the drawings in the game and chose "the tests this work can break" before the merge. Everything is on `feat/shouting-maps` (v0.6.86.73.0 on), which holds `feat/shouting-port` and main up to v0.6.86.72.0.
 
 - [x] Tests (all of paintings passes; the seven failures are the same as on main), log `wt/shout-scratch/port/final-tests.log`: paintings, fight-hud/looks, netplay-e2e, netplay-gekko, super-tag/tag, then `run --needed`. Failing on main before this work: game-checks/display-check, movelist-check and netplay-match-check; measure-cast/04, 05, 28 and 2d; netplay-e2e; super-tag/tag; tools-fast (Killer Bee preview); compare those with main's records
-- [ ] Merge into local main (its two uncommitted docs are the user's: keep them), build, install into `ports/build-dist`, not pushed
-- [ ] Close the beads `gdyy` and `jrzs`, push the beads, `graphify update`, pull request for the complaint `3utn`, one line to the queue thread (ca2829dc-218d-49fe-9a40-60756d55a953)
+- [x] Merged into local main (v0.6.86.76.5; its two uncommitted docs are the user's and were kept), built, installed into `ports/build-dist`, not pushed
+- [x] Closed the beads `gdyy` and `jrzs`, pushed the beads, `graphify update`, pull request #919 for the complaint `3utn` (the merge is the user's), one line to the queue thread (ca2829dc-218d-49fe-9a40-60756d55a953)
