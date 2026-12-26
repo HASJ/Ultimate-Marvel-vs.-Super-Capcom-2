@@ -88,8 +88,8 @@ const HIT_DATA hit_dt_2d[] = {
 	{ 0 },	/* 2d */
 	{ 0 },	/* 2e */
 	{ 0 },	/* 2f */
-	{   2,   ZU | NO_VEC | NO_ZU,    A_SPECIAL,        K_S,    0,    2,   44,     0, 0x1c,   1, 0x80,       3, SC300, SD_NOR_M,   5,   5, 117,    0,                 NO_WEIGHT,  1,     0,  0,     0,     0,   0,        4, { 0, 0 } },	/* 30: pl2d_at_stare, Mystic Stare (him and the eyes, shl2d_00) */
-	{   5,   21 | NO_VEC | NO_ZU, A_GUARD_NG | A_SPECIAL,        K_M,    0,    8,   24,    60, 0x1e,   8, 0x80,       3, SC300, SD_NOR_M,   0,  90, 117,    0,                 NO_WEIGHT,  1,     0,  0,     0,     0,   0, YK_GD030, { 0, 2 } },	/* 31: pl2d_at_stare_2, Mystic Stare eye stuck to the opponent, its later hit */
+	{   2,   ZU | NO_VEC | NO_ZU,    A_SPECIAL,        K_S,    0,    2,   54,     0, 0x1c,   1, 0x80,       3, SC300, SD_NOR_M,   5,   5, 117,    0,                 NO_WEIGHT,  1,     0,  0,     0,     0,   0,        4, { 10, 0 } },	/* 30: pl2d_at_stare, Mystic Stare (him and the eyes, shl2d_00) */
+	{   5,   21 | NO_VEC | NO_ZU, A_GUARD_NG | A_SPECIAL,        K_M,    0,    8,   24,    60, 0x1f,   8, 0x80,       3, SC300, SD_NOR_M,   0,  90, 117,    0,                 NO_WEIGHT,  1,     0,  0,     0,     0,   0, YK_GD030, { 0, 2 } },	/* 31: pl2d_at_stare_2, Mystic Stare eye stuck to the opponent, its later hit */
 	{   4,         BU_O | NO_VEC,    A_SPECIAL,       K_LM,    0,    5,    0,     0, 0x1e,   4, 0x80,       3, SC100, SD_NOR_L,   0,  90,  69,    0,                         0,  1,     0,  0,     0,     0,   2,        6, { 0, 0 } },	/* 32 */
 	{   4,         BU_O | NO_VEC,    A_SPECIAL,        K_M,    0,    5,    0,     0, 0x1e,   4, 0x80,       3, SC100, SD_NOR_L,   1,  90,  69,   69,                         0,  1,     0,  0,     0,     0,   2,        6, { 0, 0 } },	/* 33 */
 	{   4,         BU_O | NO_VEC,    A_SPECIAL,        K_M,    0,    5,    0,     0, 0x1e,   4, 0x80,       3, SC300, SD_NOR_L,   0,  90,  69,    0,                         0,  1,     0,  0,     0,     0,   0,        6, { 0, 0 } },	/* 34 */

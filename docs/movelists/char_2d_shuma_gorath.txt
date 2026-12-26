@@ -51,8 +51,8 @@ Specials
 --------
   Move                    | Input       | St | Act | Rec | Hit    | Blk | Src | Properties
   ------------------------+-------------+----+-----+-----+--------+-----+-----+--------------------
-  Mystic Stare (LP)       | [4]6+LP     | 12 | 1   | 43  | -6     | -3  | [M] | Projectile
-  Mystic Stare (HP)       | [4]6+HP     | 16 | 1   | 47  | -8     | -4  | [M] | Projectile
+  Mystic Stare (LP)       | [4]6+LP     | 12 | 1   | 43  | +4     | -3  | [M] | Projectile
+  Mystic Stare (HP)       | [4]6+HP     | 16 | 1   | 47  | +2     | -4  | [M] | Projectile
   Mystic Smash (LK)       | [4]6+LK     | 25 | 13  | 24  | Launch | -22 | [M] |
   Mystic Smash (HK)       | [4]6+HK     | 41 | 15  | -   | Launch | -   | [M] | Calc:Hit
   Mystic Smash (air) (LK) | air [4]6+LK | 49 | 10  | -   | Launch | -   | [C] |

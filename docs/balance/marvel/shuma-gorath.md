@@ -121,7 +121,8 @@
     - Its speed, start-up and damage are HP's, and it costs no gauge. LP's and HP's eyes keep their reach: they fly for 27 and 30 frames
     - The second punch may come up to 2 frames after the first, as in `[2]8LP+HP` (`stare_second_ck`, `src/s_pl2d.c`). The frames of a hit stop count too, so it also works when the Stare cancels a normal that hit; Mystic Ray does not read a second punch that comes in the hit stop
     - The assist and the Variable Counter stay the HP version (`pl2d_sp_assist`, `pl2d_sp_zero`), and the computer uses LP's and HP's only
-  - [x] The flying eyes launch an airborne opponent straight up and leave them in hit stun for 44 frames (was a small push away and 16), so a combo can go on after the Stare (`pl2d_at_stare`, `data/hit_dt2d.c`; `air_hit_rules[]`, `src/rules/air_hit_rules.h`). A standing opponent is hit as before
+  - [x] The flying eyes launch an airborne opponent straight up and leave them in hit stun for 54 frames (44 until 2026-12-26; at first a small push away and 16), a little higher than before, so a combo can go on after the Stare (`pl2d_at_stare`, `data/hit_dt2d.c`; `air_hit_rules[]`, `src/rules/air_hit_rules.h`).
+    - A standing or crouching opponent stays in hit stun 10 frames longer (the user, 2026-12-26; `stun_add` in the row)
   - [x] Eyes stuck to an opponent whom Mystic Ray hits go off 8 frames after the beam's last hit, about 6 after it has left them (`pl2d_eyes_ray_hit`, `EYE_RAY_GAP`, `src/shl2d_00.c`)
     - Hyper Mystic Ray and the assist's Mystic Ray do it too. After a hit in the first of the hyper's two sweeps the eyes wait for the second
     - A guarded beam does not set them off, and their fuse does not run while the beam is hitting
@@ -132,6 +133,7 @@
     - Eyes on the victim of Chaos Dimension's grab go off one after another as he is dropped, as after any throw. Their hits take the place of the drop's knockdown with their own
     - What ends the eyes themselves is unchanged: an eye that is struck, is guarded, leaves the screen or hits an object, and a second collision with a projectile
   - [x] Eyes' explosion launches the opponent, standing, crouching, in the air or lying down, into a hard knockdown of 60 frames on the floor, which cannot be mashed out of (`pl2d_at_stare_2`, `data/hit_dt2d.c`, reaction 21 with `EX_DOWN_LOCK`; `ATR_DOWN_LIFT` in `shl2d_00_keep`, `src/shl2d_00.c`)
+    - It launches a little more steeply (the user, 2026-12-26; `vec` 0x1f, was 0x1e)
     - When the first eye's fuse runs out, all the eyes of that Stare on that opponent go off with it, one a frame, each for its own damage: one launch and one knockdown (`shl2d_00_set_off`)
     - An eye that would go off beside the opponent's body moves to the body's nearest edge, so its explosion also hits the small ones, Servbot and Roll (`shl2d_00_body_set`)
     - Eyes due to go off while a later Stare's eyes are still on their way wait for those, whose hits would end the knockdown (`shl2d_00_new_ck`)
