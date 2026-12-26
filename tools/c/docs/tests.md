@@ -24,6 +24,7 @@ When both `pages_changed#2` and `pages_changed#4` are selected, the runner sched
 Part 4 rechecks and reuses the tree from a successful part 2 in the same scratch folder.
 It starts fresh when run alone, after a failure, or when part 3 ran in between.
 Part 3 keeps its independent reference build and damaged-index recovery run.
+The suite builds six characters as if they were all (`MVC2_GEN_TEST_ALL`, [gen_movelists](cmd/gen_movelists.md)), and a part whose first full run fails ends there.
 A child that ends without the line of a suite, or runs past the timeout, counts one failure per suite it did not report, and the runner names them;
 a share whose suites all reported still counts one failure, named, when its child was stopped at the timeout (for instance a helper process it left running), ended without its `total:` line, or exited with a code that disagrees with the failures it reported (0, else 1).
 The runner reads the last line of a suite and a `total:` line only after the last suite line (a test may echo another run's output), and writes the child's lines again in text mode (no doubled carriage returns);

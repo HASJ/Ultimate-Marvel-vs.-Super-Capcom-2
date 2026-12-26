@@ -38,9 +38,11 @@ Paths in this page are relative to `tools/c`.
     On an unchanged tree of 59 stamps the check took 4.1 s before and 1.0 s after (the 0.6 s left is the repo index built once for the V entries, the 0.2 s of tags is each source read once, measured on 2026-12-02 with other builds running).
     The suite `pages_changed` (`tests/test_pages_changed.c`) runs the built `gen_movelists` on a copy of the inputs under `test_tmp()`:
     a full run, `--changed` with nothing changed (nothing built, no file touched), after a touch of `src/s_pl05.c` (`05` only), after an overwritten page of `05` (`05` only), and after a value edit of its overrides, whose tree equals a second full run's byte for byte.
-    It checks that either damaged index selects all 59, a full incremental rebuild repairs the index and removes stray jobs files, and starting the same executable through another case or 8.3 spelling leaves all stamps current.
+    "All the characters" are six there: the suite sets `MVC2_GEN_TEST_ALL=00,05,0e,22,29,38` and looks at the real 59 only as the list a run without the variable takes; `pages_generated` builds those.
+    A part of the suite whose first full run fails ends there.
+    It checks that either damaged index selects all of them, a full incremental rebuild repairs the index and removes stray jobs files, and starting the same executable through another case or 8.3 spelling leaves all stamps current.
     It also checks that a subset run clears stale reports for a rebuilt character when the measured folder is gone;
-    the selections for a touched `src/pl_bounce.c` (the characters whose stamps list it: all 59) and for another size of the executable's entry (all 59) and for the executable at another path (all 59) call the library function and build nothing,
+    the selections for a touched `src/pl_bounce.c` (the characters whose stamps list it: all) and for another size of the executable's entry (all) and for the executable at another path (all) call the library function and build nothing,
     as do the selections for a touched `PL05_DAT.BIN` (`05` only) and a touched `data/char_05.c` (none: no page reads it);
     the stamp of `05` written by a cold `--changed` run lists the same F, D, T and V entries as the one of the full run.
     It also runs `--chars 00,05,22` with `--jobs 1` and twice with `--jobs 2` (the second split by the times the first left): the trees are equal byte for byte and the stamps of the three equal the `--jobs 1` ones (the entries under the out-root without their states), each with its `.ms` file;
@@ -71,6 +73,8 @@ Paths in this page are relative to `tools/c`.
     writes the pages and `.ms` files there and exits 1 when a child failed (the characters of the failed children get no page);
     the page files equal those of a `--jobs 1` dump (each `.ms` file holds its own run's time).
     The environment variable `MVC2_GEN_TEST_FAIL_CHAR=<hex id>`, read only by a `--dump-pages` run that builds in process, makes it die when its characters include that id: the tests use it to fail one child on purpose.
+    The environment variable `MVC2_GEN_TEST_ALL=<hex ids, as --chars takes them>` stands for the 59 wherever a run means all the characters: a run without `--chars`, the selection of `--changed` and the test whether that selection is a full build (`gen_outputs_all_chars`, `lib/gen_outputs.c`).
+    Only the suite `pages_changed` sets it; `measure_movelists` does not read it.
     The spans `gen.jobs` (the children running) and `gen.load` (reading their output) show in `MVC2_TIMING`.
   - `gen_movelists --check [--chars IDS] [--out-root DIR]` is the output validation mode (`check_outputs`), with the Python's lines and exit code (`CHECK PASS N characters`).
 

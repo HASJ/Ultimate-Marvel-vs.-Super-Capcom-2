@@ -73,6 +73,7 @@ logged at start-up.
 | `MVC2_GD_PROGS` | switch | number, not 0 | port |  | GD reader keeps the program files; on when not 0 |
 | `MVC2_GD_SEEK` | number | the value | port |  | the GD drive's simulated seek time |
 | `MVC2_GEN_JOBS` | number | the value | tools |  | gen_movelists: child processes when --jobs is not given (1 to 64) |
+| `MVC2_GEN_TEST_ALL` | list | the value | tools |  | gen_movelists, for its test: the characters that stand for all 59, 00,05 |
 | `MVC2_GEN_TEST_FAIL_CHAR` | text | the value | tools |  | gen_movelists, for its test: the children of that character fail on purpose |
 | `MVC2_GL1` | text | the value | port |  | words that switch parts of the OpenGL 1 renderer |
 | `MVC2_GPUCOUNT` | switch | off only for number 0 | port |  | GPU renderer: 0 draws every layer with no count |
@@ -270,4 +271,4 @@ logged at start-up.
 | `MVC2_WAV` | file or folder | the value | port |  | records the sound to this .wav file (also keeps the sound CPU on in a test run) |
 | `MVC2_WORK_TRACE` | switch | set and not 0 | game |  | logs a WORKFAIL line when the game's work pool is empty (src/hit_work.c); a measuring probe with a trace prints each tick's failures too |
 
-252 names.
+253 names.

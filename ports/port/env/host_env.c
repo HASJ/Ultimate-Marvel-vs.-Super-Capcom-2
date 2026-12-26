@@ -286,6 +286,7 @@ const HOST_ENV_ROW host_env_rows[] = {
 
     /* ---- the tools' own: read by programs of tools/c and by the scripts of ports/tools ---- */
     ROW("MVC2_GEN_JOBS", NUM, VALUE, TOOL, 0, "gen_movelists: child processes when --jobs is not given (1 to 64)"),
+    ROW("MVC2_GEN_TEST_ALL", LIST, VALUE, TOOL, 0, "gen_movelists, for its test: the characters that stand for all 59, 00,05"),
     ROW("MVC2_GEN_TEST_FAIL_CHAR", STR, VALUE, TOOL, 0, "gen_movelists, for its test: the children of that character fail on purpose"),
     ROW("MVC2_TEST_STORE", PATH, VALUE, TOOL, 0, "mvc2_test: the folder of the recorded results; unset: test-store beside the main checkout"),
     ROW("MVC2_TEST_RUN", BOOL, SET, TOOL, 0, "mvc2_test sets it for the commands it starts, and takes every other MVC2_ variable of the caller away; the game's sockets then listen on 127.0.0.1 only, and without it the self-checks and the test suites do not start"),

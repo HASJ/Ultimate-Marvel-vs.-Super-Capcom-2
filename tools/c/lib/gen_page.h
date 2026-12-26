@@ -117,7 +117,10 @@ void gen_outputs_write_all_logged(const GenPages *pages, const GenOutputs *outs,
 
 /* The stamps of the characters, one text file each: <out_root>/tools/movelist_stamps/char_XX.txt (gen_stamp.h). */
 char *gen_outputs_stamp_path(const char *out_root, int64_t id);
-/* The characters --changed builds: every id of extra, and every one of the 59 whose stamp is not current (missing,
+/* The characters a build that names none is about: the 59, or the ids the environment variable MVC2_GEN_TEST_ALL lists
+ * (hexadecimal, as --chars takes them; sorted, no duplicates). Only a test sets it, so that a "whole" build is a few characters. */
+GenCharIds gen_outputs_all_chars(void);
+/* The characters --changed builds: every id of extra, and every one of the 59 (gen_outputs_all_chars) whose stamp is not current (missing,
  * unreadable, damaged, made for another repository root, disc folder or generator program, or with an entry that no longer matches
  * the disk).
  * All of them when <out_root>/docs/movelists/INDEX.md is missing or the shared stamp is not current (gen_outputs_shared_current),

@@ -3,10 +3,13 @@
  * Everything runs on a copy of the repository's inputs under test_tmp() (the sources and headers the pages read, the
  * 59 PLxx_DAT.BIN, the overrides, fmac_dc.tsv; hard links where the filesystem allows, so that nothing is copied and an edit
  * replaces the file instead of writing through to the original) and, for the --changed cases, on two out-roots holding a copy of
- * tools/movelist_measured. The built gen_movelists.exe (next to the runner) builds the whole set in three runs (the starting
+ * tools/movelist_measured. "All the characters" are the six of CAST here: the suite sets MVC2_GEN_TEST_ALL, which stands for the
+ * 59 in this process and in the programs it starts (gen_outputs_all_chars). What the 59 themselves give is checked by
+ * pages_generated, which builds them with no list; here only the default list is looked at (case_all_chars).
+ * The built gen_movelists.exe (next to the runner) builds the whole set in three runs (the starting
  * run, the reference tree, and the full run with failing children at the end; all with the default --jobs, so in child
- * processes), once more on out2 (--changed after INDEX.md damaged there: all 59, written as a full run writes them) and, for
- * single characters, a few times more; the selections that name all 59 characters (pl_bounce.c touched, the
+ * processes), once more on out2 (--changed after INDEX.md damaged there: all of them, written as a full run writes them) and, for
+ * single characters, a few times more; the selections that name all the characters (pl_bounce.c touched, the
  * executable changed or moved, another repository root or disc folder, INDEX.md missing, INDEX.md or the mismatch index changed)
  * call gen_outputs_changed_chars, the function --changed calls, and build nothing; the program run through another spelling of
  * its path (upper case, its 8.3 name) builds nothing either. Three more cases are about --jobs: --chars 00,05,22 with --jobs 1 and --jobs 2
@@ -18,6 +21,7 @@
  * Part 3 compares with a second full run and checks recovery after INDEX.md damage. Part 4 tests failing children.
  * A whole run shares one initial tree. In parallel, parts 2 and 4 run in the same child. Part 4 rechecks the stamps
  * and reuses the tree only if part 2 just passed in the same scratch folder. Otherwise it builds a fresh tree.
+ * A part whose first full run fails ends there: every later case compares with the tree of that run.
  *
  * The out-roots start with the char_XX.ms times of the last pages store fill (seed_times), so that the full runs split the
  * characters between their jobs by weight from the start. A run that names no --jobs is given MVC2_GEN_JOBS's value, at
@@ -40,7 +44,8 @@ void suite_pages_changed(void);
 
 TEST_SUITE_PARTS(4)
 
-#define N_CHARS GEN_ALL_CHARS
+/* What "all characters" means here, sorted: 00, 05, 0e and 22 are the ones the cases name, 29 and 38 are quick to build. */
+#define CAST "00,05,0e,22,29,38"
 
 /* ---- files ---- */
 
@@ -407,6 +412,7 @@ typedef struct {
     char *repo, *out1, *out2;
     char *exe;    /* the built gen_movelists.exe, as the stamps list it */
     char *keys05; /* what the stamp of 05 from the full run lists (stamp_keys) */
+    GenCharIds cast; /* the ids of CAST */
 } Trees;
 
 static void copy_inputs(const char *to)
@@ -509,7 +515,7 @@ static void check_set(const Trees *t, const GenCharIds *extra, const char *want,
 
 static char *all_ids(void)
 {
-    GenCharIds all = gen_page_parse_chars(NULL);
+    GenCharIds all = gen_outputs_all_chars();
     char *text = id_list(&all);
     VEC_FREE(&all);
     return text;
@@ -517,11 +523,35 @@ static char *all_ids(void)
 
 /* ---- the cases ---- */
 
+/* Without MVC2_GEN_TEST_ALL all the characters are the 59, and --changed on an out-root with no outputs selects them; with it they
+ * are CAST. Leaves the variable set. */
+static void case_all_chars(Trees *t)
+{
+    char *empty = fresh_dir("empty"), *text;
+    StrBuf want;
+    sb_init(&want);
+    for (int id = 0; id < 59; id++) sb_printf(&want, "%s%02x", id ? "," : "", id);
+    _putenv("MVC2_GEN_TEST_ALL=");
+    text = all_ids();
+    CHECK_STR_EQ(text, want.s);
+    free(text);
+    check_set_in(t, empty, NULL, want.s, "an empty out-root, the real cast");
+    sb_free(&want);
+    _putenv_s("MVC2_GEN_TEST_ALL", CAST);
+    text = all_ids();
+    CHECK_STR_EQ(text, CAST);
+    free(text);
+    check_set_in(t, empty, NULL, CAST, "an empty out-root, the cast of the suite");
+    t->cast = gen_outputs_all_chars();
+    free(empty);
+}
+
 /* out1 is the tree of a full run: every character has a current stamp that lists what every stamp lists, and --changed
  * selects nothing. */
 static void check_full_stamps(Trees *t)
 {
-    for (int64_t id = 0; id < N_CHARS; id++) {
+    for (size_t i = 0; i < t->cast.n; i++) {
+        int64_t id = t->cast.v[i];
         char *text = stamp_text(t->out1, id);
         CHECK(text != NULL);
         if (text) {
@@ -537,13 +567,14 @@ static void check_full_stamps(Trees *t)
     check_set(t, NULL, "", "after the full run");
 }
 
-static void case_full_run(Trees *t)
+/* False when the run failed (run_gen_exe prints its message, which names the characters): there is no tree to go on with. */
+static bool case_full_run(Trees *t)
 {
-    char *out = NULL;
-    int code = run_gen(t->repo, t->out1, NULL, 0, &out);
+    int code = run_gen(t->repo, t->out1, NULL, 0, NULL);
     CHECK_INT_EQ(code, 0);
-    free(out);
+    if (code) return false;
     check_full_stamps(t);
+    return true;
 }
 
 /* A character's stamp lists its own outputs, and not another's. */
@@ -563,21 +594,21 @@ static void case_selection_shared(const Trees *t)
     GenCharIds listed = {0};
     char *want_list, *all = all_ids();
     Edit e;
-    for (int64_t id = 0; id < N_CHARS; id++)
-        if (stamp_has_file(t->out1, id, "/src/pl_bounce.c")) VEC_PUSH(&listed, id);
-    printf("pages_changed: src/pl_bounce.c is listed by %zu of %d stamps\n", listed.n, N_CHARS);
+    for (size_t i = 0; i < t->cast.n; i++)
+        if (stamp_has_file(t->out1, t->cast.v[i], "/src/pl_bounce.c")) VEC_PUSH(&listed, t->cast.v[i]);
+    printf("pages_changed: src/pl_bounce.c is listed by %zu of %zu stamps\n", listed.n, t->cast.n);
     want_list = id_list(&listed);
-    CHECK_INT_EQ(listed.n, N_CHARS);
+    CHECK_INT_EQ(listed.n, t->cast.n);
 
     e = edit_start(t->repo, "src/pl_bounce.c", NULL, "\n/* touched by the test */\n");
     check_set(t, NULL, want_list, "pl_bounce.c touched: the characters whose stamps list it");
-    check_set(t, NULL, all, "pl_bounce.c touched: all 59");
+    check_set(t, NULL, all, "pl_bounce.c touched: all");
     edit_undo(&e);
     check_set(t, NULL, "", "pl_bounce.c back as it was");
 
     /* the bounce rules' row file is read by every build too: an edit of a rule row stales every character */
     e = edit_start(t->repo, "src/rules/bounce_rules.h", NULL, "\n/* touched by the test */\n");
-    check_set(t, NULL, all, "bounce_rules.h touched: all 59");
+    check_set(t, NULL, all, "bounce_rules.h touched: all");
     edit_undo(&e);
     check_set(t, NULL, "", "bounce_rules.h back as it was");
 
@@ -594,34 +625,34 @@ static void case_selection_shared(const Trees *t)
 
     /* the executable's entry with another size, in every stamp: another build of the generator is not the same build */
     {
-        char *texts[N_CHARS];
-        for (int64_t id = 0; id < N_CHARS; id++) {
-            char *path = gen_outputs_stamp_path(t->out1, id), *at, *line_end, *size_end;
+        char *texts[GEN_ALL_CHARS];
+        for (size_t i = 0; i < t->cast.n; i++) {
+            char *path = gen_outputs_stamp_path(t->out1, t->cast.v[i]), *at, *line_end, *size_end;
             StrBuf sb;
-            texts[id] = stamp_text(t->out1, id);
-            CHECK(texts[id] != NULL);
-            if (!texts[id]) texts[id] = util_xstrdup("");
-            at = strstr(texts[id], "gen_movelists.exe\t");
+            texts[i] = stamp_text(t->out1, t->cast.v[i]);
+            CHECK(texts[i] != NULL);
+            if (!texts[i]) texts[i] = util_xstrdup("");
+            at = strstr(texts[i], "gen_movelists.exe\t");
             CHECK(at != NULL);
             sb_init(&sb);
             if (at) {
                 at += strlen("gen_movelists.exe\t"); /* the size field */
                 size_end = strchr(at, '\t');
                 line_end = size_end;
-                sb_printf(&sb, "%.*s%s%s", (int)(at - texts[id]), texts[id], "1", line_end ? line_end : "");
+                sb_printf(&sb, "%.*s%s%s", (int)(at - texts[i]), texts[i], "1", line_end ? line_end : "");
             } else {
-                sb_printf(&sb, "%s", texts[id]);
+                sb_printf(&sb, "%s", texts[i]);
             }
             replace_file(path, sb.s, NULL);
             sb_free(&sb);
             free(path);
         }
-        check_set(t, NULL, all, "the exe entry with another size: all 59");
-        for (int64_t id = 0; id < N_CHARS; id++) {
-            char *path = gen_outputs_stamp_path(t->out1, id);
-            replace_file(path, texts[id], NULL);
+        check_set(t, NULL, all, "the exe entry with another size: all");
+        for (size_t i = 0; i < t->cast.n; i++) {
+            char *path = gen_outputs_stamp_path(t->out1, t->cast.v[i]);
+            replace_file(path, texts[i], NULL);
             free(path);
-            free(texts[id]);
+            free(texts[i]);
         }
         check_set(t, NULL, "", "the stamps put back");
     }
@@ -678,7 +709,7 @@ static void case_selection_other(const Trees *t)
         for (size_t i = 0; i < sizeof shared / sizeof *shared; i++) {
             char what[96];
             Edit e = edit_start(t->out1, shared[i], NULL, "\ndamaged outside the generator\n");
-            snprintf(what, sizeof what, "%s damaged: all 59", shared[i]);
+            snprintf(what, sizeof what, "%s damaged: all", shared[i]);
             check_set(t, NULL, all, what);
             edit_undo(&e);
             snprintf(what, sizeof what, "%s put back", shared[i]);
@@ -689,7 +720,7 @@ static void case_selection_other(const Trees *t)
         /* the stamps and INDEX.md copied to another out-root: they list the first root's outputs, so none counts there */
         char *other = fresh_dir("copied"), *stamps = util_path_join(other, "tools/movelist_stamps");
         char *docs = util_path_join(other, "docs/movelists"), *index2 = util_path_join(docs, "INDEX.md"), *text;
-        GenCharIds ids = gen_page_parse_chars(NULL), got;
+        GenCharIds ids = gen_outputs_all_chars(), got;
         CHECK(util_mkdirs(stamps) && util_mkdirs(docs));
         CHECK(CopyFileA(index, index2, FALSE) != 0);
         for (size_t i = 0; i < ids.n; i++) {
@@ -871,13 +902,13 @@ static void case_exe_output(const Trees *t)
     free(page);
 }
 
-/* A --changed run that selects all 59 is a full run: on out2 (a full run's tree, every stamp current) INDEX.md damaged outside
- * the generator and a jobs file of an id no page has (a full run deletes it, a subset run keeps it) give a run of the 59 whose
+/* A --changed run that selects all the characters is a full run: on out2 (a full run's tree, every stamp current) INDEX.md damaged
+ * outside the generator and a jobs file of an id no page has (a full run deletes it, a subset run keeps it) give a run of them all whose
  * tree equals out1 (the tree of the same inputs), INDEX.md written whole again and the stray jobs file gone. */
 static void case_shared_outputs(const Trees *t)
 {
     static const char *changed[] = {"--changed"};
-    char *all = all_ids(), *out = NULL, *line;
+    char *all = all_ids(), *out = NULL, *line, count[40];
     char *index = util_path_join(t->out2, "docs/movelists/INDEX.md");
     char *stray = util_path_join(t->out2, "tools/movelist_measure_jobs/char_3b.txt");
     check_set_in(t, t->out2, NULL, "", "out2 after its full run");
@@ -887,12 +918,13 @@ static void case_shared_outputs(const Trees *t)
     line = line_after(out, "changed: ");
     if (strcmp(line, all)) printf("pages_changed: INDEX.md damaged: --changed selected [%s]\n", line);
     CHECK_STR_EQ(line, all);
-    CHECK(strstr(out, "59 characters, ") != NULL);
+    snprintf(count, sizeof count, "%zu characters, ", t->cast.n);
+    CHECK(strstr(out, count) != NULL);
     free(line);
     free(out);
     CHECK(!util_file_exists(stray)); /* a full run deletes the jobs files of ids it did not build */
     CHECK(trees_equal(t->out1, t->out2));
-    check_set_in(t, t->out2, NULL, "", "out2 after the --changed run of the 59");
+    check_set_in(t, t->out2, NULL, "", "out2 after the --changed run of all");
     free(stray);
     free(index);
     free(all);
@@ -1231,6 +1263,7 @@ void suite_pages_changed(void)
         put_measured(t.out1);
         seed_times(t.out1);
     }
+    case_all_chars(&t);
     if (test_part_has(0)) {
         case_jobs_equal(&t);
         case_jobs_fail();
@@ -1241,7 +1274,7 @@ void suite_pages_changed(void)
         printf("pages_changed: part 4 runs on the tree of part 2 (%s)\n", t.out1);
         check_full_stamps(&t);
     } else if (test_parts() == 1 || test_part() != 0) {
-        case_full_run(&t);
+        if (!case_full_run(&t)) goto done;
     }
     if (test_part_has(1)) {
         case_stamp_content(&t);
@@ -1259,6 +1292,9 @@ void suite_pages_changed(void)
         tmp = test_tmp(); /* refresh the environment pointer after the generator calls */
         if (strlen(tmp) < sizeof part2_root) strcpy(part2_root, tmp);
     }
+done:
+    _putenv("MVC2_GEN_TEST_ALL="); /* the other suites of this process are about the 59 */
+    VEC_FREE(&t.cast);
     free(t.repo);
     free(t.out1);
     free(t.out2);
