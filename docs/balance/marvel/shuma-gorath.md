@@ -26,7 +26,7 @@
 - [x] Mystic Sniper (new move)
   - Hold LP or HP for 70 frames, then let go, on the ground or in the air (`com_sniper_lp`, `com_sniper_hp`, `sniper_ck`, `src/s_pl2d.c`, read by `com_hold_ck`, `src/pl_com.c`)
     - Each button has its own charge, and both give the same move. The press still does its normal, and the charge goes on through his moves, hit stops, guards and hit stun, also where no Sniper can start: a `j.2HK` dive that has not hit, the back dash and Chaos Dimension's powered-up state (`sniper_hold_keep`)
-    - The release is kept for 10 frames, so it cancels a normal like any special move. In the air it comes once a jump, without that limit in a super jump
+    - The release is kept for 10 frames, so it cancels a normal like any special move. In the air it comes once a jump, or twice in a super jump, Hyper Mystic Snipers counted with it (the user, 2026-12-26; `SNIPER_SJUMP_MAX`, `sniper_ck`); a refused one costs nothing
     - A punch held for 20 frames or more no longer counts for Mystic Stare and Mystic Ray: it does not start them, and the other punch can (`tame_punch_ck`)
   - While a charge is ready his eye glows in Mystic Ray's colour, whatever he does and whichever costume he wears (`pl2d_ready_ck`, `src/s_pl2d.c`; `sniper_ready_disp`, `src/disp.c`)
     - With LP and HP charged together and a gauge level for Hyper Mystic Sniper, the glow is larger, beats and throws four rays
@@ -49,7 +49,7 @@
   - It cancels Mystic Smash once that has hit or been blocked, and Mystic Stare once the eyes have left him, for 36 gauge points; with fewer there is no cancel (`pl2d_sp_cancel_ck`, `PL2D_SNIPER_COST`, `include/pl2d_def.h`)
     - An opponent in Mystic Smash's drag goes on down the same arc without him
 - [x] Hyper Mystic Sniper (new move)
-  - Level 1 hyper combo: hold LP and HP together for 70 frames, then let go of either, on the ground or in the air (`HSNIPER_HOLD`, `hsniper_hold`, `hsniper_ck`, `src/s_pl2d.c`). In the air it comes once a jump, without that limit in a super jump
+  - Level 1 hyper combo: hold LP and HP together for 70 frames, then let go of either, on the ground or in the air (`HSNIPER_HOLD`, `hsniper_hold`, `hsniper_ck`, `src/s_pl2d.c`). In the air it comes once a jump, or twice in a super jump, Mystic Snipers counted with it (`SNIPER_SJUMP_MAX`)
     - With one punch's Mystic Sniper charge ready when the other punch is pressed, 35 frames of both are enough (`HSNIPER_HOLD_READY`). Off the screen it is always 70
     - With no gauge level the release of a charged punch gives Mystic Sniper. With one it uses up both buttons' own holds, so no Mystic Sniper follows it
     - The hold goes on where Mystic Sniper's does, and the release is kept for 10 frames

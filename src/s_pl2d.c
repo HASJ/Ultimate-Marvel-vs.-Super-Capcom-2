@@ -53,6 +53,7 @@ static Uint16 com_hray[] = { 3, COM_GROUND | COM_HYPER | COM_ALL_SW, pl2d_sp_hra
 
 static Uint16 com_sniper_lp[] = { 70, 0, pl2d_sp_sniper, 0, KEY_LP } ;	/* Mystic Sniper: held this many frames, then let go. A reader for each button, so that one cannot take over the other's hold */
 static Uint16 com_sniper_hp[] = { 70, 0, pl2d_sp_sniper, 0, KEY_HP } ;
+#define SNIPER_SJUMP_MAX	2	/* Snipers in one super jump, both kinds together */
 #define HSNIPER_HOLD	70	/* Hyper Mystic Sniper: LP and HP down together this many frames, then either let go (hsniper_hold) */
 #define HSNIPER_HOLD_READY	35	/* the same when one of them had Mystic Sniper's charge ready at the press of the other */
 
@@ -391,6 +392,7 @@ static Uint8 hsniper_ck( PLAYER_WORK *pl_w )
 	if( !*pl_w->gauge_level ) return 0 ;
 	if( ( ( Sint32 * )pl_w->spr_adrs )[0] < 709 * 4 ) return 0 ;
 	if( jump && pl_w->jump_com_cnt ) return 0 ;
+	if( pl_w->pl_stance == STANCE_AIR && pl_w->sjump_flag && lw->sniper_cnt >= SNIPER_SJUMP_MAX ) return 0 ;
 	if( pl_w->act_st == N_SPECIAL && pl_w->pl_sp_type == pl2d_sp_devital ) return 0 ;	/* its throw leaves them lying for longer than the startup */
 	lw->cancel_to = pl2d_sp_hsniper ;
 	ok = sp_ok_hyper_ck( pl_w ) || sp_ok_ck( pl_w ) ;
@@ -398,6 +400,7 @@ static Uint8 hsniper_ck( PLAYER_WORK *pl_w )
 	if( !ok ) return 0 ;
 	pl_w->com_w9.step = 0 ;
 	if( jump ) pl_w->jump_com_cnt ++ ;
+	else if( pl_w->pl_stance == STANCE_AIR ) lw->sniper_cnt ++ ;
 	pl_w->atck_pk = 0 ;
 	pl_w->atck_level = 1 ;
 	pl_w->routine_1 = PL_NORM ;
@@ -409,7 +412,7 @@ static Uint8 hsniper_ck( PLAYER_WORK *pl_w )
 
 /*==============================================================*/
 /*			LP or HP held and let go, on the ground or in the	*/
-/*			air (once a jump, but for a super jump)				*/
+/*			air (once a jump, SNIPER_SJUMP_MAX in a super jump)	*/
 /*==============================================================*/
 static Uint8 sniper_ck( PLAYER_WORK *pl_w )
 {
@@ -424,9 +427,10 @@ static Uint8 sniper_ck( PLAYER_WORK *pl_w )
 	if( ( ( Sint32 * )pl_w->spr_adrs )[0] < 709 * 4 ) return 0 ;	/* older discs lack the aiming poses */
 	if( pl_w->pl_stance == STANCE_AIR && !pl_w->sjump_flag ){
 		if( pl_w->jump_com_cnt ) return 0 ;
-	}
+	} else if( pl_w->pl_stance == STANCE_AIR && lw->sniper_cnt >= SNIPER_SJUMP_MAX ) return 0 ;
 	if( pl_w->act_st == N_SPECIAL && !pl_gauge_pay( pl_w, PL2D_SNIPER_COST ) ) return 0 ;
 	if( pl_w->pl_stance == STANCE_AIR && !pl_w->sjump_flag ) pl_w->jump_com_cnt ++ ;
+	else if( pl_w->pl_stance == STANCE_AIR ) lw->sniper_cnt ++ ;
 	pl_w->atck_pk = 0 ;
 	pl_w->atck_level = hp ? 1 : 0 ;	/* the same move from either */
 	pl_w->routine_1 = PL_NORM ;
@@ -650,6 +654,7 @@ void pl2d_main( PLAYER_WORK *pl_w )
 	dive_color( pl_w, lw ) ;
 	punch_color( pl_w, lw ) ;
 	smash_drag_ck( pl_w, lw ) ;
+	if( pl_w->pl_stance != STANCE_AIR ) lw->sniper_cnt = 0 ;
 	sniper_color( pl_w, lw ) ;
 }
 

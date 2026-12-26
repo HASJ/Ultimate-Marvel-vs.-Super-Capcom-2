@@ -102,6 +102,7 @@ typedef struct PL2D_LOCAL_W {
 	Uint8	drag_tm;		/* frames to its next hit */
 	Uint8	drag_wait;		/* frames between two hits */
 	Uint8	chase_tm;		/* cancelled from an air normal that hit: frames left to fly at the opponent */
+	Uint8	sniper_cnt;		/* Snipers of this super jump, both kinds (SNIPER_SJUMP_MAX) */
 	Uint8	arc_flag;		/* he was in the Smash's flight on the last frame: drag_spd and drag_acc hold its arc (smash_trade_ck) */
 	VEC2	drag_ofs;		/* the opponent's place from his */
 	VEC2	drag_spd;		/* the arc: the speed and pull he has now, for the opponent let go on it */
