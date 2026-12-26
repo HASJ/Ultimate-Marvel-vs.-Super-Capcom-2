@@ -92,9 +92,9 @@
     },
     "note": "far_clock,keep_rec",
     "code_timers": [
-      "clawx_ready:1405 timer0 {'LP': 20, 'HP': 20}",
-      "clawx_ready:1406 timer1 {'LP': 0, 'HP': 0}",
-      "clawx_hit:1506 timer0 {'LP': 20, 'HP': 20}"
+      "clawx_ready:1406 timer0 {'LP': 20, 'HP': 20}",
+      "clawx_ready:1407 timer1 {'LP': 0, 'HP': 0}",
+      "clawx_hit:1507 timer0 {'LP': 20, 'HP': 20}"
     ]
   },
   {
@@ -134,9 +134,9 @@
     "note": "st_from_hit",
     "code_timers": [
       "shl2b_01_init:86 timer0 {'LK': 20, 'HK': 20}",
-      "shl2b_00_move:99 timer0 {'LK': 3, 'HK': 3}",
-      "shl2b_00_move:100 timer1 {'LK': 0, 'HK': 1}",
-      "shl2b_00_move:104 timer0 {'LK': 32, 'HK': 32}"
+      "shl2b_00_move:100 timer0 {'LK': 3, 'HK': 3}",
+      "shl2b_00_move:101 timer1 {'LK': 0, 'HK': 1}",
+      "shl2b_00_move:105 timer0 {'LK': 32, 'HK': 32}"
     ]
   },
   {
@@ -168,8 +168,8 @@
     },
     "note": "far_whiff",
     "code_timers": [
-      "weapon_drag:1879 timer0 {'LP': 50, 'HP': 50}",
-      "weapon_dash:1900 timer0 {'LP': 8, 'HP': 8}"
+      "weapon_drag:1880 timer0 {'LP': 50, 'HP': 50}",
+      "weapon_dash:1901 timer0 {'LP': 8, 'HP': 8}"
     ]
   }
 ]

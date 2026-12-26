@@ -1264,9 +1264,10 @@ void suite_preview_fresh_main(void)
     /* Rogue's jump normals take the neutral jump's scenario since the round-start table holds her stolen power's
      * values at 0 (power_type, glow_timer, tlocal[11..19], routine_run_round.c): pl0a_main no longer fails at its goto
      * (src/s_pl0a.c:357), which the fresh entry used to get past. Jin's Jump HK takes it since 541da58: either the
-     * round-start vital_new 144 (routine_run_round.c; pl37_main returns at src/s_pl37.c:272) or the failed main's
-     * constant writes kept (rr_main_failed_poison: routine_2 = routine_3 = 0 at src/s_pl37.c:282, which the fighter
-     * holds) lets the jump's run through. Both give the values the fresh entry gave, and the same totals. */
+     * round-start vital_new, the full vital (routine_run_round.c; pl37_main returns at its test of it, src/s_pl37.c),
+     * or the failed main's constant writes kept (rr_main_failed_poison: routine_2 = routine_3 = 0 at src/s_pl37.c:282,
+     * which the fighter holds) lets the jump's run through. Both give the values the fresh entry gave, and the same
+     * totals. */
     static const struct { int id; const char *label; int total, scenario; } cases[] = {
         {0x0a,"Stand HP",48,SC_FRESH}, {0x0a,"Jump LP",15,SC_JUMP}, {0x0a,"Jump MP",15,SC_JUMP},
         {0x0a,"Jump HP",26,SC_JUMP}, {0x0a,"Jump LK",23,SC_JUMP}, {0x0a,"Jump MK",24,SC_JUMP},

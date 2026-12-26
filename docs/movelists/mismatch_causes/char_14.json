@@ -10,8 +10,8 @@
   "kind": "residual"
  },
  "14:sp_pow:*": {
-  "cause": "SonSon's Pow fires a bubble (shl14_02) and then waits in pow_ride_ck, which stands her up as soon as the bubble is gone and starts the ride only on the bubble's later routines (s_pl14.c:1882-1887). The bubble takes the opponent through pl_sp_catch_ck on a hit and otherwise flies on until it leaves the screen (shl14_02.c:161-178). So the busy time depends on the pass: 334 ticks in the hit pass, 99 in the block pass and 374 in the far pass (trace-14.txt lines 1075, 1299 and 558). The measured rec 313 is the hit pass's and the measured -45 is the block pass's, where the defender leaves block stun on line 1252 and SonSon is free on line 1297; the model has one busy time for every pass (rec 213), so it cannot give both.",
-  "source": "src/s_pl14.c:1875-1888; src/shl14_02.c:161-186; handoff/trace-14.txt line 558; handoff/trace-14.txt line 1075; handoff/trace-14.txt line 1252; handoff/trace-14.txt line 1297; handoff/trace-14.txt line 1299",
+  "cause": "SonSon's Pow fires a bubble (shl14_02) and then waits in pow_ride_ck, which stands her up as soon as the bubble is gone and starts the ride only on the bubble's later routines (s_pl14.c:1882-1887). The bubble takes the opponent through pl_sp_catch_ck on a hit and otherwise flies on until it leaves the screen (shl14_02_fly, shl14_02.c). So the busy time depends on the pass: 334 ticks in the hit pass, 99 in the block pass and 374 in the far pass (trace-14.txt lines 1075, 1299 and 558). The measured rec 313 is the hit pass's and the measured -45 is the block pass's, where the defender leaves block stun on line 1252 and SonSon is free on line 1297; the model has one busy time for every pass (rec 213), so it cannot give both.",
+  "source": "src/s_pl14.c:1875-1888; src/shl14_02.c (shl14_02_fly); handoff/trace-14.txt line 558; handoff/trace-14.txt line 1075; handoff/trace-14.txt line 1252; handoff/trace-14.txt line 1297; handoff/trace-14.txt line 1299",
   "kind": "residual"
  },
  "14:sp_shienbu:*": {

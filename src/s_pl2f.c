@@ -168,11 +168,11 @@ static int hshuriken_ck( PLAYER_WORK *pl_w )
 {
 	if( !com_nml_ck( pl_w, com_hshuriken, &pl_w->com_w6 ) ) return 0 ;
 	if( !*pl_w->gauge_level ) return 0 ;
+	if( pl_w->pl_stance == STANCE_AIR && PL2F_LW( pl_w )->elem != 1 ) return 0 ;
 	if( pl_w->pl_stance == STANCE_AIR && !pl_w->sjump_flag ){
 		if( pl_w->jump_com_cnt ) return 0 ;
 		pl_w->jump_com_cnt ++ ;
 	}
-	if( pl_w->pl_stance == STANCE_AIR && PL2F_LW( pl_w )->elem != 1 ) return 0 ;
 	com_sw_set( pl_w, &pl_w->com_w6 ) ;
 	pl_w->pl_sp_type = pl2f_sp_hshuriken ;
 	pl_w->routine_1 = PL_NORM ;

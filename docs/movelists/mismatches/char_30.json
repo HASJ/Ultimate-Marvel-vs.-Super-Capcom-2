@@ -65,13 +65,13 @@
     "code_timers": [
       "pls30_00_init:88 timer0 {'LP': 0, 'HP': 0}",
       "pls30_00_move:110 timer0 {'LP': 1, 'HP': 1}",
-      "shl30_01_hit:740 timer0 {'LP': 45, 'HP': 45}",
-      "shl30_01_head_drain_set:1337 timer0 {'LP': 60, 'HP': 60}",
-      "shl30_01_head_drain_set:1349 timer0 {'LP': 2, 'HP': 2}",
-      "shl30_01_head_drain_set:1350 timer1 {'LP': 0, 'HP': 0}",
-      "shl30_01_head_drain:1403 timer0 {'LP': -1, 'HP': -1}",
-      "shl30_01_head_drain:1417 timer0 {'LP': 0, 'HP': 0}",
-      "shl30_01_head_drain:1418 timer1 {'LP': 0, 'HP': 0}"
+      "shl30_01_hit:759 timer0 {'LP': 45, 'HP': 45}",
+      "shl30_01_head_drain_set:1356 timer0 {'LP': 60, 'HP': 60}",
+      "shl30_01_head_drain_set:1368 timer0 {'LP': 2, 'HP': 2}",
+      "shl30_01_head_drain_set:1369 timer1 {'LP': 0, 'HP': 0}",
+      "shl30_01_head_drain:1422 timer0 {'LP': -1, 'HP': -1}",
+      "shl30_01_head_drain:1436 timer0 {'LP': 0, 'HP': 0}",
+      "shl30_01_head_drain:1437 timer1 {'LP': 0, 'HP': 0}"
     ]
   },
   {
@@ -105,13 +105,13 @@
     "code_timers": [
       "pls30_00_init:88 timer0 {'LP': 0, 'HP': 0}",
       "pls30_00_move:110 timer0 {'LP': 1, 'HP': 1}",
-      "shl30_01_hit:740 timer0 {'LP': 45, 'HP': 45}",
-      "shl30_01_head_drain_set:1337 timer0 {'LP': 60, 'HP': 60}",
-      "shl30_01_head_drain_set:1349 timer0 {'LP': 2, 'HP': 2}",
-      "shl30_01_head_drain_set:1350 timer1 {'LP': 0, 'HP': 0}",
-      "shl30_01_head_drain:1403 timer0 {'LP': -1, 'HP': -1}",
-      "shl30_01_head_drain:1417 timer0 {'LP': 0, 'HP': 0}",
-      "shl30_01_head_drain:1418 timer1 {'LP': 0, 'HP': 0}"
+      "shl30_01_hit:759 timer0 {'LP': 45, 'HP': 45}",
+      "shl30_01_head_drain_set:1356 timer0 {'LP': 60, 'HP': 60}",
+      "shl30_01_head_drain_set:1368 timer0 {'LP': 2, 'HP': 2}",
+      "shl30_01_head_drain_set:1369 timer1 {'LP': 0, 'HP': 0}",
+      "shl30_01_head_drain:1422 timer0 {'LP': -1, 'HP': -1}",
+      "shl30_01_head_drain:1436 timer0 {'LP': 0, 'HP': 0}",
+      "shl30_01_head_drain:1437 timer1 {'LP': 0, 'HP': 0}"
     ]
   },
   {
@@ -147,13 +147,13 @@
     "code_timers": [
       "pls30_00_init:88 timer0 {'LK': 0, 'HK': 0}",
       "pls30_00_move:110 timer0 {'LK': 1, 'HK': 1}",
-      "shl30_01_hit:740 timer0 {'LK': 45, 'HK': 45}",
-      "shl30_01_head_drain_set:1337 timer0 {'LK': 60, 'HK': 60}",
-      "shl30_01_head_drain_set:1349 timer0 {'LK': 2, 'HK': 2}",
-      "shl30_01_head_drain_set:1350 timer1 {'LK': 0, 'HK': 0}",
-      "shl30_01_head_drain:1403 timer0 {'LK': -1, 'HK': -1}",
-      "shl30_01_head_drain:1417 timer0 {'LK': 0, 'HK': 0}",
-      "shl30_01_head_drain:1418 timer1 {'LK': 0, 'HK': 0}"
+      "shl30_01_hit:759 timer0 {'LK': 45, 'HK': 45}",
+      "shl30_01_head_drain_set:1356 timer0 {'LK': 60, 'HK': 60}",
+      "shl30_01_head_drain_set:1368 timer0 {'LK': 2, 'HK': 2}",
+      "shl30_01_head_drain_set:1369 timer1 {'LK': 0, 'HK': 0}",
+      "shl30_01_head_drain:1422 timer0 {'LK': -1, 'HK': -1}",
+      "shl30_01_head_drain:1436 timer0 {'LK': 0, 'HK': 0}",
+      "shl30_01_head_drain:1437 timer1 {'LK': 0, 'HK': 0}"
     ]
   },
   {
@@ -187,13 +187,13 @@
     "code_timers": [
       "pls30_00_init:88 timer0 {'LK': 0, 'HK': 0}",
       "pls30_00_move:110 timer0 {'LK': 1, 'HK': 1}",
-      "shl30_01_hit:740 timer0 {'LK': 45, 'HK': 45}",
-      "shl30_01_head_drain_set:1337 timer0 {'LK': 60, 'HK': 60}",
-      "shl30_01_head_drain_set:1349 timer0 {'LK': 2, 'HK': 2}",
-      "shl30_01_head_drain_set:1350 timer1 {'LK': 0, 'HK': 0}",
-      "shl30_01_head_drain:1403 timer0 {'LK': -1, 'HK': -1}",
-      "shl30_01_head_drain:1417 timer0 {'LK': 0, 'HK': 0}",
-      "shl30_01_head_drain:1418 timer1 {'LK': 0, 'HK': 0}"
+      "shl30_01_hit:759 timer0 {'LK': 45, 'HK': 45}",
+      "shl30_01_head_drain_set:1356 timer0 {'LK': 60, 'HK': 60}",
+      "shl30_01_head_drain_set:1368 timer0 {'LK': 2, 'HK': 2}",
+      "shl30_01_head_drain_set:1369 timer1 {'LK': 0, 'HK': 0}",
+      "shl30_01_head_drain:1422 timer0 {'LK': -1, 'HK': -1}",
+      "shl30_01_head_drain:1436 timer0 {'LK': 0, 'HK': 0}",
+      "shl30_01_head_drain:1437 timer1 {'LK': 0, 'HK': 0}"
     ]
   },
   {
@@ -345,13 +345,13 @@
     "code_timers": [
       "pls30_00_init:88 timer0 {'LP': 0, 'HP': 0}",
       "pls30_00_move:110 timer0 {'LP': 1, 'HP': 1}",
-      "shl30_01_hit:740 timer0 {'LP': 45, 'HP': 45}",
-      "shl30_01_head_drain_set:1337 timer0 {'LP': 60, 'HP': 60}",
-      "shl30_01_head_drain_set:1349 timer0 {'LP': 2, 'HP': 2}",
-      "shl30_01_head_drain_set:1350 timer1 {'LP': 0, 'HP': 0}",
-      "shl30_01_head_drain:1403 timer0 {'LP': -1, 'HP': -1}",
-      "shl30_01_head_drain:1417 timer0 {'LP': 0, 'HP': 0}",
-      "shl30_01_head_drain:1418 timer1 {'LP': 0, 'HP': 0}",
+      "shl30_01_hit:759 timer0 {'LP': 45, 'HP': 45}",
+      "shl30_01_head_drain_set:1356 timer0 {'LP': 60, 'HP': 60}",
+      "shl30_01_head_drain_set:1368 timer0 {'LP': 2, 'HP': 2}",
+      "shl30_01_head_drain_set:1369 timer1 {'LP': 0, 'HP': 0}",
+      "shl30_01_head_drain:1422 timer0 {'LP': -1, 'HP': -1}",
+      "shl30_01_head_drain:1436 timer0 {'LP': 0, 'HP': 0}",
+      "shl30_01_head_drain:1437 timer1 {'LP': 0, 'HP': 0}",
       "jdestroyer_dash_start:1888 timer0 {'LP': 16, 'HP': 16}"
     ]
   }

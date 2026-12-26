@@ -174,11 +174,11 @@ static Uint8 shield_ck( PLAYER_WORK *pl_w )
 static Uint8 array_ck( PLAYER_WORK *pl_w )
 {
 	if( !com_nml_ck( pl_w, com_array, &pl_w->com_w3 ) ) return 0 ;
+	if( !*pl_w->gauge_level ) return 0 ;
 	if( pl_w->pl_stance == STANCE_AIR && !pl_w->sjump_flag ){
 		if( pl_w->jump_com_cnt ) return 0 ;
 		pl_w->jump_com_cnt ++ ;
 	}
-	if( !*pl_w->gauge_level ) return 0 ;
 	pl_w->routine_1 = PL_NORM ;
 	pl_w->routine_2 = pl_w->routine_3 = 0 ;
 	pl_w->pl_sp_type = pl0f_sp_array ;

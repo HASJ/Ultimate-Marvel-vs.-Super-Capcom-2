@@ -100,6 +100,11 @@ static const EF12_GLYPH ef12_glyphs[] = {
 	{ 'O', 4, { 0x06, 0x09, 0x09, 0x09, 0x06 } },
 	{ 'P', 4, { 0x0E, 0x09, 0x0E, 0x08, 0x08 } },
 	{ 'T', 5, { 0x1F, 0x04, 0x04, 0x04, 0x04 } },
+	{ 'F', 4, { 0x0F, 0x08, 0x0E, 0x08, 0x08 } },
+	{ 'L', 4, { 0x08, 0x08, 0x08, 0x08, 0x0F } },
+	{ 'N', 4, { 0x09, 0x0D, 0x0B, 0x09, 0x09 } },
+	{ 'U', 4, { 0x09, 0x09, 0x09, 0x09, 0x06 } },
+	{ 'Y', 5, { 0x11, 0x0A, 0x04, 0x04, 0x04 } },
 	{ '-', 3, { 0x00, 0x00, 0x07, 0x00, 0x00 } },
 	{ ' ', 1, { 0x00, 0x00, 0x00, 0x00, 0x00 } },
 } ;
@@ -222,5 +227,20 @@ void ef12_bar_draw( const PLAYER_WORK *ew, const PLAYER_WORK *victim, const PDS_
 	} else if( bar->ready ){
 		ef12_bar_text( x0, y0, bz, bw, bh, bar->dir_ready ? "D-TECH OK" : "TECH OK" ) ;
 	}
+	nlObjPutSetFadeColor( 1.0f, 1.0f, 1.0f ) ;
+}
+
+/* A state's badge above a side's hyper meter: a word in a small box, on the screen's outer side. pl_unfly.c's UNFLY */
+void ef12_badge_draw( int side, const char *word )
+{
+	Float w = 6.4f, h = 1.3f, t = 0.125f, y0 = -21.8f, z = -40.0f ;
+	Float x0 = side ? 31.0f : -37.4f ;
+
+	ef12_bar_quad( x0 - t, y0 + h, z, w + t * 2.0f, t, 0.45f, 0.80f, 1.0f, 0.85f ) ;
+	ef12_bar_quad( x0 - t, y0 - t, z, w + t * 2.0f, t, 0.45f, 0.80f, 1.0f, 0.85f ) ;
+	ef12_bar_quad( x0 - t, y0, z, t, h, 0.45f, 0.80f, 1.0f, 0.85f ) ;
+	ef12_bar_quad( x0 + w, y0, z, t, h, 0.45f, 0.80f, 1.0f, 0.85f ) ;
+	ef12_bar_quad( x0, y0, z, w, h, 0.05f, 0.16f, 0.36f, 0.75f ) ;
+	ef12_bar_text( x0, y0, z, w, h, word ) ;
 	nlObjPutSetFadeColor( 1.0f, 1.0f, 1.0f ) ;
 }

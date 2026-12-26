@@ -343,6 +343,8 @@ static int coffins_delay_ck( PLAYER_WORK *pl_w )
 /****************************************************************/
 void pl04_main( PLAYER_WORK *pl_w )
 {
+	/* on the ground, hit or held: his next air special is the first again */
+	if( pl_w->pl_stance != STANCE_AIR || pl_w->routine_1 == PL_DAMAGE || pl_w->routine_1 == PL_CAUGHT ) PL04_LW( pl_w )->air_sp_cnt = 0 ;
 }
 
 static void nml_atck( PLAYER_WORK *pl_w );
@@ -1229,8 +1231,17 @@ void pl04_sp_atck( PLAYER_WORK *pl_w )
 	static void ( *pl_sp_tbl[])( PLAYER_WORK *pl_w ) = {
 		sp_coffin, sp_judgement, sp_cobra, sp_mummy, sp_magic, sp_cobras, sp_illusion, sp_coffins, sp_snapback, sp_chouhatsu,
 	} ;
+	PL04_LOCAL_W *lw = PL04_LW( pl_w ) ;
+	int air = pl_w->pl_sp_type <= pl04_sp_mummy && pl_w->pl_stance == STANCE_AIR ;
 
+	if( air && !pl_w->routine_2 && lw->air_sp_cnt < 255 ) lw->air_sp_cnt ++ ;
 	pl_sp_tbl[ pl_w->pl_sp_type ]( pl_w ) ;
+	/* the first ones hold him still in the air; the later ones of the same jump let him sink */
+	if( air && pl_w->act_st == N_SPECIAL && lw->air_sp_cnt > PL04_AIR_STALLS ){
+		pl_w->spd.y = -DOT_Y( PL04_AIR_SINK ) ;
+		pl_w->pos.y += pl_w->spd.y ;
+		if( pl_land_ck( pl_w ) ) pl_land_set( pl_w ) ;
+	}
 }
 
 /*==============================================================*/

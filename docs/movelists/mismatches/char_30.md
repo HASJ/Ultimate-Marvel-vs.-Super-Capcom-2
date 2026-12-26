@@ -31,13 +31,13 @@ Input `236+LP`, status OK.
 Harness note: st_from_hit,contact_cut,keep_act,keep_rec
 - code timer: `pls30_00_init:88 timer0 {'LP': 0, 'HP': 0}`
 - code timer: `pls30_00_move:110 timer0 {'LP': 1, 'HP': 1}`
-- code timer: `shl30_01_hit:740 timer0 {'LP': 45, 'HP': 45}`
-- code timer: `shl30_01_head_drain_set:1337 timer0 {'LP': 60, 'HP': 60}`
-- code timer: `shl30_01_head_drain_set:1349 timer0 {'LP': 2, 'HP': 2}`
-- code timer: `shl30_01_head_drain_set:1350 timer1 {'LP': 0, 'HP': 0}`
-- code timer: `shl30_01_head_drain:1403 timer0 {'LP': -1, 'HP': -1}`
-- code timer: `shl30_01_head_drain:1417 timer0 {'LP': 0, 'HP': 0}`
-- code timer: `shl30_01_head_drain:1418 timer1 {'LP': 0, 'HP': 0}`
+- code timer: `shl30_01_hit:759 timer0 {'LP': 45, 'HP': 45}`
+- code timer: `shl30_01_head_drain_set:1356 timer0 {'LP': 60, 'HP': 60}`
+- code timer: `shl30_01_head_drain_set:1368 timer0 {'LP': 2, 'HP': 2}`
+- code timer: `shl30_01_head_drain_set:1369 timer1 {'LP': 0, 'HP': 0}`
+- code timer: `shl30_01_head_drain:1422 timer0 {'LP': -1, 'HP': -1}`
+- code timer: `shl30_01_head_drain:1436 timer0 {'LP': 0, 'HP': 0}`
+- code timer: `shl30_01_head_drain:1437 timer1 {'LP': 0, 'HP': 0}`
 
 ## Omega Red (30): Carbonadium Coil (HP) `sp_coil:HP`
 
@@ -54,13 +54,13 @@ Input `236+HP`, status OK.
 Harness note: whiffed,unblocked
 - code timer: `pls30_00_init:88 timer0 {'LP': 0, 'HP': 0}`
 - code timer: `pls30_00_move:110 timer0 {'LP': 1, 'HP': 1}`
-- code timer: `shl30_01_hit:740 timer0 {'LP': 45, 'HP': 45}`
-- code timer: `shl30_01_head_drain_set:1337 timer0 {'LP': 60, 'HP': 60}`
-- code timer: `shl30_01_head_drain_set:1349 timer0 {'LP': 2, 'HP': 2}`
-- code timer: `shl30_01_head_drain_set:1350 timer1 {'LP': 0, 'HP': 0}`
-- code timer: `shl30_01_head_drain:1403 timer0 {'LP': -1, 'HP': -1}`
-- code timer: `shl30_01_head_drain:1417 timer0 {'LP': 0, 'HP': 0}`
-- code timer: `shl30_01_head_drain:1418 timer1 {'LP': 0, 'HP': 0}`
+- code timer: `shl30_01_hit:759 timer0 {'LP': 45, 'HP': 45}`
+- code timer: `shl30_01_head_drain_set:1356 timer0 {'LP': 60, 'HP': 60}`
+- code timer: `shl30_01_head_drain_set:1368 timer0 {'LP': 2, 'HP': 2}`
+- code timer: `shl30_01_head_drain_set:1369 timer1 {'LP': 0, 'HP': 0}`
+- code timer: `shl30_01_head_drain:1422 timer0 {'LP': -1, 'HP': -1}`
+- code timer: `shl30_01_head_drain:1436 timer0 {'LP': 0, 'HP': 0}`
+- code timer: `shl30_01_head_drain:1437 timer1 {'LP': 0, 'HP': 0}`
 
 ## Omega Red (30): Kuuchuu Carbonadium Coil (LK) `sp_jcoil:LK`
 
@@ -78,13 +78,13 @@ Input `air 236+LK`, status OK.
 Harness note: unblocked,air_low,not_air
 - code timer: `pls30_00_init:88 timer0 {'LK': 0, 'HK': 0}`
 - code timer: `pls30_00_move:110 timer0 {'LK': 1, 'HK': 1}`
-- code timer: `shl30_01_hit:740 timer0 {'LK': 45, 'HK': 45}`
-- code timer: `shl30_01_head_drain_set:1337 timer0 {'LK': 60, 'HK': 60}`
-- code timer: `shl30_01_head_drain_set:1349 timer0 {'LK': 2, 'HK': 2}`
-- code timer: `shl30_01_head_drain_set:1350 timer1 {'LK': 0, 'HK': 0}`
-- code timer: `shl30_01_head_drain:1403 timer0 {'LK': -1, 'HK': -1}`
-- code timer: `shl30_01_head_drain:1417 timer0 {'LK': 0, 'HK': 0}`
-- code timer: `shl30_01_head_drain:1418 timer1 {'LK': 0, 'HK': 0}`
+- code timer: `shl30_01_hit:759 timer0 {'LK': 45, 'HK': 45}`
+- code timer: `shl30_01_head_drain_set:1356 timer0 {'LK': 60, 'HK': 60}`
+- code timer: `shl30_01_head_drain_set:1368 timer0 {'LK': 2, 'HK': 2}`
+- code timer: `shl30_01_head_drain_set:1369 timer1 {'LK': 0, 'HK': 0}`
+- code timer: `shl30_01_head_drain:1422 timer0 {'LK': -1, 'HK': -1}`
+- code timer: `shl30_01_head_drain:1436 timer0 {'LK': 0, 'HK': 0}`
+- code timer: `shl30_01_head_drain:1437 timer1 {'LK': 0, 'HK': 0}`
 
 ## Omega Red (30): Kuuchuu Carbonadium Coil (HK) `sp_jcoil:HK`
 
@@ -101,13 +101,13 @@ Input `air 236+HK`, status OK.
 Harness note: far_whiff,unblocked,air_low,not_air
 - code timer: `pls30_00_init:88 timer0 {'LK': 0, 'HK': 0}`
 - code timer: `pls30_00_move:110 timer0 {'LK': 1, 'HK': 1}`
-- code timer: `shl30_01_hit:740 timer0 {'LK': 45, 'HK': 45}`
-- code timer: `shl30_01_head_drain_set:1337 timer0 {'LK': 60, 'HK': 60}`
-- code timer: `shl30_01_head_drain_set:1349 timer0 {'LK': 2, 'HK': 2}`
-- code timer: `shl30_01_head_drain_set:1350 timer1 {'LK': 0, 'HK': 0}`
-- code timer: `shl30_01_head_drain:1403 timer0 {'LK': -1, 'HK': -1}`
-- code timer: `shl30_01_head_drain:1417 timer0 {'LK': 0, 'HK': 0}`
-- code timer: `shl30_01_head_drain:1418 timer1 {'LK': 0, 'HK': 0}`
+- code timer: `shl30_01_hit:759 timer0 {'LK': 45, 'HK': 45}`
+- code timer: `shl30_01_head_drain_set:1356 timer0 {'LK': 60, 'HK': 60}`
+- code timer: `shl30_01_head_drain_set:1368 timer0 {'LK': 2, 'HK': 2}`
+- code timer: `shl30_01_head_drain_set:1369 timer1 {'LK': 0, 'HK': 0}`
+- code timer: `shl30_01_head_drain:1422 timer0 {'LK': -1, 'HK': -1}`
+- code timer: `shl30_01_head_drain:1436 timer0 {'LK': 0, 'HK': 0}`
+- code timer: `shl30_01_head_drain:1437 timer1 {'LK': 0, 'HK': 0}`
 
 ## Omega Red (30): Omega Strike (LK) `sp_strike:LK`
 
@@ -190,11 +190,11 @@ Input `air 214+PP`, status OK.
 Harness note: air_low
 - code timer: `pls30_00_init:88 timer0 {'LP': 0, 'HP': 0}`
 - code timer: `pls30_00_move:110 timer0 {'LP': 1, 'HP': 1}`
-- code timer: `shl30_01_hit:740 timer0 {'LP': 45, 'HP': 45}`
-- code timer: `shl30_01_head_drain_set:1337 timer0 {'LP': 60, 'HP': 60}`
-- code timer: `shl30_01_head_drain_set:1349 timer0 {'LP': 2, 'HP': 2}`
-- code timer: `shl30_01_head_drain_set:1350 timer1 {'LP': 0, 'HP': 0}`
-- code timer: `shl30_01_head_drain:1403 timer0 {'LP': -1, 'HP': -1}`
-- code timer: `shl30_01_head_drain:1417 timer0 {'LP': 0, 'HP': 0}`
-- code timer: `shl30_01_head_drain:1418 timer1 {'LP': 0, 'HP': 0}`
+- code timer: `shl30_01_hit:759 timer0 {'LP': 45, 'HP': 45}`
+- code timer: `shl30_01_head_drain_set:1356 timer0 {'LP': 60, 'HP': 60}`
+- code timer: `shl30_01_head_drain_set:1368 timer0 {'LP': 2, 'HP': 2}`
+- code timer: `shl30_01_head_drain_set:1369 timer1 {'LP': 0, 'HP': 0}`
+- code timer: `shl30_01_head_drain:1422 timer0 {'LP': -1, 'HP': -1}`
+- code timer: `shl30_01_head_drain:1436 timer0 {'LP': 0, 'HP': 0}`
+- code timer: `shl30_01_head_drain:1437 timer1 {'LP': 0, 'HP': 0}`
 - code timer: `jdestroyer_dash_start:1888 timer0 {'LP': 16, 'HP': 16}`

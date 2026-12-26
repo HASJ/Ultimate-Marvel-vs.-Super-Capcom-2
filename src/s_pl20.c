@@ -2082,7 +2082,7 @@ static void help_wait( PLAYER_WORK *pl_w, PL20_LOCAL_W *lw )
 			shl20_01_set( pl_w, 3 ) ;
 			shl20_01_set( pl_w, 2 ) ;
 			shl20_01_set( pl_w, 1 ) ;
-			shl20_01_set( pl_w, 0 ) ;
+			lw->help_w = shl20_01_set( pl_w, 0 ) ;
 			ofs.x = -1.6666666f ;
 			ofs.y = DOT_Y( 61.0f ) ;
 			ofs.z = 0.0f ;

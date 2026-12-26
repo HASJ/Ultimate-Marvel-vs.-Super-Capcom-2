@@ -12,6 +12,7 @@
 #include "pl_bounce.h"
 #include "pl_pds.h"
 #include "pl_punish.h"
+#include "pl_unfly.h"
 #include "pl03_def.h"
 
 extern Uint8 pl_nml_atck_ck( PLAYER_WORK *pl_w );
@@ -21,6 +22,7 @@ static Uint8 nml_atck_frames[2] ;
 void player_move( PLAYER_WORK *pl_w );
 static void pl_move_appear( PLAYER_WORK *pl_w );
 static void pl_move_fight( PLAYER_WORK *pl_w );
+static void pl_stand_ko_ck( PLAYER_WORK *pl_w );
 static void pl_entry_land_ck( PLAYER_WORK *pl_w );
 #ifdef HOST_PORT
 /* MVC2_GUARD_TRACE=1 logs the entries' landing guard and the guard protection (pl_dmg.c) */
@@ -231,6 +233,21 @@ static void appear_wait( PLAYER_WORK *pl_w )
 }
 
 /*==============================================================*/
+/*			A fighter knocked out on his feet (the last hit of	*/
+/*			a hold that no longer has him) falls as the others	*/
+/*			do. The body on the floor waits there as before		*/
+/*==============================================================*/
+static void pl_stand_ko_ck( PLAYER_WORK *pl_w )
+{
+	if( pl_w->routine_1 != PL_NORM || pl_w->act_st == N_DOWN ) return ;
+	if( pl_w->vital_new || !pl_w->ko_flag ) return ;
+	if( vs_sys_work.vs_st > VS_END_WAIT || ABYSS_CK( pl_w ) ) return ;
+	pl_w->fly_flag = 0 ;
+	pl_w->hop_active = 0 ;
+	dm_ko_set( pl_w ) ;
+}
+
+/*==============================================================*/
 /*			The fight: the input, the timers, then the move		*/
 /*			by routine_1. The hit stop jumps to the wall		*/
 /*			checks												*/
@@ -245,6 +262,7 @@ static void pl_move_fight( PLAYER_WORK *pl_w )
 		pl_w->pl_tbl[TBL_EX0]( pl_w ) ;
 		return ;
 	}
+	pl_stand_ko_ck( pl_w ) ;
 	pl_em_dist_set( pl_w ) ;
 	em_near_set( pl_w ) ;
 	if( pl_w->cpu_flag ) em_play( pl_w ) ;
@@ -286,6 +304,7 @@ static void pl_move_fight( PLAYER_WORK *pl_w )
 	if( pl_w->change_req ) return ;
 	pl_counter_tag_partner_frame( pl_w ) ;
 	pl_w->pl_tbl[TBL_MAIN]( pl_w ) ;
+	pl_unfly_main( pl_w ) ;	/* the fliers' unfly: the drain, the ends, the attacks left */
 	pl_entry_land_ck( pl_w ) ;
 	if( pl_w->guard_prot_timer ) pl_w->guard_prot_timer -- ;	/* real frames, the hit stop's too */
 #ifdef HOST_PORT
@@ -1248,6 +1267,7 @@ static void act_special( PLAYER_WORK *pl_w )
 {
 	if( pl_cancel_jump_ck( pl_w ) ) return ;
 	pl_w->pl_tbl[TBL_SP_ATCK]( pl_w ) ;
+	pl_unfly_rise( pl_w ) ;	/* 22+KK's take-off: twice a frame */
 }
 
 /*==============================================================*/
@@ -2377,7 +2397,7 @@ static void caught_blow_fix_fly( PLAYER_WORK *pl_w )
 	}
 	if( pl_w->dm_no != 2 && -- pl_w->recover_timer < 0 && pl_w->vital_new ){
 		pl_w->routine_2 = 3 ;
-		pl_w->jump_atk_cnt = -1 ;
+		pl_w->jump_atk_cnt = JATK_ONE ;
 		pl_w->sjump_flag = 1 ;
 		pl_char_set( pl_w, Char_Damage, 30 ) ;
 		caught_end( pl_w ) ;
@@ -2612,7 +2632,7 @@ static void caught_slam_hard_fly( PLAYER_WORK *pl_w )
 	}
 	if( pl_w->dm_no != 2 && -- pl_w->recover_timer < 0 && pl_w->vital_new ){
 		pl_w->routine_2 = 4 ;
-		pl_w->jump_atk_cnt = -1 ;
+		pl_w->jump_atk_cnt = JATK_ONE ;
 		pl_w->sjump_flag = 1 ;
 		pl_char_set( pl_w, Char_Damage, 30 ) ;
 		caught_end( pl_w ) ;
@@ -3042,7 +3062,7 @@ static void caught_shock_fly( PLAYER_WORK *pl_w )
 	}
 	if( pl_w->dm_no != 2 && -- pl_w->recover_timer < 0 && pl_w->vital_new ){
 		pl_w->routine_2 = 4 ;
-		pl_w->jump_atk_cnt = -1 ;
+		pl_w->jump_atk_cnt = JATK_ONE ;
 		pl_w->sjump_flag = 1 ;
 		pl_char_set( pl_w, Char_Damage, 30 ) ;
 		caught_end( pl_w ) ;

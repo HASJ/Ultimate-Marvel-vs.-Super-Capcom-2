@@ -4,6 +4,7 @@ One program, `mvc2_test`, starts every test and measurement of this repository.
 It keeps each result with everything the result depended on, and the result stands until some of that changes: after a commit, a rebuild or a merge, in another worktree and in another session.
 So nothing has to run twice, and what a change needs is a question it can answer.
 
+In a new worktree, `ports/tools/worktree_build.ps1` builds and installs everything it needs, itself included.
 Run it from anywhere in the checkout as `tools/c/build/mvc2_test` (below just `mvc2_test`); [its page](../tools/c/docs/cmd/mvc2_test.md) has every option.
 
 ## The five commands of a day

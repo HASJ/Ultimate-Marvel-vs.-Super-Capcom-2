@@ -45,4 +45,14 @@
 #define	pl04_at_snapback		0x55	/* Snapback (sp_snapback) */
 #define	pl04_at_upper		0x56	/* The launcher (pl04_upper) */
 
+/* his own work, in tlocal */
+typedef struct PL04_LOCAL_W {
+	Uint8	air_sp_cnt;	/* 00: the special moves started in the air since he left the ground (pl04_sp_atck) */
+} PL04_LOCAL_W;
+#define PL04_LW( pl )	( ( PL04_LOCAL_W * )( pl )->tlocal )
+
+/* the air stall (pl04_sp_atck) */
+#define	PL04_AIR_STALLS		3		/* the air special moves of one jump that hold him still */
+#define	PL04_AIR_SINK		4.0f	/* dots he sinks each frame during the ones after them */
+
 #endif

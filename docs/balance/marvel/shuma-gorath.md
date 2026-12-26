@@ -25,9 +25,28 @@
   - Widened launcher hit boxes 27, 28 and 151 (`data/hit_2d.c`) to fill the gap and make it connect more reliably as a launcher.
 - Mystic Stare
   - [x] Stuck eye bomb detonation timer decreased from `480` (`0x1e0`) to `120` frames (`shl2d_00_fly`, `src/shl2d_00.c`).
-  - `[4]6LP+HP` makes the projectiles travel fullscreen
+  - [x] Stuck eyes keep their fuse when Shuma leaves: a tag, a DHC or a Variable Counter no longer sets them off (the user, 2026-12-17; `shl2d_00_keep`, `src/shl2d_00.c`)
+  - [x] The assist's eyes keep the same fuse: they no longer explode when they stick (the user, 2026-12-17; `shl2d_00_fly`, `src/shl2d_00.c`)
+  - [x] Eyes on an opposing assist do not explode either. They stay on that character when it leaves, and are not drawn while it is off the screen (the user, 2026-12-21; `shl2d_00_em_in`, `src/shl2d_00.c`)
+    - The fuse runs only while the character is the point. It waits while it is an assist, off the screen or on its way in from a tag, and goes on from where it was
+    - Another Stare that hits the character sets the old eyes off, and the new ones stick (`shl2d_00_old_off`)
+    - Eyes that go off together hit one after another, one a frame, each for its own damage (`shl2d_00_atck`)
+    - Shuma can use the Stare again while his eyes wait on a partner. With eyes his last Stare put on the point he still has to wait, as before, unless he has come in as the point since, by a tag, a DHC or any other way: then he can use it at once, and the new eyes set the old ones off
+    - A hit on Shuma, his KO, the character's KO or the end of the round takes them off without an explosion
+  - [x] Stuck eyes do not explode while their victim is held, whoever holds him (the user, 2026-12-17; `shl2d_00_em_held` in `shl2d_00_keep`, `src/shl2d_00.c`)
+    - A fuse that would run out inside the hold is extended: the eyes go off 1 frame after he is let go, once the throw has done its damage, and hit one after another. Any other fuse keeps its time
+    - It counts for throws, Devitalization and the effects that hold (Hyper Grav, Death Sphere, Web Ball, Venom Web and so on)
+    - A victim who breaks the throw is safe from the eyes that waited: they go off 1 frame after the break, while it still protects him
+  - [x] Shuma's own normal throws no longer take his stuck eyes off
+  - [x] `[4]6LP+HP` is a third version, whose eyes fly on until they leave the screen or meet something (the user, 2026-12-24; `shl2d_00_fly`, `src/shl2d_00.c`)
+    - Its speed, start-up and damage are HP's, and it costs no gauge. LP's and HP's eyes keep their reach: they fly for 27 and 30 frames
+    - The second punch may come up to 2 frames after the first, as in `[2]8LP+HP` (`stare_second_ck`, `src/s_pl2d.c`). The frames of a hit stop count too, so it also works when the Stare cancels a normal that hit; Mystic Ray does not read a second punch that comes in the hit stop
+    - The assist and the Variable Counter stay the HP version (`pl2d_sp_assist`, `pl2d_sp_zero`), and the computer uses LP's and HP's only
   - Eyes' explosion is unblockable
-  - Eyes disappear if Shuma blocks anything
+  - [x] Of all that Shuma does or suffers, only a hit on him takes his eyes off, stuck or flying (the user, 2026-12-24: "eyes only disappear if shuma gets hit"; `shl2d_00_fly` and `shl2d_00_keep`, `src/shl2d_00.c`). A throw or a hold on him counts as a hit, and so does his KO
+    - Guarding does not, nor do his own throws, another move of his or Chaos Dimension. Until then Chaos Dimension took off the stuck ones, and a throw of his would have taken off those in flight
+    - Eyes on the victim of Chaos Dimension's grab go off one after another as he is dropped, as after any throw. Their hits take the place of the drop's knockdown: he flies higher and can recover in the air
+    - What ends the eyes themselves is unchanged: an eye that is struck, is guarded, leaves the screen or hits an object, and a second collision with a projectile
   - Eyes' explosion causes a soft knockdown
   - Eyes' explosion lifts the enemy from the ground
     - If the enemy is lifted from the ground this way, they are in a hard knockdown state

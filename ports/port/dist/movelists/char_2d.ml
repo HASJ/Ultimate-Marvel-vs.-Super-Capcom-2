@@ -3,7 +3,7 @@ CHAR	2d	Shuma-Gorath	full
 ASSIST	alpha	Mystic Stare (H)	Projectile	Hyper Mystic Smash	Pos:+80,Dmg:2,Mid,Projectile
 ASSIST	beta	Mystic Smash	Expansion	Hyper Mystic Smash	Pos:+48,Dmg:4,Mid,Launch
 ASSIST	gamma	Mystic Stare (H)	Balance	Hyper Mystic Smash	Pos:+80,Dmg:2,Mid,Projectile
-TRAIT	Mystic Stare ([4]6+P) and Mystic Smash ([4]6+K) are charge moves; only one Stare eye can be out at a time, and Smash homes in on the nearest enemy.
+TRAIT	Mystic Stare ([4]6+P) and Mystic Smash ([4]6+K) are charge moves; only one Stare eye can be out at a time, and Smash homes in on the nearest enemy. Stare with LP+HP sends the eyes on to the edge of the screen.
 TRAIT	Devitalization (63214+K) is a grab: he rises carrying the opponent, throws them, and the opponent falls.
 TRAIT	Chaos Dimension (236+PP, 3 gauge levels) is a 500 frame power state: no specials or hypers meanwhile, and a hit with his heavy attacks becomes a grab.
 TRAIT	Hyper Mystic Smash (236+KK) is the one hyper that costs a single level.

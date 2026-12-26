@@ -11,9 +11,9 @@ Her code is `src/s_pl2a.c`; the shots are `src/shl2a_00.c` to `shl2a_04.c`. No `
 - How: not stated; a snapback that hits the point and an assist, with the assist as the victim.
 - Sources: web-community (Fandom wiki MvC2 page, wikitext); `system.md` digest "Snapback endless bounce". Related in `code-flint.md`: "What the A2 snapback leaves behind" and "Snapbacks kill frames".
 - Versions in the sources: not stated.
-- Cause: not found. I did not read it. The only snapback code that can hold an assist is the snap states in `src/pl_dm.c:749-861`, and the snapped fighter's `vital_red_wait` and `team_no` swap (`dm_snap_change`, `src/pl_dm.c:820-831`; `change_snap`, `src/pl_team.c:586-603`). Confidence: not found.
-- In our build: unknown.
-- The mod today: the bounce rules do not apply to snapbacks ("Not on snapbacks, dizzies, holds", `docs/balance/system.md`, Bounces and knockdowns), and PDS keeps a snapback's own reaction.
+- Cause: the double snap. The only snapback code that can hold an assist is the snap states (`dm_snap_move` to `dm_snap_change`, `src/pl_dm.c`), and the snapped fighter's `vital_red_wait` and `team_no` swap (`dm_snap_change`, `src/pl_dm.c`; `change_snap`, `src/pl_team.c`). The assist is held by none of them: it takes an ordinary launch without air recovery and stays on the field while its point is away (F30's runs: 104 ticks from the hit to its exit). Confidence: high for the double snap; the endless bounce by name was not reproduced.
+- In our build: yes as the double snap (F30's run with Storm).
+- The mod today: the bounce rules do not apply to snapbacks ("Not on snapbacks, dizzies, holds", `docs/balance/system.md`, Bounces and knockdowns), and PDS keeps a snapback's own reaction. Since F30 the repeats of one move make the victim fall faster.
 - Fix idea: none without a recipe.
 - Recommendation: **keep** (the user, 2026-12-16): the snapback juggles and the double snap stay; the falling rule of F30 applies to them (SYS-I3).
 
@@ -82,11 +82,11 @@ Her code is `src/s_pl2a.c`; the shots are `src/shl2a_00.c` to `shl2a_04.c`. No `
 - How: SRK thread 27 "MvC2: Unfly Mode Explanation" lists Storm among Sentinel, Iron Man, War Machine, Doom, Magneto, Dhalsim, Bison and Morrigan.
 - Sources: SRK 27 (#8, #15, #26); `code-jasper.md` "Unfly".
 - Versions in the sources: not stated.
-- Cause: found. `act_air_recover` sets `jump_atk_cnt = -1`, 15 of each (`src/pl_act.c:1836-1841`), and flight starts and ends do not reset it. The air gate is `jump_atck_ck` (`src/pl_act.c:1051`). Storm's flight is `fly_ck` and the `fly_flag` branch of `s_pl2a.c:278-290, 376`. Confidence: high for the flag, medium for the exits (Jasper's notes).
-- In our build: yes for the attack half, shown in round 2: Storm jumps, P2 Ryu's Shoryuken hits her out of the air, she air recovers, throws a jump kick, flies (214+KK), cancels the flight and throws a second jump kick in the same air time, which the control without the hit does not get (jump_atk_cnt -1); the air-guard half is gone.
-- The mod today: `jump_guard_ck` returns 1 always. The mod's PDS manual air tech (`pl_pds_tech_fly_ck`, `src/pl_pds.c:687, 726`) also enters `N_AIR_RECOVER`, which is a new route into this state.
-- Fix idea: `act_air_recover` sets `JATK_ONE` in place of -1, or clear it at the flight start. Affects every flyer.
-- Recommendation: **fix** (the user, 2026-12-16): the unfly glitch is removed from every flier, and unfly becomes a move of its own: 22+KK enters it and it spends meter to stay on (F11, [SYS-Q2](../system.md)).
+- Cause: found. `act_air_recover` (`src/pl_act.c`) set `jump_atk_cnt = -1`, 15 of each, and flight starts and ends do not reset it. The air gate is `jump_atck_ck` (`src/pl_act.c`). Storm's flight is `fly_ck` and the `fly_flag` branch of `pl2a_main` (`src/s_pl2a.c`). Confidence: high for the flag, medium for the exits (Jasper's notes).
+- In our build: fixed (F11). Before: yes for the attack half, shown in round 2: Storm jumps, P2 Ryu's Shoryuken hits her out of the air, she air recovers, throws a jump kick, flies (214+KK), cancels the flight and throws a second jump kick in the same air time, which the control without the hit does not get (jump_atk_cnt -1); the air-guard half is gone.
+- The mod today: the store is gone, an air recovery or the recovery out of a hold gives one punch and one kick (`act_air_recover`, `src/pl_act.c`; `caught_blow_fix_fly`, `caught_slam_hard_fly`, `caught_shock_fly`, `src/pl_main.c`); unfly is a move, 22+KK (`src/pl_unfly.c`; [system.md](../../balance/system.md), Unfly). The guard half went earlier (`jump_guard_ck`, `src/pl_act.c`).
+- Fix idea: done (F11).
+- Recommendation: **fix** (the user, 2026-12-16): the unfly glitch is removed from every flier, and unfly becomes a move of its own: 22+KK enters it and it spends meter to stay on (F11, [SYS-Q2](../system.md)). The user, 2026-12-22: 22+KK takes off, in half the frames of the normal flight.
 
 ## Port-only
 - 2024 Collection: aerial infinites on a cornered opponent (Storm and Cyclops) no longer work, because the opponent is spiked more reliably at the end of the string (Justin Wong's video, EventHubs 2024-07-26). The original has them.

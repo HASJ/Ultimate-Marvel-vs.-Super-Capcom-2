@@ -79,7 +79,8 @@ resolution, with `arcade` in the arcade's own pixels.
 Each new meter has five glass cells, one per level, that fill with liquid from the first to the last. Its colour is the level's: blue, teal, green, gold, orange.
 What you gain pours in over a moment. What you spend drops out at once, and stays behind in red for a moment, brightest at first. At five levels the meter catches fire. It burns orange, and while you are attacking, that is while the opponent is being hit or is blocking and you are not, the fire turns into a purple aura that swells, winds and drips upwards like a wild lava lamp. The flames climb first and then turn into it, and once you let up it sinks and turns back into them. When you spend meter from five levels the fire or the aura dies down and goes out into smoke, which rises off the bar and is gone in under two seconds. The fire and the smoke are only for show.
 Each new life bar shows its fighter's assist type as the arcade's do: pink for alpha, green for beta, blue for gamma, running to yellow.
-It drains to its end by the clock: pointed in Chrome Circuit and Panel Break, round in After Hours. It is empty only at 0 health.
+Beside it is the face from the fighter's painting, in the colours worn, on red for alpha, green for beta or blue for gamma.
+The bar drains to its end by the clock: pointed in Chrome Circuit and Panel Break, round in After Hours. It is empty only at 0 health.
 
 F1 changes the picture while you play. `mvc2.cfg` next to the executable keeps every setting, with notes on each.
 
@@ -389,7 +390,7 @@ Replays keep their own settings, so a change here never alters one that is alrea
   timing (`AS RECORDED` or `INSTANT` stripping neutral lead-in), triggers (`MANUAL`, `ON BLOCK`, `ON HIT`,
   `ON WAKEUP`, `ON TECH` with frame-1 reversals), and `.mvc2d` export/import (`recordings/slot_1.mvc2d`..`slot_8.mvc2d`).
 - **Characters (`CHARACTERS (3/3)`):** toggles character-specific states for the P1 or P2 point character when active:
-  Ruby Heart buff, Sentinel unfly, Rogue stolen buff, Strider Ouroboros, Wolverine Berserker Charge, Juggernaut Power
+  Ruby Heart buff, unfly (every flier), Rogue stolen buff, Strider Ouroboros, Wolverine Berserker Charge, Juggernaut Power
   Up, Silver Samurai install, Zangief Mech mode, Colossus Armor, and Spiral install.
 
 ## Linux and a Steam Machine

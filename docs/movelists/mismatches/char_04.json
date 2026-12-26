@@ -59,11 +59,11 @@
     },
     "note": "non_attack",
     "code_timers": [
-      "magic_init:1449 timer0 {'LP': 0, 'HP': 0}",
-      "magic_init:1450 timer1 {'LP': 0, 'HP': 0}",
-      "magic_shot:1514 timer1 {'LP': 0, 'HP': 0}",
-      "magic_shot:1522 timer1 {'LP': 96, 'HP': 96}",
-      "magic_wait:1549 timer1 {'LP': 43, 'HP': 43}"
+      "magic_init:1460 timer0 {'LP': 0, 'HP': 0}",
+      "magic_init:1461 timer1 {'LP': 0, 'HP': 0}",
+      "magic_shot:1525 timer1 {'LP': 0, 'HP': 0}",
+      "magic_shot:1533 timer1 {'LP': 96, 'HP': 96}",
+      "magic_wait:1560 timer1 {'LP': 43, 'HP': 43}"
     ]
   },
   {
@@ -99,10 +99,10 @@
     "note": "",
     "code_timers": [
       "shl04_05_init:94 timer1 {'LP': 0, 'HP': 0}",
-      "fly_move:1724 timer1 {'LP': 0, 'HP': 0}",
-      "illusion_init:1756 timer1 {'LP': 0, 'HP': 0}",
-      "illusion_rise:1805 timer0 {'LP': 32, 'HP': 32}",
-      "illusion_appear:1837 timer0 {'LP': 180, 'HP': 180}"
+      "fly_move:1735 timer1 {'LP': 0, 'HP': 0}",
+      "illusion_init:1767 timer1 {'LP': 0, 'HP': 0}",
+      "illusion_rise:1816 timer0 {'LP': 32, 'HP': 32}",
+      "illusion_appear:1848 timer0 {'LP': 180, 'HP': 180}"
     ]
   },
   {
@@ -133,11 +133,11 @@
     },
     "note": "non_attack",
     "code_timers": [
-      "magic_init:1449 timer0 {'LP': 0, 'HP': 0}",
-      "magic_init:1450 timer1 {'LP': 0, 'HP': 0}",
-      "magic_shot:1514 timer1 {'LP': 0, 'HP': 0}",
-      "magic_shot:1522 timer1 {'LP': 96, 'HP': 96}",
-      "magic_wait:1549 timer1 {'LP': 43, 'HP': 43}"
+      "magic_init:1460 timer0 {'LP': 0, 'HP': 0}",
+      "magic_init:1461 timer1 {'LP': 0, 'HP': 0}",
+      "magic_shot:1525 timer1 {'LP': 0, 'HP': 0}",
+      "magic_shot:1533 timer1 {'LP': 96, 'HP': 96}",
+      "magic_wait:1560 timer1 {'LP': 43, 'HP': 43}"
     ]
   }
 ]

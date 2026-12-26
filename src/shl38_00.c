@@ -1999,6 +1999,10 @@ static void shl38_00_shuriken_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 			break ;
 		}
 		pl_char_move( ew ) ;
+		/* close to the opponent the shuriken is on him as it leaves the hand or a tick or two later, so the throw pose is the
+		   attack a defender sees (em_atck_out_ck, src/pl_act.c); with no atck_flag it strikes nothing */
+		ew->cg_atck_flag |= CG_ATCK_ON ;
+		hit_work_set( ew ) ;
 		if( -- ew->timer0 <= 0 ){
 			ew->routine_1 ++ ;
 			ew->timer0 = 5 ;

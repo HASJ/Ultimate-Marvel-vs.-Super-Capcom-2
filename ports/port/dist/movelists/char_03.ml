@@ -6,6 +6,7 @@ ASSIST	gamma	Soul Fist (H)	Balance	Silhouette Blade	Pos:+80,Dmg:15,Mid,Projectil
 TRAIT	Soul Fist (236+P) and Shadow Blade (623+P) use the same command in the air; each air version has a row of its own.
 TRAIT	Vector Drain (63214+P) is a command throw that catches the opponent with a drain of its own.
 TRAIT	Shell Kick (air 214+K) is a dive with an overhead hit.
+TRAIT	Shell Pierce (j.2HK) bounces off the opponent; after it her air normals are not counted until she lands.
 TRAIT	Darkness Illusion (236+KK) is a dash that hits on the ground and in the air; in the air its last hit is a separate hit.
 TRAIT	Finishing Shower (236+PP) throws a stream of shots; each one's head and tail hit separately.
 MOVE	NORM	Stand LP	5LP	3	3	5	+4	+3	M	Calc:Blk

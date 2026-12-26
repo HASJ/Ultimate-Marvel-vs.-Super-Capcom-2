@@ -8,6 +8,7 @@
 #define PDS_DMG_PCT		80	/* the percent of the last use's damage each repeat deals */
 #define PDS_STEP_ALL	200	/* a pds_step past every step of any move: the move no longer combos */
 #define PDS_SLOTS		32	/* moves followed in one combo on one victim (pds_victims in pl_pds.c) */
+#define PDS_SNAP_FALL	25	/* a snapback juggle: the percent each repeat in a row of the same move adds to the pull that brings the fighter down (dm_blow_move) */
 
 /* pds_strip: what a hit of a flagged move has lost, the strongest property first */
 #define PDS_NO_BOUNCE	0x01	/* step 1: its ground or wall bounce; it keeps its knockdown */
@@ -61,7 +62,7 @@ extern void pl_pds_ctx_player( const PLAYER_WORK *pl_w );
 extern void pl_pds_ctx_work( const PLAYER_WORK *work );
 extern void pl_pds_ctx_clear( void );
 extern void pl_pds_work_alloc( const PLAYER_WORK *work );
-extern void pl_pds_combo_reset( PLAYER_WORK *dm_w );
+extern void pl_pds_combo_reset( PLAYER_WORK *dm_w, int keep_uses );
 extern void pl_pds_move_start( PLAYER_WORK *at_w );
 extern void pl_pds_on_hit( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, const HIT_DATA *hd );
 extern Float pl_pds_dmg( PLAYER_WORK *dm_w, Float dmg );

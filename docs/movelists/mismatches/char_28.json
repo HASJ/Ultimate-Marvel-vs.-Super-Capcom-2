@@ -282,7 +282,7 @@
     "note": "st_from_hit",
     "code_timers": [
       "royal_init:1664 timer0 {'LP': 0, 'HP': 0}",
-      "royal_wait:1700 timer1 {'LP': 3, 'HP': 3}",
+      "royal_wait:1696 timer1 {'LP': 3, 'HP': 3}",
       "royal_move:1730 timer0 {'LP': 1, 'HP': 1}"
     ]
   },

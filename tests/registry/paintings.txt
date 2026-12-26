@@ -1,9 +1,11 @@
 name     paintings
-asks     Is each picture of a hyper combo, a tag and a team hyper the right fighter's, in the colours he wears?
+asks     Is every picture of a fighter (hyper, tag, team hyper, counters, versus screen, life bars) his own, in his colours, and there in time?
 kind     check
-run      pwsh -NoProfile -NonInteractive -File ports/tools/paintings_test.ps1 -Game {dist} -Out {out}
+# versus first: until a time is known, it says what the others may take, and it is of middle length
+parts    versus hyper counter bars replay
+run      pwsh -NoProfile -NonInteractive -File ports/tools/paintings_test.ps1 -Game {dist} -Part {part} -Out {out}
 reads    game:shared game:all
 reads    file:ports/tools/paintings_test.mjs file:assets/portraits/** file:assets/sections/**
 reads    dist:sections/** dist:paintings/** dist:movelists/**
 when     merge
-limit    5 min
+limit    10 min                    # 25 fights on three renderers, each part three side by side: about 9 min by the clock

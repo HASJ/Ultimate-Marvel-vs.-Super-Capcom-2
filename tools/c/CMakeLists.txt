@@ -113,6 +113,8 @@ target_link_libraries(tools_c_tests PRIVATE mvc2tools)
 add_dependencies(tools_c_tests gen_movelists)
 add_executable(measure_cli_fixture tests/measure_cli_fixture.c)
 add_dependencies(tools_c_tests measure_movelists measure_cli_fixture)
+# the trace_compare suite runs the built trace_compare (tests/test_trace_compare.c)
+add_dependencies(tools_c_tests trace_compare)
 
 enable_testing()
 add_test(NAME tools_c_tests COMMAND tools_c_tests)

@@ -357,9 +357,12 @@ static void change_next( PLAYER_WORK *pl_w )
 
 	if( !pl_w->team_no ){
 		nw = vs_sys_work.team_w[pl_w->pl_no][1] ;
-		if( !nw->vital_new ) return ;
 		w2 = vs_sys_work.team_w[pl_w->pl_no][2] ;
-		if( w2->vital_new ){
+		if( !nw->vital_new ){	/* the first partner was killed off the screen and is still first: the second comes in */
+			nw = w2 ;
+			if( !nw->vital_new ) return ;
+			pl_w->team_no = 2 ;
+		} else if( w2->vital_new ){
 			w2->team_no = 1 ;
 			pl_w->team_no = 2 ;
 		} else {
