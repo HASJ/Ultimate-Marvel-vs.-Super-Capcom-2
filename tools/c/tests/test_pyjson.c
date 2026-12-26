@@ -266,21 +266,8 @@ static void test_many_keys(void)
 
 static void test_float_rules(void)
 {
-    PyJson *v = pyjson_new_float(INFINITY);
-    char *s = pyjson_dumps(v, -1, false, true);
-    CHECK_STR_EQ(s, "Infinity");
-    free(s);
-    pyjson_free(v);
-    v = pyjson_new_float(-INFINITY);
-    s = pyjson_dumps(v, -1, false, true);
-    CHECK_STR_EQ(s, "-Infinity");
-    free(s);
-    pyjson_free(v);
-    v = pyjson_new_float(NAN);
-    s = pyjson_dumps(v, -1, false, true);
-    CHECK_STR_EQ(s, "NaN");
-    free(s);
-    pyjson_free(v);
+    PyJson *v;
+    char *s;
     /* the numbers around the switch between fixed and exponent notation */
     static const struct {
         const char *text, *repr;

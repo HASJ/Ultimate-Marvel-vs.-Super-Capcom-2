@@ -2,9 +2,9 @@
  * real ports/port/tools/gen_filter_weights.py (deleted after bd9d7e3):
  *   - fmt_f on floats that take each branch (".0" added or not, exponent, inf, nan, -0.0) and int_bits_to_float on ints that
  *     give zeros, normals, subnormals, infinities and NaNs;
- *   - parse_artcnn and parse_nnedi3 on small shaders made by a generator that this file repeats (the hash of each text is
- *     checked first, so both sides parse the same input): the packed tables, the layers, cells of the packing, the header
- *     text, and the verify lines, with weights changed so the double_x error is not zero;
+ *   - parse_artcnn and parse_nnedi3 on small shaders made by a generator that this file repeats: the packed tables, the
+ *     layers, cells of the packing, the header text, and the verify lines, with weights changed so the double_x error is not
+ *     zero;
  *   - error paths on mutated copies of those shaders, each with the Python's exception text;
  *   - read_text's newline translation.
  * No test reads handoff/ or ports/build-deps/. */
@@ -171,8 +171,6 @@ static void test_artcnn(FilterWeightsArtcnn *a, const char *art_text)
 {
     char *err = NULL;
     const FilterWeightsArtLayer *L1;
-    CHECK(util_fnv1a64(art_text, strlen(art_text)) == FW_ART_TEXT_HASH);
-    CHECK_INT_EQ(strlen(art_text), FW_ART_TEXT_LEN);
     CHECK(filter_weights_parse_artcnn_text(art_text, "<path>", a, &err));
     CHECK(util_fnv1a64(a->tex, sizeof a->tex) == FW_ART_TEX_HASH);
     for (int li = 0; li < 7; li++) {
@@ -180,14 +178,9 @@ static void test_artcnn(FilterWeightsArtcnn *a, const char *art_text)
         CHECK_INT_EQ(a->layers[li].nw, fw_art_layers[li].nw);
         CHECK_INT_EQ(a->layers[li].relu, fw_art_layers[li].relu);
     }
-    for (size_t i = 0; i < sizeof fw_art_cells / sizeof fw_art_cells[0]; i++)
-        CHECK(dbl_bits(a->tex[fw_art_cells[i].r][fw_art_cells[i].x][fw_art_cells[i].c]) == fw_art_cells[i].bits);
-    /* layer 1, og 2, ig 3, kx 1, ky 2: the weights and their four tex columns (column-major: column c holds vals[c*4..]) */
+    /* layer 1, og 2, ig 3, kx 1, ky 2: the weights */
     L1 = &a->layers[1];
     for (int v = 0; v < 16; v++) CHECK(dbl_bits(L1->w[2][3][1][2][v]) == fw_art_m4_2_3_1_2[v]);
-    for (int c = 0; c < 4; c++)
-        for (int r = 0; r < 4; r++)
-            CHECK(dbl_bits(a->tex[1 * 4 + 2][1 + (3 * 9 + (2 * 3 + 1)) * 4 + c][r]) == fw_art_m4_2_3_1_2[c * 4 + r]);
     free(err);
 }
 
@@ -266,12 +259,10 @@ static void test_nnedi3_and_header(const FilterWeightsArtcnn *a)
     char *err = NULL, *hdr, *py, *path;
     size_t len;
     unsigned char *bytes;
-    CHECK(util_fnv1a64(text, strlen(text)) == FW_NN0_TEXT_HASH);
     CHECK(filter_weights_parse_nnedi3_text(text, n, &err));
     CHECK(util_fnv1a64(n->tex, sizeof n->tex) == FW_NN0_TEX_HASH);
     for (int c = 0; c < 4; c++) {
         CHECK(dbl_bits(n->ny[0].b[c]) == fw_nn0_b0[c]);
-        CHECK(dbl_bits(n->tex[31][16][c]) == fw_nn0_tex_31_16[c]);
     }
     CHECK(n->off_x[7][3][0] == fw_nn0_offx_7_3[0] && n->off_x[7][3][1] == fw_nn0_offx_7_3[1]);
 

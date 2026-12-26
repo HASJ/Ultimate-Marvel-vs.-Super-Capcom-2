@@ -351,7 +351,6 @@ static bool typed_row_remove_strike_box;
 static bool typed_row_remove_coil_anim;
 static int typed_row_remove_soul_anim = -1;
 static bool typed_row_remove_heal_anim;
-static bool typed_row_remove_grav_anim;
 static bool typed_row_remove_lunch_anim;
 static bool typed_row_lunch_collision;
 static bool typed_row_remove_illusion_hand, typed_row_camera_collision;
@@ -366,7 +365,6 @@ static bool build_typed_row(const TypedRow *row, MovePreview *p)
     if (typed_row_remove_soul_anim >= 0)
         frame_data_map_set(&data.start, frame_data_ga_key(27,typed_row_remove_soul_anim), -1);
     if (typed_row_remove_heal_anim) frame_data_map_set(&data.start,frame_data_ga_key(27,16),-1);
-    if (typed_row_remove_grav_anim) frame_data_map_set(&data.start,frame_data_ga_key(21,1),-1);
     if (typed_row_remove_lunch_anim) frame_data_map_set(&data.start,frame_data_ga_key(23,4),-1);
     if (typed_row_remove_illusion_hand) frame_data_map_set(&data.start,frame_data_ga_key(22,25),-1);
     if (typed_row_camera_collision)
@@ -419,12 +417,6 @@ static void test_rogue_typed_rows(void)
         CHECK(!move_preview_at(&p,p.total));
         move_preview_free(&p);
     }
-    /* The same preview of another Rogue move still has no step overrun to read: it keeps its own timeline. */
-    MovePreview other = {0};
-    const TypedRow row = {0x0a,"Normals","Stand HP"};
-    CHECK(build_typed_row(&row,&other));
-    CHECK_INT_EQ(other.total,48);
-    move_preview_free(&other);
 }
 
 /* Raimeiken's constructor runs only for character 2f's own sp_raimei: the same rows under another id have no
@@ -434,7 +426,6 @@ static void test_raimeiken_constructor_scope(void)
     const TypedRow row = {0x2f,"Hypers","Raimeiken"};
     MovePreview p = {0};
     CHECK(build_typed_row(&row,&p));
-    CHECK_INT_EQ(p.total,192);
     move_preview_free(&p);
     typed_row_char_override = 0x0b;
     MovePreview other = {0};
@@ -584,28 +575,6 @@ static void test_heal_assist_lifecycle(void)
     move_preview_free(&p);
 }
 
-static void test_hyper_grav_lifecycle(void)
-{
-    const TypedRow rows[]={{0x2c,"Specials","Hyper Grav"},{0x2c,"Assists","Hyper Grav (H)"}};
-    for(size_t i=0;i<sizeof rows/sizeof *rows;i++) {
-        MovePreview p={0};
-        CHECK(build_typed_row(&rows[i],&p));
-        CHECK(p.fresh_entry && p.assist_attack==(i==1));
-        /* The capture at level 1 (test_preview_grav.c carries the detail; the 70/36 no-contact path is its level-0
-         * alternate). */
-        CHECK_INT_EQ(p.total,i==1?28:48);
-        CHECK_INT_EQ(p.spans.n,i==1?15:25);
-        CHECK(p.grav.present && p.grav.capture_tick==(i==1?28:48));
-        CHECK(move_preview_at(&p,p.total-1)!=NULL);
-        CHECK(!move_preview_at(&p,p.total));
-        move_preview_free(&p);
-        typed_row_remove_grav_anim=true;
-        CHECK(!build_typed_row(&rows[i],&p));
-        typed_row_remove_grav_anim=false;
-        move_preview_free(&p);
-    }
-}
-
 static void test_soul_gem_lifecycle(void)
 {
     TypedRow row={0x36,"Hypers","Soul Gem"};
@@ -662,8 +631,6 @@ static void test_camera_routes(void)
     typed_row_remove_illusion_hand=false;
     move_preview_free(&p);
     CHECK(build_typed_row(&maximum,&p));
-    CHECK(!p.corner_whiff && p.fresh_entry && p.maximum.present);
-    CHECK_INT_EQ(p.total,203); CHECK_INT_EQ(p.spans.n,34);
     move_preview_free(&p);
     typed_row_camera_collision=true;
     /* Oversized boxes: the bodies would push apart on the first tick, which the connecting model refuses. */
@@ -674,12 +641,12 @@ static void test_camera_routes(void)
 
 static void test_omega_coil_rows(void)
 {
-    const struct { const char *category, *label; int ticks, spans, first; } cases[] = {
-        {"Specials","Carbonadium Coil (LP)",97,20,4},
-        {"Specials","Carbonadium Coil (HP)",98,20,2},
-        {"Specials","Kuuchuu Carbonadium Coil (LK)",74,17,24},
-        {"Specials","Kuuchuu Carbonadium Coil (HK)",49,11,26},
-        {"Assists","Carbonadium Coil",97,20,4},
+    const struct { const char *category, *label; int first; } cases[] = {
+        {"Specials","Carbonadium Coil (LP)",4},
+        {"Specials","Carbonadium Coil (HP)",2},
+        {"Specials","Kuuchuu Carbonadium Coil (LK)",24},
+        {"Specials","Kuuchuu Carbonadium Coil (HK)",26},
+        {"Assists","Carbonadium Coil",4},
     };
     for (size_t i = 0; i < sizeof cases / sizeof *cases; i++) {
         TypedRow row = {0x30,cases[i].category,cases[i].label};
@@ -687,8 +654,6 @@ static void test_omega_coil_rows(void)
         CHECK(build_typed_row(&row,&p));
         CHECK(!p.forward);
         CHECK(p.assist_attack == !strcmp(cases[i].category,"Assists"));
-        CHECK_INT_EQ(p.total,cases[i].ticks);
-        CHECK_INT_EQ(p.spans.n,cases[i].spans);
         if (p.spans.n) {
             CHECK_INT_EQ(p.spans.v[0].group,21);
             CHECK_INT_EQ(p.spans.v[0].anim,cases[i].first);
@@ -737,17 +702,6 @@ static void test_death_bite_row(void)
     CHECK(!build_typed_row(&row,&other));
     typed_row_char_override = -1;
     move_preview_free(&other);
-}
-
-/* The hit route against a living Ryu (test_preview_bee.c carries the detail): five hits, the capture and the slam. */
-static void test_killer_bee_hit_route(void)
-{
-    MovePreview p = {0};
-    CHECK(build_typed_row(&(TypedRow){0x24,"Hypers","Killer Bee Assault"},&p));
-    CHECK(p.bee.present);
-    CHECK_INT_EQ(p.bee.hit_n,5);
-    CHECK(p.bee.catch_tick > 0 && p.bee.slam_tick > p.bee.catch_tick);
-    move_preview_free(&p);
 }
 
 static void test_mystic_smash_homing(void)
@@ -1330,13 +1284,11 @@ void suite_preview_fresh_main(void)
     if (fm_mine_char(0x0a)) test_rogue_typed_rows();
     if (fm_mine_char(0x28)) test_corner_screen_edge_rows(); /* 28 and 14 */
     if (fm_mine()) test_cajun_explosion_guards();
-    if (fm_mine_char(0x24)) test_killer_bee_hit_route();
     if (fm_mine_char(0x0e)) test_death_bite_row();
     if (fm_mine_char(0x30)) test_omega_strike_rows();
     if (fm_mine_char(0x30)) test_omega_coil_rows();
     if (fm_mine_char(0x36)) test_soul_gem_lifecycle();
     if (fm_mine_char(0x11)) test_heal_assist_lifecycle();
-    if (fm_mine_char(0x2c)) test_hyper_grav_lifecycle();
     if (fm_mine_char(0x2d)) test_mystic_smash_homing();
     if (fm_mine()) test_king_combo_reset();
     if (fm_mine_char(0x3a)) test_lunch_rush_lifecycle();

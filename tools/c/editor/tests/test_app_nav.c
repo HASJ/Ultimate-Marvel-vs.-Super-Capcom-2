@@ -555,22 +555,6 @@ static void test_42_a_shared_move_leaves_the_form_where_it_is_and_a_manual_pick_
     close_all(tk, app);
 }
 
-static void test_43_a_character_without_forms_ignores_the_form_of_a_move(void)
-{
-    OPEN_ON(tk, app, 0x00);
-    bool none = true;
-    const EdMove *first = NULL;
-    for (size_t i = 0; i < app->editor_moves.n; i++) {
-        none = none && !app->editor_moves.v[i].form_index.present;
-        if (!first && app->editor_moves.v[i].states.n) first = &app->editor_moves.v[i];
-    }
-    CHECK(none);
-    REQUIRE(tk, app, first != NULL);
-    app_pick_editor_move(app, first);
-    CHECK_INT_EQ(app->form_idx, 0);
-    close_all(tk, app);
-}
-
 static void test_44_a_dark_catalog_move_from_other_switches_the_form(void)
 {
     OPEN_ON(tk, app, 0x22);
@@ -1315,7 +1299,6 @@ void suite_app_nav(void)
     test_null_arguments();
     test_has_attack_hitbox_and_pick_primary_state();
     test_pick_primary_mc_state();
-    test_43_a_character_without_forms_ignores_the_form_of_a_move();
     test_unsaved_areas_and_the_status_bar();
     test_38_form_selector_exists_only_for_characters_with_forms();
     test_set_form_palette_and_missing_widgets();

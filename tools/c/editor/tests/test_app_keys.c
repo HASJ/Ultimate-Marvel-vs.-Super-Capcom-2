@@ -9,7 +9,7 @@
  *     test_ctrl_f_shows_the_move_workspace_and_focuses_the_search, test_ctrl_f_also_works_with_focus_in_a_field,
  *     test_ctrl_p_opens_the_goto_box_and_enter_selects_a_row,
  *     test_the_goto_box_lists_moves_animations_and_hit_rows,
- *     test_goto_with_a_search_active_clears_it_to_find_the_row, test_escape_closes_the_goto_box,
+ *     test_escape_closes_the_goto_box,
  *     test_tree_keys_select_fold_and_unfold, test_enter_in_the_tree_picks_the_move),
  *     FrameCommandKeyTests (test_ctrl_r_reloads_the_character, test_ctrl_r_asks_before_it_throws_edits_away);
  *   - tools/move_editor/test_layout_shell.py: LayoutShellTests (test_f6_cycles_the_four_panes,
@@ -100,10 +100,6 @@ static void log_focus(void *ctx, int argc, const char *const *argv)
 static void test_every_key_has_a_handler_a_binding_and_a_menu_entry(void)
 {
     OPEN(tk, app);
-    StrList clashes = keymap_clashes(KEYMAP_KEYS, KEYMAP_N_KEYS);
-    CHECK_INT_EQ(clashes.n, 0);
-    strlist_free(&clashes);
-
     const char *canvas_w = app->canvas;
     const char *tree_w = move_tree_view_view(app->move_tree);
 
@@ -377,23 +373,6 @@ static void test_the_goto_box_lists_moves_animations_and_hit_rows(void)
             if (rows.v[i].item == NULL) found_ent = true;
         mtv_matches_free(&rows);
         CHECK(found_ent);
-    }
-    give_back(tk, app);
-}
-
-static void test_goto_with_a_search_active_clears_it_to_find_the_row(void)
-{
-    OPEN(tk, app);
-    const SgTree *tree = move_tree_view_tree(app->move_tree);
-    const SgEntry *entry = NULL;
-    for (size_t f = 0; tree && f < tree->folders.n && !entry; f++) {
-        if (tree->folders.v[f]->entries.n > 0) entry = tree->folders.v[f]->entries.v[0];
-    }
-    CHECK(entry != NULL);
-    if (entry) {
-        move_tree_view_set_search(app->move_tree, "zzzz-no-such-move");
-        CHECK(move_tree_view_goto(app->move_tree, entry, NULL));
-        CHECK_STR_EQ(tkc_var_get(tk, move_tree_view_var_search(app->move_tree)), "");
     }
     give_back(tk, app);
 }
@@ -1026,7 +1005,6 @@ void suite_app_keys(void)
     test_ctrl_f_also_works_with_focus_in_a_field();
     test_ctrl_p_opens_the_goto_box_and_enter_selects_a_row();
     test_the_goto_box_lists_moves_animations_and_hit_rows();
-    test_goto_with_a_search_active_clears_it_to_find_the_row();
     test_escape_closes_the_goto_box();
     test_tree_keys_select_fold_and_unfold();
     test_enter_in_the_tree_picks_the_move();

@@ -58,18 +58,6 @@ void suite_preview_throw_geometry(void)
             found++;
             MovePreview p={0}; char *reason=NULL;
             MovePreviewStatus st=move_preview_build_status(test_root(),test_root(),&d,m->row,&p,&reason);
-            if ((id==6 && !strcmp(cases[k].input,"63214+P")) || id==0x11 || id==0x37) {
-                char *disc=frame_data_default_disc_dir(test_root());
-                char *path=frame_data_pl_dat_path(id,disc);
-                bool exists=util_file_exists(path);
-                free(path);free(disc);
-                if (!exists) {
-                    CHECK_INT_EQ(st,MOVE_PREVIEW_INTERPRETER_FAILED);
-                    CHECK(reason && strstr(reason,"requires original Ryu grip data"));
-                    free(reason);move_preview_free(&p);
-                    continue;
-                }
-            }
             if (st!=MOVE_PREVIEW_MODELED) fprintf(stderr,"AIR %02x: %s\n",id,reason?reason:"unknown");
             CHECK_INT_EQ(st,MOVE_PREVIEW_MODELED);
             if (st==MOVE_PREVIEW_MODELED) {

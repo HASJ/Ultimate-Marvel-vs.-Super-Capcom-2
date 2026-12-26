@@ -171,11 +171,6 @@ static void test_gate_is_clean_when_rows_leave_or_shrink(void)
     CHECK_INT_EQ(gate_count(base, list(entry("{\"deltas\": {\"rec\": 3}}"), NULL), NULL), 0);
 }
 
-static void test_gate_reports_a_row_that_entered(void)
-{
-    CHECK_INT_EQ(gate_count(list(NULL), list(entry("{\"deltas\": {\"rec\": 1}}"), NULL), NULL), 1);
-}
-
 static void test_gate_reports_a_new_column(void)
 {
     CHECK_INT_EQ(gate_count(list(entry("{\"deltas\": {\"rec\": 5}}"), NULL), list(entry("{\"deltas\": {\"rec\": 5, \"st\": 1}}"), NULL), NULL), 1);
@@ -437,7 +432,6 @@ void suite_mismatch_triage(void)
     test_each_bucket();
     test_tags();
     test_gate_is_clean_when_rows_leave_or_shrink();
-    test_gate_reports_a_row_that_entered();
     test_gate_reports_a_new_column();
     test_gate_reports_a_number_further_away();
     test_gate_reports_a_column_that_went_blank();

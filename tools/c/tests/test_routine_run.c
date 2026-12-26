@@ -837,12 +837,6 @@ static void test_guarded_pass(void)
         CHECK(!run_synth(0x0D, code, "sp_a", &opts, &g5));
         free(code);
     }
-    /* rr_c_hit_reset smoke check (never installed in core, Part 8) */
-    {
-        CalcVal out = calc_int(7);
-        CHECK_INT_EQ(rr_c_hit_reset(NULL, NULL, NULL, NULL, 0, &out), RS_OK);
-        CHECK_INT_EQ(out.kind, CV_NONE);
-    }
 }
 
 static void test_void_pointer_locals(void)

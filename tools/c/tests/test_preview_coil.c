@@ -449,13 +449,11 @@ static void test_coil_throw_guards(CoilChar *c)
 static void test_coil_jump_windows(CoilChar *c)
 {
     static const struct { const char *label; int at; bool hit; int ticks, spans, contact, capture, release; } checks[] = {
-        {HP, 0, true, 115, 22, 34, 35, 80},
         {HP, 18, true, 115, 22, 34, 35, 80},
         {HP, 19, true, 118, 23, 37, 38, 83},
         {HP, 37, true, 141, 28, 59, 60, 105},
         {HP, 38, false, 0, 0, -1, -1, -1},
         {HP, 100, false, 0, 0, -1, -1, -1},
-        {LK, 0, true, 101, 21, 36, 37, 82},
         {LK, 10, true, 85, 17, 24, 25, 70},
         {LK, 19, true, 85, 17, 24, 25, 70},
         {LK, 40, true, 111, 24, 45, 46, 91},

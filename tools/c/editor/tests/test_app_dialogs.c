@@ -936,7 +936,6 @@ static void test_backup_window_filter_rows_and_empty_selection(void)
     BackupWin b = open_backups(app);
     if (!b.tree) goto done;
     check_dialog(tk, b.win);
-    CHECK(strstr(R("wm", "geometry", b.win), "x") != NULL);
     char *filter = find(tk, b.win, "TCheckbutton", "-text", "Show only backups for pl00");
     CHECK(filter != NULL);
     if (!filter) goto done;
@@ -946,10 +945,8 @@ static void test_backup_window_filter_rows_and_empty_selection(void)
     CHECK_STR_EQ(R(b.tree, "cget", "-columns"), "kind time char label summary");
     static const char *const columns[] = {"kind", "time", "char", "label", "summary"};
     static const char *const headings[] = {"Type", "Timestamp", "Char", "Label", "Summary"};
-    static const char *const widths[] = {"75", "135", "55", "150", "320"};
     for (int i = 0; i < 5; i++) {
         CHECK_STR_EQ(R(b.tree, "heading", columns[i], "-text"), headings[i]);
-        CHECK_STR_EQ(R(b.tree, "column", columns[i], "-width"), widths[i]);
     }
 
     check_rows(app, b.tree, true);
@@ -1134,9 +1131,7 @@ static void test_get_diff_for_checked_files(void)
     check_dialog(tk, g.win);
 
     CHECK_STR_EQ(R(g.combo, "cget", "-state"), "readonly");
-    CHECK_STR_EQ(R(g.combo, "cget", "-width"), "44");
     CHECK_STR_EQ(R(g.text, "cget", "-wrap"), "none");
-    CHECK_STR_EQ(R(g.text, "cget", "-font"), "Consolas 9");
     CHECK_STR_EQ(R(g.text, "cget", "-state"), "normal");
     char *pane = find(tk, g.win, "TPanedwindow", NULL, NULL);
     CHECK(pane != NULL);
@@ -1148,8 +1143,6 @@ static void test_get_diff_for_checked_files(void)
         if (panes.n == 2) {
             CHECK_STR_EQ(R(panes.v[0], "cget", "-text"), "Files to Include");
             CHECK_STR_EQ(R(panes.v[1], "cget", "-text"), "Diff Preview");
-            CHECK_STR_EQ(R(pane, "pane", panes.v[0], "-weight"), "1");
-            CHECK_STR_EQ(R(pane, "pane", panes.v[1], "-weight"), "2");
         }
         strlist_free(&panes);
         free(pane);

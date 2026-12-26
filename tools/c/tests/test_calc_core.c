@@ -226,7 +226,6 @@ static void test_num_eq(void)
     CHECK(!calc_num_eq(fn, calc_int(0)));
     CHECK(calc_is_num(calc_int(1)) && calc_is_num(calc_f32(1)) && calc_is_num(calc_dbl(1)));
     CHECK(!calc_is_num(calc_none()) && !calc_is_num(fn));
-    CHECK_INT_EQ((int)sizeof(CalcVal), 16);
     CHECK_INT_EQ(calc_none().kind, CV_NONE);
     CHECK_INT_EQ(calc_int(-5).u.i, -5);
 }

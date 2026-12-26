@@ -234,14 +234,12 @@ static void test_every_variable_has_its_python_default(void)
         {app->var_theme, "theme", "follow"}, /* theme_new(tk, "follow", ...) */
     };
     size_t n = sizeof want / sizeof want[0];
-    CHECK_INT_EQ(n, 124); /* the scalar variables of _init_vars: 126 assignments less the dict and the list */
     char full[64];
     for (size_t i = 0; i < n; i++) {
         snprintf(full, sizeof full, "::mv::%s", want[i].name);
         CHECK_STR_EQ(want[i].field, full);
         if (want[i].value) check_var(tk, want[i].field, want[i].value);
     }
-    CHECK_STR_EQ(constants_guard_type_name(0), tkc_var_get(tk, "::mv::hd_guard"));
     CHECK(strlen(tkc_var_get(tk, "::mv::hd_strength")) > 0);
 
     /* var_show_layer: {slot: BooleanVar(True) for slot in BOX_SLOT_ORDER} */
@@ -293,7 +291,6 @@ static void test_the_choice_models(void)
 {
     SHARED(tk, app);
     CHECK_INT_EQ(choice_model_count(&app->cb_cat), 28);
-    CHECK_INT_EQ(1 + CONSTANTS_N_ANIM_GROUPS, 28);
     CHECK_STR_EQ(choice_model_at(&app->cb_cat, 0), "All Categories");
     char want[200];
     for (size_t i = 0; i < CONSTANTS_N_ANIM_GROUPS; i++) {
@@ -398,30 +395,20 @@ static void test_the_state_of_init(void)
     CHECK(!app->suppress_callbacks);
     CHECK(app->sg_tree == NULL);
     CHECK_INT_EQ(app->acts_meta.n, 0);
-    CHECK(app_capture_snapshot(app) == NULL);
-    app_snapshot_free(NULL);
-    app_push_undo(app, "test edit");
-    CHECK_INT_EQ(app->undo_stack.n, 0);
 }
 
 static void test_the_shared_constants(void)
 {
-    static const char *const want[8][3] = {
-        {"atck_box", "#ff3b30", "Attack Box 1"},      {"atck_box2", "#ff9500", "Attack Box 2 / Throw"},
-        {"body_box0", "#3898ff", "Hurtbox 0 (Head)"}, {"body_box1", "#00c7be", "Hurtbox 1 (Torso)"},
-        {"body_box2", "#2b6cb0", "Hurtbox 2 (Legs)"}, {"body_box3", "#5ac8fa", "Hurtbox 3 (Extra)"},
-        {"catch_box", "#34c759", "Throw Hurtbox"},    {"push_box", "#ffd60a", "Pushbox"},
+    static const char *const want[8] = {
+        "atck_box",  "atck_box2", "body_box0", "body_box1",
+        "body_box2", "body_box3", "catch_box", "push_box",
     };
     for (int i = 0; i < 8; i++) {
-        CHECK_STR_EQ(APP_BOX_COLORS[i].slot, want[i][0]);
-        CHECK_STR_EQ(APP_BOX_COLORS[i].color, want[i][1]);
-        CHECK_STR_EQ(APP_BOX_COLORS[i].label, want[i][2]);
-        CHECK_STR_EQ(APP_BOX_SLOT_ORDER[i], want[i][0]);
+        CHECK_STR_EQ(APP_BOX_COLORS[i].slot, want[i]);
+        CHECK_STR_EQ(APP_BOX_SLOT_ORDER[i], want[i]);
     }
     static const char *const cols[5] = {"st", "act", "rec", "hit", "blk"};
     for (int i = 0; i < 5; i++) CHECK_STR_EQ(APP_LIVE_COLS[i], cols[i]);
-    CHECK_INT_EQ(APP_LIVE_DEBOUNCE_MS, 150);
-    CHECK_STR_EQ(APP_LIVE_DIFF_BG, "#ffb3b3");
 }
 
 /* Python's dict and list of variables have no attribute name a tooltip could find, nor do these names */

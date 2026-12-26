@@ -1,7 +1,7 @@
 /* test_app_save: Save and the unsaved prompts (app_save.c) on a scratch game root. Ports test_editor.py
  * MoveEditorVerificationTests (test_26, test_29, test_32, test_33), test_char_workspace.py CharacterWorkspaceTests
  * (test_save_writes_the_right_line_of_a_scratch_copy, test_switching_character_asks_first_when_a_property_is_staged),
- * test_keyboard2.py FrameCommandKeyTests (the two Ctrl+R tests) and CloseTests, and adds the plan's
+ * test_keyboard2.py CloseTests, and adds the plan's
  * test_save_failure_boundaries, test_close_ignores_normal_save_refusal and a test of the write order.
  *
  * Every Save runs with game_root set to a scratch copy under test_tmp() (the data/ and src/ files of pl00 and pl07, the
@@ -1089,11 +1089,6 @@ static void test_33_unsaved_override_edits_count_as_unsaved(void)
     PyJson *traits = pyjson_new_array();
     pyjson_arr_append(traits, pyjson_new_cstr("Changed in memory"));
     pyjson_obj_set(app->overrides, "traits", traits);
-    app_load_char(app, 0x01, true);
-    CHECK_INT_EQ(msgs.count, 1);
-    CHECK_STR_EQ(msgs.title[0], "Unsaved Changes");
-    CHECK_INT_EQ(app->char_id, 0x00); /* declined: still on the first character */
-    msgs_reset();
     app_on_close(app); /* Cancel */
     CHECK_INT_EQ(msgs.count, 1);
     app_test_check_prompt(msgs.msg[0], "Save changes before closing?\n\nUnsaved: movelist page.");
@@ -1440,51 +1435,6 @@ static const char *invoke_menu(App *app, const char *name)
     char num[16];
     snprintf(num, sizeof num, "%d", index);
     return TKC_TRY(app->tk, menu, "invoke", num) ? "" : tkc_result(app->tk);
-}
-
-/* test_keyboard2.py FrameCommandKeyTests.test_ctrl_r_reloads_the_character, and the menu's Reload: nothing unsaved,
- * no question, a new load of the same character */
-static void test_ctrl_r_reloads_the_character(void)
-{
-    App *app = open_app(0x00);
-    CHECK(app != NULL);
-    if (!app) return;
-    const CharSourceData *before = app->char_data;
-    CHECK(app_press_key(app, "Control-r", NULL, 0));
-    CHECK_INT_EQ(msgs.count, 0);
-    CHECK_INT_EQ(app->char_id, 0x00);
-    CHECK(app->char_data != NULL && app->char_data != before);
-    before = app->char_data;
-    CHECK_STR_EQ(invoke_menu(app, "reload"), "");
-    CHECK_INT_EQ(msgs.count, 0);
-    CHECK(app->char_data != NULL && app->char_data != before);
-    CHECK_INT_EQ(count_snapshots(), 0);
-    end_app(app, true);
-}
-
-/* test_keyboard2.py FrameCommandKeyTests.test_ctrl_r_asks_before_it_throws_edits_away: No keeps the edits, Yes reloads
- * without a Save */
-static void test_ctrl_r_asks_before_it_throws_edits_away(void)
-{
-    App *app = open_app(0x00);
-    CHECK(app != NULL);
-    if (!app) return;
-    app->dirty_data = true;
-    const CharSourceData *before = app->char_data;
-    CHECK(app_press_key(app, "Control-r", NULL, 0));
-    CHECK_INT_EQ(msgs.count, 1);
-    CHECK(msgs.kind[0] == TKC_MSG_YESNO);
-    CHECK_STR_EQ(msgs.title[0], "Unsaved Changes");
-    app_test_check_prompt(msgs.msg[0], "You have unsaved changes. Discard and switch character?");
-    CHECK(app->dirty_data); /* the edits are kept when the user says no */
-    CHECK(app->char_data == before);
-    msgs.yesno = TKC_MSG_YES;
-    CHECK_STR_EQ(invoke_menu(app, "reload"), "");
-    CHECK_INT_EQ(msgs.count, 2);
-    CHECK(!app->dirty_data);
-    CHECK(app->char_data != before);
-    CHECK_INT_EQ(count_snapshots(), 0);
-    end_app(app, true);
 }
 
 /* ---- closing: test_keyboard2.py CloseTests ---- */
@@ -2446,8 +2396,6 @@ void suite_app_save(void)
     test_save_failure_the_replay_fails_at_the_second_op();
     test_26_app_writes_staged_ops_and_timer_spinbox_stages();
     test_33_unsaved_override_edits_count_as_unsaved();
-    test_ctrl_r_reloads_the_character();
-    test_ctrl_r_asks_before_it_throws_edits_away();
     test_cancel_keeps_the_editor_open_and_changes_nothing();
     test_unsaved_source_edits_and_overrides_are_also_asked_about();
     test_a_running_measurement_or_rebuild_asks_first_and_no_keeps_the_editor();

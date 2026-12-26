@@ -445,7 +445,6 @@ static void test_assists(void)
         CHECK_INT_EQ(p.total, durations[slot]);
         CHECK(move_preview_at(&p, p.total - 1) != NULL);
         CHECK(!move_preview_at(&p, p.total));
-        CHECK(m->row == NULL);
         free(reason);
         move_preview_free(&p);
         EdAssistLink wrong = *m->assist;

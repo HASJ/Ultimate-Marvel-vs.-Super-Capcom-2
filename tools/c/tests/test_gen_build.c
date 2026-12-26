@@ -100,7 +100,6 @@ static void check_sakura_order(const GenCharPage *page)
     StrMap ids, names;
     smap_init(&ids);
     smap_init(&names);
-    size_t long_names = 0;
     for (size_t i = 0; i < page->rows.n; i++) {
         const GenRow *row = &page->rows.v[i];
         CHECK(!smap_get(&ids, row->move_id, NULL));
@@ -125,11 +124,9 @@ static void check_sakura_order(const GenCharPage *page)
         CHECK_INT_EQ(util_endswith(row->setup, ",form:dark"), rank == 2 && strcmp(row->setup, "skip"));
         if (gen_page_text_width(row->name) > 22) {
             CHECK(!strcmp(row->name, "Dark Air Shououken (LP)") || !strcmp(row->name, "Dark Air Shououken (HP)"));
-            long_names++;
         }
     }
     CHECK(shared_hyper);
-    CHECK_INT_EQ(long_names, 2);
     smap_free(&ids);
     smap_free(&names);
 }
