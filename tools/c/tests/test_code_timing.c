@@ -211,13 +211,15 @@ static void test_repo_index(void)
     ct_repo_index_free(idx);
 
     /* test_the_real_routines_that_alias_the_fighter_touch: the source is in the repo, so no case is skipped */
-    static const char *const real[] = {"sp_catch_hit_set", "change_counter_tag", "shl0e_01_catch",
+    static const char *const real[] = {"sp_catch_hit_set", "tag_partner_enter", "shl0e_01_catch",
                                        "shl34_00_trail_move"};
     for (size_t i = 0; i < N_OF(real); i++) {
         bool found = ct_repo_touches(real[i], &r);
         CHECK(found);
         if (found) CHECK(r.neg || r.bits);
     }
+    /* the counter tag's pl_char_set is on the partner that comes in, never on the fighter that leaves */
+    CHECK(ct_repo_touches("tag_partner_enter", &r) && !r.neg && r.bits == 2);
 }
 
 /* entry -> setters of two _work_entries results are the same */
