@@ -299,9 +299,9 @@ static Uint8 smash_ck( PLAYER_WORK *pl_w )
 /****************************************************************/
 /*			Mystic Sniper's cancels out of his own special		*/
 /*			moves, for sp_ok_common_ck (src/pl_com.c): Mystic	*/
-/*			Smash once it has hit or been guarded, and Mystic	*/
-/*			Stare once the eyes have left him, for a quarter	*/
-/*			of a gauge level (sniper_ck pays it), or for the	*/
+/*			Smash from its flight on, also when it misses, and	*/
+/*			Mystic Stare once the eyes have left him, for a		*/
+/*			quarter of a level (sniper_ck pays it), or for the	*/
 /*			hyper's own level alone. Out of the dive (j.2HK)	*/
 /*			that has hit it is free, as out of any normal.		*/
 /*			2: whatever the animation's no-attack flag says		*/
@@ -313,7 +313,7 @@ Uint8 pl2d_sp_cancel_ck( PLAYER_WORK *pl_w )
 	if( !lw->cancel_to ) return 0 ;
 	if( pl_w->act_st == N_NML_ATCK ) return lw->dive_flag && dive_hit_ck( pl_w ) ? 2 : 0 ;
 	if( lw->cancel_to == pl2d_sp_sniper && *pl_w->gauge_level * 144 + *pl_w->gauge < PL2D_SNIPER_COST ) return 0 ;
-	if( pl_w->pl_sp_type == pl2d_sp_smash ) return pl_w->routine_2 && ( lw->drag_hits || pl_w->hit_flag ) ? 2 : 0 ;
+	if( pl_w->pl_sp_type == pl2d_sp_smash ) return pl_w->routine_2 == 2 || ( pl_w->routine_2 == 1 && pl_w->routine_3 ) ? 2 : 0 ;	/* not in smash_start */
 	if( pl_w->pl_sp_type == pl2d_sp_stare ) return pl_w->routine_2 == 2 && pl_w->routine_3 ? 2 : 0 ;
 	return 0 ;
 }

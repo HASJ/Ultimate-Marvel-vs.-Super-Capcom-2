@@ -46,7 +46,7 @@
     - Up to 22.5 degrees over or under level: a wall bounce (`pl2d_at_sniper_wall`, `src/rules/bounce_rules.h` and `src/rules/launch_rules.h`)
     - Further down: a ground bounce (`pl2d_at_sniper_ground`, `src/rules/bounce_rules.h`)
     - Further up: a soft knockdown (`pl2d_at_sniper_down`, `src/rules/soft_down_rules.h`)
-  - It cancels Mystic Smash once that has hit or been blocked, and Mystic Stare once the eyes have left him, for 36 gauge points; with fewer there is no cancel (`pl2d_sp_cancel_ck`, `PL2D_SNIPER_COST`, `include/pl2d_def.h`)
+  - It cancels Mystic Smash from the moment he flies off, through the flight and the landing, whether it hits, is blocked or misses (on a miss since 2026-12-26, the user), and Mystic Stare once the eyes have left him, for 36 gauge points; with fewer there is no cancel (`pl2d_sp_cancel_ck`, `PL2D_SNIPER_COST`, `include/pl2d_def.h`)
     - An opponent in Mystic Smash's drag goes on down the same arc without him
 - [x] Hyper Mystic Sniper (new move)
   - Level 1 hyper combo: hold LP and HP together for 70 frames, then let go of either, on the ground or in the air (`HSNIPER_HOLD`, `hsniper_hold`, `hsniper_ck`, `src/s_pl2d.c`). In the air it comes once a jump, or twice in a super jump, Mystic Snipers counted with it (`SNIPER_SJUMP_MAX`)
