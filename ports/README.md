@@ -117,6 +117,7 @@ the move editor has not saved into gets the mod's data of every character. A cha
 the install and is named. The install prints one line for each file it rebuilt and a last line with the counts
 (`character data: 56 characters checked, 0 rebuilt`); a second install changes nothing (`docs/SPRITE_TOOLS.md`).
 The install also runs `tools/c/build/state_list_check.exe` (GekkoNet's state list against the build's names, `ports/NETPLAY.md`, "The state list"): it stops when a line of `port/naomi/state_mod.c` names nothing in the build or when more bss than it allows is named by no line.
+It writes `game_data.txt` as well, the data files it put in folders (movelists, sections, paintings) and what each is made from, which `mvc2_test` goes by (`tools/c/docs/lib/game_data.md`): install such a file with `install_data_copy` or `install_data_made` (`ports/CMakeLists.txt`), or the install stops and names it.
 Last of all it copies `build_inputs.txt`: what the installed `mvc2dc.exe` and `dc_game.dll` were made from, each file with its
 hash. Every full Windows build in the repository writes it (`build/build_inputs.txt`, `tools/c/docs/lib/build_inputs.md`).
 
