@@ -772,6 +772,81 @@ static void ray_root_glow( PLAYER_WORK *w, Float zoom, Float scale )
 	ray_ring( w->disp_x, w->disp_y, w->disp_z, r * 0.4f, r, 0xe0ffe0ff, 0x00f500c8 ) ;
 }
 
+/* A ring of air about (x, y), flat to the way (dx, dy) by squash: 1 is round */
+#define WIND_SEGS	40
+static void wind_ring( Float x, Float y, Float z, Float dx, Float dy, Float squash, Float in, Float out, Uint32 col_in, Uint32 col_out )
+{
+	NLVERTEX00 v[2 * WIND_SEGS + 2] ;
+	int i, k ;
+
+	for( i = 0 ; i <= WIND_SEGS ; i ++ ){
+		Float c = nlCos( i * 0x10000 / WIND_SEGS ) * squash, s = nlSin( i * 0x10000 / WIND_SEGS ) ;
+
+		for( k = 0 ; k < 2 ; k ++ ){
+			Float r = k ? out : in ;
+
+			v[2*i+k].x = x + ( dx * c - dy * s ) * r ;
+			v[2*i+k].y = y + ( dy * c + dx * s ) * r ;
+			v[2*i+k].z = z ;
+			v[2*i+k].col = k ? col_out : col_in ;
+		}
+	}
+	nlDispStripTrnsl( 2 * WIND_SEGS + 2, v ) ;
+}
+
+/* The air the shot blows away from the eye, in its first frames: a round front that runs outwards, three rings around the
+   beam that open as they go down it, seen from the side, and streaks that curl away between them. A drawing only. */
+#define WIND_TICKS	12	/* frames each part lasts */
+#define WIND_NONE	0x00d8ecff
+static void sniper_wind_disp( PLAYER_WORK *w, Float zoom )
+{
+	Float dx = w->spd.x, dy = -w->spd.y, z = w->disp_z ;
+	Float big = ( 0.6f + 0.4f * PL2D_RAY( w )->radius / PL2D_SNIPER_RADIUS ) / zoom ;
+	int i, j, k, t = w->timer0 > 1 ? w->timer0 - 1 : 0 ;
+
+	if( t < WIND_TICKS ){
+		Float fade = 1.0f - ( Float )t / WIND_TICKS, e = 1.0f - fade * fade, r = ( 24.0f + 150.0f * e ) * big ;
+		int way = nlAtan256( dy, dx ) * 0x100 ;
+
+		wind_ring( w->disp_x, w->disp_y, z, dx, dy, 1.0f, r * ( 0.55f + 0.3f * e ), r, WIND_NONE, ( Uint32 )( 105 * fade ) << 24 | 0xf4faff ) ;
+		wind_ring( w->disp_x, w->disp_y, z, dx, dy, 1.0f, r, r * 1.04f, ( Uint32 )( 170 * fade ) << 24 | 0xffffff, WIND_NONE ) ;
+		for( i = 0 ; i < 10 ; i ++ ){	/* all round but for the beam's own way */
+			int ang = way + 0x1c00 + i * 0x1400 + ( i * 7 % 5 - 2 ) * 0x140 ;
+			Float from = ( 40.0f + ( i * 5 % 4 ) * 12.0f + 130.0f * e ) * big, step = ( 4.0f + ( i * 3 % 4 ) * 1.5f ) * ( 0.4f + 0.6f * fade ) * big ;
+			NLVERTEX00 v[16] ;
+
+			for( j = 0 ; j < 8 ; j ++ ){
+				int a = ang + 0x1c0 * j ;
+				Float c = nlCos( a ), s = nlSin( a ), at = from + step * j, thick = ( j < 4 ? j : 7 - j ) * 0.8f * big ;
+
+				for( k = 0 ; k < 2 ; k ++ ){
+					Float d = k ? thick : -thick ;
+
+					v[2*j+k].x = w->disp_x + c * at - s * d ;
+					v[2*j+k].y = w->disp_y + s * at + c * d ;
+					v[2*j+k].z = z ;
+					v[2*j+k].col = ( Uint32 )( 210 * fade ) << 24 | 0xeef8ff ;
+				}
+			}
+			nlDispStripTrnsl( 16, v ) ;
+		}
+	}
+	for( i = 0 ; i < 3 ; i ++ ){
+		int age = t - 2 * i ;
+		Float fade, e, r, at ;
+		Uint32 rim ;
+
+		if( age < 0 || age >= WIND_TICKS ) continue ;
+		fade = 1.0f - ( Float )age / WIND_TICKS ;
+		e = 1.0f - fade * fade ;
+		r = ( 20.0f + ( 92.0f - 18.0f * i ) * e ) * big ;
+		at = ( 14.0f + ( 26.0f + 62.0f * i ) * e ) * big ;
+		rim = ( Uint32 )( 215 * fade ) << 24 | 0xf8fcff ;
+		wind_ring( w->disp_x + dx * at, w->disp_y + dy * at, z, dx, dy, 0.3f, r * 0.68f, r, WIND_NONE, rim ) ;	/* a soft inside and a sharp rim */
+		wind_ring( w->disp_x + dx * at, w->disp_y + dy * at, z, dx, dy, 0.3f, r, r * 1.05f, rim, WIND_NONE ) ;
+	}
+}
+
 /* Mystic Sniper's shot: a white-hot core in a bright shell, wider in its first frames and thin in its last, with two
    filaments wound around it. */
 static void sniper_disp( PLAYER_WORK *w, Float zoom )
@@ -793,6 +868,7 @@ static void sniper_disp( PLAYER_WORK *w, Float zoom )
 	if( left < 4 ) wide = 0.25f * ( left + 1 ) ;
 	scale = trail->radius / PL2D_RAY_RADIUS * wide ;
 	if( dy > 0 && floor_dist < length * dy ) length = floor_dist / dy ;
+	sniper_wind_disp( w, zoom ) ;
 	ray_beam( w, zoom, trail->radius * wide, offsets, colors ) ;
 	for( side = -1 ; side <= 1 ; side += 2 ){
 		int n = 0 ;
