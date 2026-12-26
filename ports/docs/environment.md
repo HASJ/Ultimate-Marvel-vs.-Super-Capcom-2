@@ -122,7 +122,8 @@ Test runs show no message boxes and run as fast as they can unless `MVC2_FPS` is
 - `MVC2_PAINTINGS=folder` reads the fighters' packed paintings (`PL2A.PNT` and `GLOW.PNT`, made by the build with
   `paint_pack`, `tools/c/docs/cmd/paint_pack.md`) from that folder in place of `paintings` beside the exe; `0` reads none.
   A fighter's painting, in the colours he wears (his edited palette sections included), takes the place of the game's
-  picture of him in the hyper cut-in, the tag freeze and the team hyper (`port/nl/nl_painting.c`); a fighter with no file
+  picture of him in the hyper cut-in, the tag freeze and the team hyper, and its face in the life bars of the port's
+  looks (`port/nl/nl_painting.c`, `portrait` in `port/nl/fight_hud.c`); a fighter with no file
   keeps the game's. The log names each painting made; a scripted run (`MVC2_FRAMES`) waits for them as a fight starts,
   and a player's game does not: until one is made its fighter has the game's picture. Only the picture changes: no save
   state or netplay check knows of it.

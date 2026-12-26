@@ -8,7 +8,8 @@
  *
  * Not on the PSP, the 3DS and the MiSTer: before the model of the hyper cut-in, the tag freeze or the team hyper is
  * drawn, the library is told which fighter its picture is of, and draws his painting on it (nl_painting.h). The fighter
- * is the work's own (ef_w: pl_pic_set, pl_tag_portrait_show), read as it is then, and nothing is written.
+ * is the work's own (ef_w: pl_pic_set, pl_tag_portrait_show), read as it is then, and nothing is written. The same for
+ * the face in a life bar of the port's looks, whose fighter is the bar's master_w (gauge_set).
  */
 
 #include "player.h"
@@ -19,8 +20,11 @@ static void painting_named( PLAYER_WORK *w ) ;
 /* obj_disp's two ways to draw a model of the front's, the only ones in disp.c that use these */
 #define nlObjPut( obj ) ( painting_named( w ), nlObjPut( obj ), nl_painting_done() )
 #define nlObjPutTrnsl( obj, trs ) ( painting_named( w ), nlObjPutTrnsl( obj, trs ), nl_painting_done() )
+/* the life bars in the port's looks, which it draws itself */
+#define gauge_hud_replace hud_replace_named
 #endif
 #include "disp.c"
+#undef gauge_hud_replace
 
 #ifdef NL_PAINTINGS
 #define PICTURE_OBJ	108		/* in obj_dm00: the hyper's and the tag's, then the team's three (pl_pic_init, tag_portrait_main) */
@@ -41,6 +45,30 @@ static void painting_named( PLAYER_WORK *w )
 		nl_painting_draw( no ? NL_PAINTING_TEAM + no - 1 : NL_PAINTING_HYPER, pl_w->load_type, pl_w->pl_color,
 			( Uint16 * )pl_w->col_adrs + pl_w->pl_color * 128 ) ;
 	}
+}
+#endif
+
+#if defined( NL_PAINTINGS ) && defined( MVC2_FIGHT_HUD )
+#define FACE_OBJ( no )	( ( ( no ) & 1 ? 73 : 64 ) + ( no ) / 2 )	/* a life bar's face, by its fighter's work (gauge_icon_obj_tbl) */
+#define BAR_OBJ( side )	( ( side ) ? 70 : 61 )	/* a life bar's frame, which the port's looks are drawn from */
+
+extern int gauge_hud_replace( PLAYER_WORK *w, const FightHud *hud ) ;
+extern Sint8 assist_saved_personal[6] ;
+
+/* his face, over the colour of the assist he was picked with: an extra assist lends him another meanwhile */
+int hud_replace_named( PLAYER_WORK *w, const FightHud *hud )
+{
+	PLAYER_WORK *pl_w = w->master_w ;
+	int n, no = pl_w - pl_work ;
+
+	if( ( w->obj == obj_dm00->obj[BAR_OBJ( 0 )] || w->obj == obj_dm00->obj[BAR_OBJ( 1 )] ) && no >= 0 && no < 6 && pl_w->col_adrs ){
+		nl_painting_face( obj_dm00->obj[FACE_OBJ( no )][9] & 0x1fffff, pl_w->load_type, pl_w->pl_color,
+			( Uint16 * )pl_w->col_adrs + pl_w->pl_color * 128,
+			assist_saved_personal[no] >= 0 ? assist_saved_personal[no] : pl_w->pl_personal ) ;
+	}
+	n = gauge_hud_replace( w, hud ) ;
+	nl_painting_done() ;
+	return n ;
 }
 #endif
 

@@ -1,5 +1,6 @@
 /*
- * nl_painting.h  The fighters' paintings in the hyper cut-in, the tag freeze and the team hyper (nl_painting.c)
+ * nl_painting.h  The fighters' paintings in the hyper cut-in, the tag freeze, the team hyper and the life bars
+ *                (nl_painting.c)
  */
 
 #ifndef NL_PAINTING_H
@@ -30,7 +31,11 @@ void nl_painting_frame(void);
 void nl_painting_draw(int index, int id, int colour, const uint16_t normal[128]);
 void nl_painting_done(void);
 
-/* nl_obj.c: the texture drawn in the place of texture nl_painting_index (-1: none is) */
+/* the same for his face in a life bar, over the colour of his assist type (pl_personal: 0 to 2). The texture is
+   NULL while it is being made, the first frames of a fight; with no painting nl_painting_index stays -1 */
+void nl_painting_face(int index, int id, int colour, const uint16_t normal[128], int type);
+
+/* nl_obj.c and fight_hud.c: the texture drawn in the place of texture nl_painting_index (-1: none is) */
 struct rd_texture;
 extern int nl_painting_index;
 extern const struct rd_texture* nl_painting_texture;
