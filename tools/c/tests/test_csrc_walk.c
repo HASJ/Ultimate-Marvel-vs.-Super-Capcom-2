@@ -535,11 +535,17 @@ static void test_guarded_tables(const Fixture *f)
 
 static void test_raised_walk(const Fixture *f)
 {
-    /* a c_eval error other than Unknown leaves the walk; the walker keeps the live lines it had reached (Python: ValueError, live 3,4) */
+    /* a c_eval error other than Unknown leaves the walk; the walker keeps the live lines it had reached. The name `__tables__`
+     * raises when the walk has tables, which a walk with a pinned form does */
+    StrMap form;
+    smap_init(&form);
+    smap_set(&form, "obj_flag", smap_val_i(0));
     CWalkerOpts o = opts_for(&f->defs, V2, 2);
     o.refs = true;
+    o.form_env = &form;
+    o.tables = &f->tables;
     McSrc *src = src_of_body("g_init", "pl_w",
-                             "\tpl_char_set( pl_w, Char_Special, 4 ) ;\n\tpl_char_set( pl_w, Char_Special, 1 << ( 0 - 1 ) ) ;\n"
+                             "\tpl_char_set( pl_w, Char_Special, 4 ) ;\n\tpl_char_set( pl_w, Char_Special, __tables__ ) ;\n"
                              "\tpl_char_set( pl_w, Char_Special, 5 ) ;\n");
     CWalker *w = csrc_walker_new(&o);
     CEventVec ev;
@@ -547,7 +553,7 @@ static void test_raised_walk(const Fixture *f)
     const char *err = NULL;
     CHECK(!csrc_walker_walk(w, func_of(src, "g_init"), NULL, 0, &ev, &err));
     CHECK(err != NULL);
-    if (err) CHECK_STR_EQ(err, "ValueError");
+    if (err) CHECK_STR_EQ(err, "TypeError");
     StrBuf sb;
     sb_init(&sb);
     put_lines(&sb, csrc_walker_live(w, "g_init"));
@@ -555,6 +561,7 @@ static void test_raised_walk(const Fixture *f)
     sb_free(&sb);
     csrc_walker_free(w);
     move_catalog_src_free(src);
+    smap_free(&form);
 }
 
 static void test_state_reads(const Fixture *f)

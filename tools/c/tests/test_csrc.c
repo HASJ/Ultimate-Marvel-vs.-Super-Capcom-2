@@ -1,6 +1,7 @@
 /* Tests of csrc (the part of tools/move_editor/csrc.py before the walker). Two kinds of check:
- *   - Table-driven cases (csrc_cases.inc): the expected text of each came from running the Python on the same input. The C side
- *     writes its result in the same text format and compares the strings.
+ *   - Table-driven cases (csrc_cases.inc): the expected text of each came from running the Python on the same input, but for
+ *     the expressions with a negative right operand, which are worked out by hand (the Python raised on them). The C
+ *     side writes its result in the same text format and compares the strings.
  *   - Hand-written cases: the Python tests of tools/move_editor/test_catalog_forms.py that need only this part, with their
  *     expected values, and the limits the C port adds (depth, the `__tables__` name).
  * The text formats: a string is `"..."` with `\\`, `\"`, `\n`, `\r`, `\t` and `\xNN` escapes; a list of strings is `["a" "b"]`;
