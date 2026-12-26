@@ -36,11 +36,11 @@
     - It goes when the Sniper starts, when a refused release runs out after its 10 frames, and when he is knocked out, tagged out or the round ends. The other button's charge shows again after the shot
     - It is a drawing only. The pupil's place in each sprite is in `pl2d_eye_tbl` (`include/pl2d_eye.h`); where a pose hides the eye the glow is where the eye would be, or on the middle of the ball or bulb he has turned into
     - A Shuma-Gorath played by the computer does not glow
-  - Startup, 32 frames from the release (`sniper_start`, the `SNIPER_` numbers in `src/s_pl2d.c`)
+  - Startup, 24 frames from the release on the ground and 32 in the air: the tentacles he stands on hold him (the user, 2026-12-26; `sniper_nml`, `sniper_start`, `src/s_pl2d.c`)
     - Thin rays spread out from the eye, follow the opponent and narrow (`sniper_gather_disp`, `src/disp.c`). They do not hit
     - The white of his eye turns to his iris's colour, whichever costume he wears, keeps it through the shot and turns back afterwards, or at once if the move is cut short (`sniper_color`)
-    - On frame 22 he closes his eye, the rays go out and the aim stays where it is, 10 frames before the shot (`sniper_lock`)
-    - Shuma calls "Mystic Sniper!" from the first frame, so that "Sniper" falls on the shot (voice 26 in `sniper_nml`, `sniper_move`, `src/s_pl2d.c`). A hit or a throw cuts the call short, as it does his other calls
+    - On frame 14 on the ground, 22 in the air, he closes his eye, the rays go out and the aim stays where it is, 10 frames before the shot (`sniper_lock`)
+    - Shuma calls "Mystic Sniper!" from the first frame, so that "Sniper" falls on the shot in the air, and just after it on the ground (voice 26 in `sniper_nml`, `sniper_move`, `src/s_pl2d.c`). A hit or a throw cuts the call short, as it does his other calls
   - The shot is one straight beam, wider than Mystic Ray's (`PL2D_SNIPER_RADIUS` 22, against 12), at the middle of the opponent's body, at any angle (`sniper_aim`, `sniper_ray_move`). His pose goes from 45 degrees down to straight up; past that only the beam turns
     - In the air either Sniper has poses of its own (the user, 2026-12-26; sprites 709 to 727, `Char_Special` 25, `sniper_air_frame`, `src/s_pl2d.c`): all six tentacles are free. They wave behind him while he aims, draw in as he blinks, are flung out by the shot and sink as he recovers
     - There his whole body turns with the aim, from straight below him to straight above, so the eye looks along the beam and the tentacles trail behind it (`sniper_tilt_set`). He is level again before he can move
@@ -65,7 +65,7 @@
   - The startup, the aim and the three knockdowns are Mystic Sniper's (`sniper_move` with `sniper_hyp`, rows `pl2d_at_hsniper_wall`, `pl2d_at_hsniper_ground` and `pl2d_at_hsniper_down`, `data/hit_dt2d.c`), and so is what it does to stuck Mystic Stare eyes
     - The first part plays in the hyper combo's freeze: the rays narrow and the eye changes colour while the screen stands still (`pl2d_flash_move`, `src/s_pl2d.c`, called by `player_move`, `src/pl_main.c`)
     - Shuma gives a longer "Mystic Sniper!" as the screen freezes, and it ends about as the shot fires (voice 27 in `sniper_hyp`, `sniper_move`)
-    - After the freeze it takes 50 frames more, with the blink 10 before the shot (`HSNIPER_THAW` and `sniper_hyp`). That is longer than the hit stun of his normals, so it does not combo from them; it does from an assist or the explosion of his stuck eyes
+    - After the freeze it takes 40 frames more on the ground and 50 in the air, with the blink 10 before the shot (`HSNIPER_THAW` and `sniper_hyp`). It does not combo from his normals, whose hit stun the blink waits out; it does from an assist or the explosion of his stuck eyes
     - While the opponent is still in the hit or the soft knockdown of any other move of his, Mystic Smash or an earlier Hyper Mystic Sniper say, the rays stay on them and the blink waits, for 60 frames at most, so it does not combo from those either (`hsniper_wait_ck`, `HSNIPER_WAIT`). A hit of an assist or of the partner before him does not hold it back
   - [x] The shot cannot be dodged (the user, 2026-12-26): it is aimed again on the frame it fires, at where the opponent is then, and that frame reaches any part of their body (`sniper_ray_move`, `sniper_start`, `pl2d_ray_hit`, `src/s_pl2d.c`). On that frame an opponent who is not blocking is hit, whatever else they do, unless they are invincible. Where they are then also picks the knockdown
   - The beam is wider (`PL2D_HSNIPER_RADIUS` 40, against 22), stays out for 20 frames and hits once for 75 base damage, 9 when blocked

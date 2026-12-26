@@ -2008,14 +2008,14 @@ typedef struct {
 	Uint8 voice ;
 	Uint8 rest ;		/* frames from the shot's end until he may move; 0: the second blink's */
 } SNIPER_DATA ;
-/* in the air, and on the ground */
+/* in the air, and on the ground, where the planted tentacles hold him and he fires sooner */
 static const SNIPER_DATA sniper_nml[2] = {
 	{
 		PL2D_RAY_SNIPER, pl2d_at_sniper_wall, pl2d_at_sniper_ground, pl2d_at_sniper_down, PL2D_SNIPER_RADIUS,
 		22, 29, 32, 14, 0, 26, 0,
 	}, {
 		PL2D_RAY_SNIPER, pl2d_at_sniper_wall, pl2d_at_sniper_ground, pl2d_at_sniper_down, PL2D_SNIPER_RADIUS,
-		22, 29, 32, 14, 0, 26, 0,
+		14, 21, 24, 14, 0, 26, 0,
 	},
 } ;
 /* The hyper: its startup stands at HSNIPER_FLASH as the screen freezes, goes on in the freeze up to HSNIPER_THAW
@@ -2027,7 +2027,7 @@ static const SNIPER_DATA sniper_hyp[2] = {
 		88, 95, 98, 20, 1, 27, 64,
 	}, {
 		PL2D_RAY_SNIPER, pl2d_at_hsniper_wall, pl2d_at_hsniper_ground, pl2d_at_hsniper_down, PL2D_HSNIPER_RADIUS,
-		88, 95, 98, 20, 1, 27, 64,
+		78, 85, 88, 20, 1, 27, 64,
 	},
 } ;
 #define HSNIPER_FLASH	4
