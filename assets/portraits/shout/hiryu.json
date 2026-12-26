@@ -2,6 +2,7 @@
   "name": "Strider Hiryu",
   "id": "05",
   "idle": 66,
+  "crop": [0, 0, 2051, 1678],
   "ink": 1,
   "tune": {"edge": 85, "hue": 220, "tolerance": 0.02},
   "parts": {

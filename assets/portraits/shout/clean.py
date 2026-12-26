@@ -305,7 +305,10 @@ if __name__ == '__main__':
     ask = ask.parse_args()
     if ask.measure:
         sys.exit(measure(ask.sheets or SCRATCH))
-    names = ask.names or list(FILES)
+    # SonSon's drawing was rebuilt by hand (sonson.png): cleaning her small sketch would overwrite it
+    names = [n for n in ask.names or FILES if n != 'sonson']
+    if len(names) < len(ask.names):
+        print('sonson | left alone: art/sonson.png is the rebuilt drawing, sonson.png')
     table()
     with ProcessPoolExecutor(4) as pool:
         for name, side, spots, loose in pool.map(make, names):

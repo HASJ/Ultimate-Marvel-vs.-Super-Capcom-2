@@ -2,6 +2,7 @@
   "name": "Marrow",
   "id": "16",
   "idle": 27,
+  "crop": [0, 0, 2069, 1739],
   "ink": 0,
   "tune": {"edge": 80, "hue": 210, "tolerance": 0.025},
   "parts": {

@@ -2,6 +2,7 @@
   "name": "Iceman",
   "id": "09",
   "idle": 127,
+  "crop": [0, 0, 1733, 2453],
   "ink": 10,
   "tune": {"edge": 80, "hue": 210, "tolerance": 0.025},
   "parts": {

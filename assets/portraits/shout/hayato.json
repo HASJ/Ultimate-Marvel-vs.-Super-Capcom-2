@@ -2,6 +2,7 @@
   "name": "Hayato",
   "id": "12",
   "idle": 24,
+  "crop": [0, 0, 1725, 2323],
   "ink": 0,
   "tune": {"edge": 80, "hue": 210, "tolerance": 0.025},
   "parts": {

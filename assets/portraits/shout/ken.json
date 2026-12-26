@@ -2,6 +2,7 @@
   "name": "Ken",
   "id": "27",
   "idle": 39,
+  "crop": [0, 0, 1387, 2042],
   "ink": 1,
   "tune": {"edge": 80, "hue": 210, "tolerance": 0.025},
   "parts": {

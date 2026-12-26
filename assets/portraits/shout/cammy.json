@@ -2,6 +2,7 @@
   "name": "Cammy",
   "id": "24",
   "idle": 9,
+  "crop": [0, 0, 2009, 1267],
   "ink": 1,
   "tune": {"edge": 80, "hue": 210, "tolerance": 0.025},
   "parts": {

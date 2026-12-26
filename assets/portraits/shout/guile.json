@@ -2,6 +2,7 @@
   "name": "Guile",
   "id": "02",
   "idle": 38,
+  "crop": [0, 0, 1594, 1837],
   "ink": 1,
   "tune": {
     "edge": 80,

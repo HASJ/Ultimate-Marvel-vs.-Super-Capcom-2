@@ -2,6 +2,7 @@
   "name": "Rogue",
   "id": "0A",
   "idle": 15,
+  "crop": [0, 0, 1609, 2254],
   "ink": 0,
   "tune": {"edge": 80, "hue": 210, "tolerance": 0.025},
   "parts": {

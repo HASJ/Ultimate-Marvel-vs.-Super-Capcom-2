@@ -2,6 +2,7 @@
   "name": "Dan",
   "id": "23",
   "idle": 0,
+  "crop": [0, 0, 1255, 2134],
   "ink": 1,
   "tune": {"edge": 80, "hue": 210, "tolerance": 0.025},
   "parts": {

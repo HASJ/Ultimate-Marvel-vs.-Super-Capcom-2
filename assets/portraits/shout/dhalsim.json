@@ -2,6 +2,7 @@
   "name": "Dhalsim",
   "id": "25",
   "idle": 23,
+  "crop": [0, 0, 1349, 1205],
   "ink": 1,
   "tune": {"edge": 80, "hue": 210, "tolerance": 0.025},
   "parts": {

@@ -116,8 +116,8 @@ The PC is shared: at most 3 agents at a time over all the workflows (the queue t
 - [x] wolverine_bone
 - [x] zangief
 - [ ] The drawings take the paintings' place in the hyper
-- [ ] SonSon's frames in `../cutin/shout.json` (she had no drawing when it was made): the game's 256x256 picture lies on `sonson.png` as x = u * 4.422, y = v * 8.289 - 152
-- [ ] When the maps are finished: `crop` ([0, 0, width, height]) in every JSON here that lacks one, for paint_pack
+- [x] SonSon's frames in `../cutin/shout.json` (branch `feat/shouting-port`), lower than the game's picture so that the life bars leave her brow free
+- [/] When the maps are finished (the 47 so far have it; `wt/shout-scratch/tools/crop.py NAME`): `crop` ([0, 0, width, height]) in every JSON here that lacks one, for paint_pack
 - [x] The paintings are in main (v0.6.86.40.0), built and installed. V3's copy does not need them (the user, 2026-12-24)
 - [/] A fixed red for mouths ("Fixed colours" in `../maps/format.md`): done in the maps' form, full.mjs, look.py and on Wolverine; paint_pack, the port, `../cutin/sheet.mjs` and the end-to-end test come with the drawings' way into the game
 - [ ] The calm paintings in the life bar portraits, in the player's colours

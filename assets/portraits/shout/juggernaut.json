@@ -2,6 +2,7 @@
   "name": "Juggernaut",
   "id": "29",
   "idle": 21,
+  "crop": [0, 0, 1692, 2193],
   "ink": 1,
   "tune": {"edge": 80, "hue": 210, "tolerance": 0.025},
   "parts": {

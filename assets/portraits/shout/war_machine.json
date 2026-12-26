@@ -2,6 +2,7 @@
   "name": "War Machine",
   "id": "2E",
   "idle": 91,
+  "crop": [0, 0, 1541, 2161],
   "ink": 1,
   "tune": {"edge": 80, "hue": 210, "tolerance": 0.025},
   "parts": {

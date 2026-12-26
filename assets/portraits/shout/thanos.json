@@ -2,6 +2,7 @@
   "name": "Thanos",
   "id": "36",
   "idle": 118,
+  "crop": [0, 0, 1093, 1645],
   "ink": 1,
   "tune": {"edge": 80,
   "hue": 210,

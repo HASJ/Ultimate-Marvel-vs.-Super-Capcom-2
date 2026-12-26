@@ -2,6 +2,7 @@
   "name": "Spider-Man",
   "id": "0C",
   "idle": 159,
+  "crop": [0, 0, 1561, 2429],
   "ink": 15,
   "tune": {"edge": 80, "hue": 210, "tolerance": 0.025},
   "parts": {

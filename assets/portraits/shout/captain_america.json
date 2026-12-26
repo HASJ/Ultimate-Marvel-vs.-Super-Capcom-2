@@ -2,6 +2,7 @@
   "name": "Captain America",
   "id": "0B",
   "idle": 22,
+  "crop": [0, 0, 1793, 2050],
   "ink": 15,
   "tune": {"edge": 80, "hue": 210, "tolerance": 0.025},
   "parts": {

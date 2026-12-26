@@ -2,6 +2,7 @@
   "name": "Doctor Doom",
   "id": "0F",
   "idle": 104,
+  "crop": [0, 0, 1693, 2201],
   "ink": 0,
   "tune": {"edge": 80, "hue": 210, "tolerance": 0.025},
   "parts": {

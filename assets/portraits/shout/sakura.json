@@ -2,6 +2,7 @@
   "name": "Sakura",
   "id": "22",
   "idle": 50,
+  "crop": [0, 0, 1297, 1294],
   "ink": 0,
   "tune": {"edge": 80, "hue": 210, "tolerance": 0.025},
   "parts": {

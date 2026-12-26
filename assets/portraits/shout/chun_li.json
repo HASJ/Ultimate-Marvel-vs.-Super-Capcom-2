@@ -2,6 +2,7 @@
   "name": "Chun-Li",
   "id": "1B",
   "idle": 8,
+  "crop": [0, 0, 1627, 1962],
   "ink": 0,
   "tune": {"edge": 80, "hue": 210, "tolerance": 0.025},
   "parts": {

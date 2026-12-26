@@ -2,6 +2,7 @@
   "name": "Ryu",
   "id": "00",
   "idle": 61,
+  "crop": [0, 0, 1375, 1657],
   "ink": 1,
   "tune": {"edge": 80, "hue": 210, "tolerance": 0.025},
   "parts": {

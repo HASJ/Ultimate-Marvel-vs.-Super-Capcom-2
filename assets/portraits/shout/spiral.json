@@ -2,6 +2,7 @@
   "name": "Spiral",
   "id": "31",
   "idle": 36,
+  "crop": [0, 0, 1631, 2365],
   "ink": 1,
   "tune": {"edge": 80, "hue": 210, "tolerance": 0.025},
   "parts": {
