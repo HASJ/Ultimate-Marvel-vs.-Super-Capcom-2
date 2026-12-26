@@ -42,7 +42,8 @@ src/pl_appear.c	pl_appear_move	pls05_01_set	05	ew->master_w->pl_type == PL_STRID
 src/pl_appear.c	pl_appear_move	pls1c_06_start	1c 1d	ew->master_w->pl_type == PL_MEGAMAN || ew->master_w->pl_type == PL_ROLL
 src/pl_appear.c	pl_appear_move	pls3a_02_set	3a	ew->master_w->pl_type == PL_SERVBOT
 src/pl_char.c	pl_color_set	pl03_drain_col	03	if( pl_w->pl_type == PL_MORRIGAN ) pl03_drain_col( pl_w )
-src/pl_com.c	sp_ok_common_ck	pl1e_sp_cancel_ck	1e	pl_w->pl_type == PL_AKUMA && pl_w->act_st == N_SPECIAL ? pl1e_sp_cancel_ck( pl_w )
+src/pl_com.c	sp_ok_common_ck	pl1e_sp_cancel_ck	1e	if( pl_w->pl_type == PL_AKUMA ) own_sp = pl1e_sp_cancel_ck( pl_w )
+src/pl_com.c	sp_ok_common_ck	pl2d_sp_cancel_ck	2d	if( pl_w->pl_type == PL_SHUMA_GORATH ) own_sp = pl2d_sp_cancel_ck( pl_w )
 src/pl_fly.c	fly_start3_init	pls2e_00_set	2e	if( pl_w->pl_type == PL_WAR_MACHINE && !pl_w->fly_flag ) pls2e_00_set(
 src/pl_dmg.c	abyss_damage	pls19_00_set2	19	if( dm_w->pl_type == PL_ABYSS2 ) pls19_00_set2(
 src/pl_dmg.c	abyss_damage	pls1a_00_set2	1a	@pl_damage if( ABYSS_CK( dm_w ) ){ abyss_damage( dm_w, at_w )

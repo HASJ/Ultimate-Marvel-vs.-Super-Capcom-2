@@ -624,6 +624,7 @@ static const SEL_MOVE_NAME sel_move_name_2d[] = {
 	{ 7, "Snapback" },	/* pl2d_sp_snapback */
 	{ 8, "Mystic Ray" },	/* pl2d_sp_ray */
 	{ 9, "Hyper Mystic Ray" },	/* pl2d_sp_hray */
+	{ 10, "Mystic Sniper" },	/* pl2d_sp_sniper */
 	{ -1, 0 }
 } ;
 static const SEL_MOVE_NAME sel_move_name_2e[] = {

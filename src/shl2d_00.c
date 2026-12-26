@@ -482,9 +482,10 @@ void pl2d_eyes_ray_hit( PLAYER_WORK *em_w, PLAYER_WORK *ray )
 {
 	PLAYER_WORK *w ;
 
+	if( PL2D_RAY( ray )->kind == PL2D_RAY_SNIPER ) return ;	/* it leaves them their fuse: their explosion would take its bounce */
 	for( w = Work_chain_top[CHAIN_SHL] ; w ; w = w->work_next ){
 		if( w->ef_no == 0x2d00 && w->em_w == em_w && w->master_w == ray->master_w && w->routine_0 == 1 && w->routine_1 == 2 )
-			w->obj_flag = PL2D_RAY( ray )->hyper && !ray->master_w->routine_3 ? EYE_RAY_WAIT : EYE_RAY_GAP ;
+			w->obj_flag = PL2D_RAY( ray )->kind == PL2D_RAY_HYPER && !ray->master_w->routine_3 ? EYE_RAY_WAIT : EYE_RAY_GAP ;
 	}
 }
 

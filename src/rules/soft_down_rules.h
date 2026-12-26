@@ -12,4 +12,5 @@
 	{ PL_MORRIGAN, pl03_at_dsoul_h },	/* Morrigan 214HP, the 60 degree Diagonal Soul Fist, and the double's twin of her 236HP */
 	{ PL_KEN, 0x3d },	/* Ken j214LK (air Tatsumaki Senpuukyaku): soft knockdown */
 	{ PL_KEN, 0x3e },	/* Ken j214HK (air Tatsumaki Senpuukyaku): soft knockdown */
+	{ PL_SHUMA_GORATH, 0x4a },	/* Shuma-Gorath Mystic Sniper aimed more than 22.5 degrees up (pl2d_at_sniper_down, s_pl2d.c) */
 	/* SOFT_DOWN_RULES_END */

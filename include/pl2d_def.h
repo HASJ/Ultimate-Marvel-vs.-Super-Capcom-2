@@ -13,7 +13,19 @@
 
 #define pl2d_sp_ray     8   /* Mystic Ray */
 #define pl2d_sp_hray    9   /* Hyper Mystic Ray (hyper) */
+#define pl2d_sp_sniper  10  /* Mystic Sniper */
 #define PL2D_RAY_EF     0x2d03
+/* PL2D_RAY_W.kind */
+#define PL2D_RAY_NML    0   /* Mystic Ray */
+#define PL2D_RAY_HYPER  1   /* Hyper Mystic Ray */
+#define PL2D_RAY_SNIPER 2   /* Mystic Sniper: one straight shot (sniper_ray_move) */
+/* a Sniper's beam work, its routine_2 */
+#define PL2D_SNIPER_GATHER 0    /* the thin rays that narrow onto the aim: no hit; timer1 is the angle to the outermost */
+#define PL2D_SNIPER_SHOT   1    /* the shot; timer0 counts its frames */
+#define PL2D_SNIPER_EMBER  2    /* over: only the mark on the floor cools */
+#define PL2D_SNIPER_HOLD   14   /* frames the shot lasts */
+#define PL2D_SNIPER_RADIUS 22.0f
+#define PL2D_SNIPER_COST   36   /* gauge points to cancel Mystic Smash or Mystic Stare into it */
 #define PL2D_RAY_RADIUS 12.0f
 #define PL2D_HRAY_RADIUS 19.2f
 extern void pl2d_eyes_ray_hit( PLAYER_WORK *em_w, PLAYER_WORK *ray ) ;	/* src/shl2d_00.c */
@@ -27,7 +39,7 @@ typedef struct PL2D_RAY_W {
 	Float radius ;
 	Sint16 x[PL2D_TRAIL_TICKS] ;
 	Uint16 tick ;
-	Uint8 count, age, hyper ;
+	Uint8 count, age, kind ;
 	Uint8 hits[3], damage[3] ;	/* Hyper Mystic Ray, per opponent across both sweeps */
 } PL2D_RAY_W ;
 #define PL2D_RAY( w ) ( ( PL2D_RAY_W * )&( w )->obj_mtx )
@@ -55,6 +67,10 @@ void pl2d_ray_hit( PLAYER_WORK *ray, PLAYER_WORK *dm, Uint16 no, Float *len ) ;
 
 #define pl2d_at_ray 0x46  /* Mystic Ray */
 #define pl2d_at_hray 0x47 /* Hyper Mystic Ray */
+/* Mystic Sniper, by the angle it was aimed at (sniper_lock) */
+#define pl2d_at_sniper_wall 0x48	/* near level: a wall bounce */
+#define pl2d_at_sniper_ground 0x49	/* downwards: a ground bounce */
+#define pl2d_at_sniper_down 0x4a	/* upwards: a soft knockdown */
 
 /* the character's own work, in tlocal */
 typedef struct PL2D_LOCAL_W {
@@ -84,9 +100,16 @@ typedef struct PL2D_LOCAL_W {
 	VEC2	drag_ofs;		/* the opponent's place from his */
 	VEC2	drag_spd;		/* the arc: the speed and pull he has now, for the opponent let go on it */
 	VEC2	drag_acc;
+	/* Mystic Sniper */
+	Uint8	cancel_to;		/* the move whose command is being read (pl2d_sp_sniper), while its reader runs: pl2d_sp_cancel_ck lets only it cancel a special move */
+	Uint8	sniper_pose;	/* the aiming pose, 0 (45 degrees down) to 36 (straight up) */
+	Uint8	sniper_tint;	/* how far the white of his eye is on its way to the iris's colour, 0 to SNIPER_TINT */
+	Sint16	sniper_ang;		/* the aim: 0 straight ahead, 0x4000 straight up */
+	Uint16	sniper_col[2];	/* the two colours the tint wrote last: the restore leaves the line alone when another effect has written it since */
 } PL2D_LOCAL_W;
 
 int pl2d_finisher_ck( PLAYER_WORK *pl_w, int sp ) ;
+Uint8 pl2d_sp_cancel_ck( PLAYER_WORK *pl_w ) ;
 void pl2d_smash_drag( PLAYER_WORK *pl_w, PLAYER_WORK *at_w ) ;
 
 #define PL2D_LW( pl )	( ( PL2D_LOCAL_W * )&( pl )->tlocal[0] )

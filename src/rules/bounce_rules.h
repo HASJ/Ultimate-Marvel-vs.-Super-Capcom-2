@@ -17,4 +17,6 @@
 	{ PL_CAPTAIN_COMMANDO, 66           , 0, BOUNCE_PROP_GROUND      , 1, 10.00f },	/* Captain Commando 42: pl38_at_strike_l, Sho's slash (Commando Strike with LK, ground and air, shl38_00 type 5): a ground bounce, higher than the default 8 (the user, 2026-12-14); his later hits keep it (gb_keep) */
 	{ PL_CAPTAIN_COMMANDO, 0x5d         , 0, BOUNCE_PROP_WALL        , 1, 6.50f },	/* Captain Commando 5d: pl38_at_jkick_h_last, Captain Kick in the air with HK (air 214HK), its last hit: thrown at the wall (launch_rules) and off it (the user, 2026-12-14) */
 	{ PL_KEN            , 0x5a          , 0, BOUNCE_PROP_WALL        , 1, 6.50f },	/* Ken 5a: Shippuu Jinraikyaku (214KK) last hit: wall bounce (launch_rules) */
+	{ PL_SHUMA_GORATH   , 0x48          , 0, BOUNCE_PROP_WALL        , 1, 6.50f },	/* Shuma-Gorath Mystic Sniper aimed up to 22.5 degrees over or under level (pl2d_at_sniper_wall, s_pl2d.c): wall bounce (launch_rules) */
+	{ PL_SHUMA_GORATH   , 0x49          , 0, BOUNCE_PROP_GROUND      , 1, 0.00f },	/* Shuma-Gorath Mystic Sniper aimed further down (pl2d_at_sniper_ground): ground bounce */
 	/* BOUNCE_RULES_END */

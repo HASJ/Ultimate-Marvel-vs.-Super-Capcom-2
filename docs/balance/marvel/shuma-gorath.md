@@ -23,6 +23,25 @@
   - Pops grounded and downed opponents off the floor (`ATR_DOWN_LIFT`, `pl2d_at_hray`, `data/hit_dt2d.c`) so the two sweeps combo continuously.
   - [x] Ends in a hard knockdown of 60 frames on the floor: no recovery in the air or on the floor, and mashing does not shorten it (`pl2d_at_hray`, `data/hit_dt2d.c`, reaction 21 with `EX_DOWN_LOCK`; the rule is in `system.md`, Bounces and knockdowns). It was a soft knockdown
   - [x] Ends with Hyper Mystic Smash's recovery pose (`Char_Super`, 9: `pl2d_super_09`, 64 frames in `data/char_2d.c`) instead of `Char_Special` 24, so it is punishable point-blank on block (`sp_hray`, `src/s_pl2d.c`).
+- [x] Mystic Sniper (new move)
+  - Hold LP or HP for 70 frames, then let go, on the ground or in the air (`com_sniper_lp`, `com_sniper_hp`, `sniper_ck`, `src/s_pl2d.c`, read by `com_hold_ck`, `src/pl_com.c`)
+    - Each button has its own charge, and both give the same move. The press still does its normal, and the charge goes on through his moves, hit stops, guards and hit stun, also where no Sniper can start: the `j.2HK` dive, the back dash and Chaos Dimension's powered-up state (`sniper_hold_keep`)
+    - The release is kept for 10 frames, so it cancels a normal like any special move. In the air it comes once a jump, without that limit in a super jump
+    - A punch held for 20 frames or more no longer counts for Mystic Stare and Mystic Ray: it does not start them, and the other punch can (`tame_punch_ck`)
+  - Startup, 32 frames from the release (`sniper_start`, the `SNIPER_` numbers in `src/s_pl2d.c`)
+    - Thin rays spread out from the eye, follow the opponent and narrow (`sniper_gather_disp`, `src/disp.c`). They do not hit
+    - The white of his eye turns to his iris's colour, whichever costume he wears, keeps it through the shot and turns back afterwards, or at once if the move is cut short (`sniper_color`)
+    - On frame 22 he closes his eye, the rays go out and the aim stays where it is, 10 frames before the shot (`sniper_lock`)
+  - The shot is one straight beam, wider than Mystic Ray's (`PL2D_SNIPER_RADIUS` 22, against 12), at the middle of the opponent's body, at any angle (`sniper_aim`, `sniper_ray_move`). His pose goes from 45 degrees down to straight up; past that only the beam turns
+    - It stays out for 14 frames and hits once for 20 base damage. It can be blocked, and it hits an opponent who lies on the floor
+    - A standing, crouching, walking or dashing opponent is hit. A jump begun around the blink gets over it
+    - It does not set off stuck Mystic Stare eyes, whose explosion would take its bounce; they keep their fuse
+  - What it does depends on where the opponent was from the middle of his body when the aim was taken
+    - Up to 22.5 degrees over or under level: a wall bounce (`pl2d_at_sniper_wall`, `src/rules/bounce_rules.h` and `src/rules/launch_rules.h`)
+    - Further down: a ground bounce (`pl2d_at_sniper_ground`, `src/rules/bounce_rules.h`)
+    - Further up: a soft knockdown (`pl2d_at_sniper_down`, `src/rules/soft_down_rules.h`)
+  - It cancels Mystic Smash once that has hit or been blocked, and Mystic Stare once the eyes have left him, for 36 gauge points; with fewer there is no cancel (`pl2d_sp_cancel_ck`, `PL2D_SNIPER_COST`, `include/pl2d_def.h`)
+    - An opponent in Mystic Smash's drag goes on down the same arc without him
 - [x] 3HP launcher
   - `3HP` triggers Shuma-Gorath's launcher (`pl2d_upper`, `src/s_pl2d.c`) via `cmd_atck_sw_tbl` (`src/chrdef.c`, entry `PL_SHUMA_GORATH` changed from `0x0020` to `0x0100`).
   - Widened launcher hit boxes 27, 28 and 151 (`data/hit_2d.c`) to fill the gap and make it connect more reliably as a launcher.
