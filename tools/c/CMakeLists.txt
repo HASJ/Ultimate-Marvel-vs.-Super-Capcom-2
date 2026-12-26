@@ -74,6 +74,7 @@ target_compile_definitions(gen_unifont PRIVATE IN_LIBUNISTRING)
 target_link_libraries(gen_unifont PRIVATE ${UNISTRING_STATIC_LIBRARY})
 target_link_libraries(make_filter_sheet PRIVATE ${ZLIB_STATIC_LIBRARY} ${UNISTRING_STATIC_LIBRARY})
 target_link_options(make_filter_sheet PRIVATE -municode)
+target_compile_definitions(test_mvc2_test PRIVATE MVC2_COMPILER_DIR="${MVC2_COMPILER_DIR}") # for its small builds
 
 # The test runner: tests/runner.c plus every tests/test_*.c and test-only fixture printers.
 file(GLOB MVC2TOOLS_TESTS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_*.c)

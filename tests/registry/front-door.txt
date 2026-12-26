@@ -10,6 +10,6 @@ reads    file:src/** file:include/** file:data/** file:ports/port/** file:tests/
 reads    file:tools/movelist_measured/**
 # The registry asks these two for their suites (--list).
 reads    tool:tools_c_tests tool:move_editor_tests
-# Not named: git, and the gcc and ninja of the PATH, which its small builds use.
+# Not named: git and ninja of the PATH, and the gcc that built the tools, which its small builds use.
 when     change
 limit    10 min

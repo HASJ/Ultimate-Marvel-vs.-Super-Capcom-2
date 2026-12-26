@@ -4005,6 +4005,12 @@ int main(int argc, char **argv)
         chosen[k] = any = true;
     }
 
+    { /* the small builds use the compiler that built this, not the first gcc of the caller's PATH */
+        const char *path = getenv("PATH");
+        char *set = np_fmt("PATH=" MVC2_COMPILER_DIR ";%s", path ? path : "");
+        _putenv(set);
+        free(set);
+    }
     repo = np_repo_root();
     t.tmp = np_mkdtemp("umvsc2_mvc2test_");
     utc(start, sizeof start);
