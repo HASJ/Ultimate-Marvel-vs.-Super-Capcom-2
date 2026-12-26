@@ -43,8 +43,8 @@ Normals
 Command Normals
 ---------------
   Move               | Input | St | Act  | Rec | Hit    | Blk | Src | Properties
-  -------------------+-------+----+------+-----+--------+-----+-----+-------------------------------
-  Jump HP (stick up) | j.8HP | 8  | 4(3) | 22  | Launch | -   | [M] | Overhead,Air Finisher,Calc:Hit
+  -------------------+-------+----+------+-----+--------+-----+-----+------------------
+  Jump HP (stick up) | j.8HP | 8  | 4(3) | 22  | Launch | -   | [M] | Overhead,Calc:Hit
   Dive Kick          | j.2HK | 3  | 15   | 34  | KD     | -23 | [M] | Overhead
 
 Specials

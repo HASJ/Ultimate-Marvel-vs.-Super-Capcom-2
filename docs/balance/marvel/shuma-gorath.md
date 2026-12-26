@@ -83,6 +83,9 @@
   - [x] Launches like Strider's 5HP: the same direction and strength (`hit_dt_2d` row `ATCK_CROUCH_HK`, `data/hit_dt2d.c`), so the opponent goes up more and away less, instead of the old sweep. Damage stays 13
   - [x] Normal jump cancels on hit: up on the stick, held as the hit's freeze ends or pressed after it, gives a normal jump until the move ends; a tap let go during the freeze does nothing, and a guarded or whiffed kick has no cancel (`cancel_rules[]` row `ATCK_CROUCH_HK`, `src/rules/cancel_rules.h`; `pl_cancel_jump_ck`, `src/pl_com.c`)
     - Down then up on the stick is not a super jump input from the hit until the kick ends (`CANCEL_STICK_NJUMP` in `pl_sjump_ck`, `src/pl_com.c`); KK still super jumps after the hit
+- j.8HP
+  - [x] No flying screen in an air combo any more (the user, 2026-12-26; its row in `data/hit_dt2d.c`, `AERIAL_FINISH` taken out)
+  - [x] An opponent it hits can recover in the air after 40 frames instead of 24, the same as after his dive
 - j.2HK (the dive)
   - [x] Wider hit box while falling, as wide as the stone body: 68 dots to each side (was 46), at the same height (box 55, `data/hit_2d.c`)
   - [x] Wider hit box on landing: 62 dots to each side (was 42), at the same height (box 53)

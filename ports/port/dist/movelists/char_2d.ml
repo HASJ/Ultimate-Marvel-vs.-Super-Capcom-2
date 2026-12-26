@@ -26,7 +26,7 @@ MOVE	NORM	Jump HP	j.HP	8	4(3)	22	Launch	-3	M	Overhead,AirFin
 MOVE	NORM	Jump LK	j.LK	3	9	8	-5	-6	M	Overhead
 MOVE	NORM	Jump MK	j.MK	7	14	11	+18	-	M	Overhead,Calc:Act/Rec
 MOVE	NORM	Jump HK	j.HK	11	8	19	+24	+17	M	Overhead,AirFin
-MOVE	CMD	Jump HP (stick up)	j.8HP	8	4(3)	22	Launch	-	M	Overhead,AirFin,Calc:Hit
+MOVE	CMD	Jump HP (stick up)	j.8HP	8	4(3)	22	Launch	-	M	Overhead,Calc:Hit
 MOVE	CMD	Dive Kick	j.2HK	3	15	34	KD	-23	M	Overhead
 MOVE	SPEC	Mystic Stare (LP)	[4]6+LP	12	1	43	-6	-3	M	Projectile
 MOVE	SPEC	Mystic Stare (HP)	[4]6+HP	16	1	47	-8	-4	M	Projectile
