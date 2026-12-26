@@ -5,7 +5,7 @@ Paths in this page are relative to `tools/c`.
 - `test_mvc2_test [--report FILE] [SECTION ...]` is the end-to-end check of the one way to test (`docs/superpowers/specs/2026-12-24-one-way-to-test-design.md` in the repository), on files it writes itself in a scratch folder; `reach` also reads this checkout's sources.
   The sections named run, always in the same order; without a name all run.
   - `hash`: the hash of a file, exact and as code (`lib/code_hash.c`).
-  - `build`: what a program was made from (`lib/build_inputs.c`), on small builds by the `ninja` and `gcc` on the PATH.
+  - `build`: what a program was made from (`lib/build_inputs.c`), on small builds by the `ninja` on the PATH and the `gcc` that built the tools (`MVC2_COMPILER_DIR`).
   - `reach`: which files are one character's own (`lib/char_reach.c`), on a few made-up files and on this checkout's sources, which `git` lists.
     It needs no build of the game.
     After its checks it lists every shared character file with the reason, and each character that uses another's files.
