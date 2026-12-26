@@ -38,4 +38,4 @@ MOVE	SPEC	Moonsault Slash (LK)	air 896+LK	16	7	4	KD	+12	M	AirFin
 MOVE	SPEC	Moonsault Slash (HK)	air 896+HK	18	7	4	KD	+12	M	AirFin
 MOVE	HYPER	Sonic Break	236+PP	33	1	55	+8	+9	M	Projectile
 MOVE	HYPER	Somersault Justice	214+KK	9	77(52)	49	KD	-61	M	Invuln:6-15F
-MOVE	HYPER	Crossfire Blitz	236+KK	23	15	20	KD	-3	M	
+MOVE	HYPER	Crossfire Blitz	236+KK	23	15	20	HKD	-3	M	
