@@ -44,6 +44,7 @@
   - The shot is one straight beam, wider than Mystic Ray's (`PL2D_SNIPER_RADIUS` 22, against 12), at the middle of the opponent's body, at any angle (`sniper_aim`, `sniper_ray_move`). His pose goes from 45 degrees down to straight up; past that only the beam turns
     - In the air either Sniper has poses of its own (the user, 2026-12-26; sprites 709 to 727, `Char_Special` 25, `sniper_air_frame`, `src/s_pl2d.c`): all six tentacles are free. They wave behind him while he aims, draw in as he blinks, are flung out by the shot and sink as he recovers
     - There his whole body turns with the aim, from straight below him to straight above, so the eye looks along the beam and the tentacles trail behind it (`sniper_tilt_set`). He is level again before he can move
+    - The shot pushes him back, away from where it is aimed (the user, 2026-12-26; `sniper_kick`): 24 units in the air, 40 for the hyper. On the ground he slides half as far
     - It blows a round front of air, rings and streaks of wind out from the eye, larger for the hyper (the user, 2026-12-26; `sniper_wind_disp`, `src/disp.c`). This is the drawing only
     - The beam opens round from the pupil to its full width, as Mystic Ray's and Hyper Mystic Ray's do (`ray_beam`, `ray_root_glow`, `src/disp.c`). This is the drawing only: what it hits is unchanged
     - It stays out for 14 frames and hits once for 20 base damage. It can be blocked, and it hits an opponent who lies on the floor

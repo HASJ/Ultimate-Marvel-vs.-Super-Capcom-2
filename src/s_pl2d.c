@@ -2007,15 +2007,16 @@ typedef struct {
 	Uint8 hyper ;
 	Uint8 voice ;
 	Uint8 rest ;		/* frames from the shot's end until he may move; 0: the second blink's */
+	Uint8 kick ;		/* units the shot pushes him back (sniper_kick) */
 } SNIPER_DATA ;
 /* in the air, and on the ground, where the planted tentacles hold him and he fires sooner */
 static const SNIPER_DATA sniper_nml[2] = {
 	{
 		PL2D_RAY_SNIPER, pl2d_at_sniper_wall, pl2d_at_sniper_ground, pl2d_at_sniper_down, PL2D_SNIPER_RADIUS,
-		22, 29, 32, 14, 0, 26, 0,
+		22, 29, 32, 14, 0, 26, 0, 24,
 	}, {
 		PL2D_RAY_SNIPER, pl2d_at_sniper_wall, pl2d_at_sniper_ground, pl2d_at_sniper_down, PL2D_SNIPER_RADIUS,
-		14, 21, 24, 14, 0, 26, 0,
+		14, 21, 24, 14, 0, 26, 0, 12,
 	},
 } ;
 /* The hyper: its startup stands at HSNIPER_FLASH as the screen freezes, goes on in the freeze up to HSNIPER_THAW
@@ -2024,10 +2025,10 @@ static const SNIPER_DATA sniper_nml[2] = {
 static const SNIPER_DATA sniper_hyp[2] = {
 	{
 		PL2D_RAY_SNIPER, pl2d_at_hsniper_wall, pl2d_at_hsniper_ground, pl2d_at_hsniper_down, PL2D_HSNIPER_RADIUS,
-		88, 95, 98, 20, 1, 27, 64,
+		88, 95, 98, 20, 1, 27, 64, 40,
 	}, {
 		PL2D_RAY_SNIPER, pl2d_at_hsniper_wall, pl2d_at_hsniper_ground, pl2d_at_hsniper_down, PL2D_HSNIPER_RADIUS,
-		78, 85, 88, 20, 1, 27, 64,
+		78, 85, 88, 20, 1, 27, 64, 20,
 	},
 } ;
 #define HSNIPER_FLASH	4
@@ -2337,6 +2338,25 @@ static void sniper_start( PLAYER_WORK *pl, PL2D_LOCAL_W *lw, const SNIPER_DATA *
 }
 
 /*==============================================================*/
+/*			The shot pushes him back, away from where it is		*/
+/*			aimed, fast at first and over in six frames. On the	*/
+/*			ground he only slides, half as far: the tentacles	*/
+/*			he stands on hold him								*/
+/*==============================================================*/
+#define SNIPER_KICK_TM	6
+static void sniper_kick( PLAYER_WORK *pl, PL2D_LOCAL_W *lw, const SNIPER_DATA *d )
+{
+	Float n ;
+
+	if( pl->timer0 > SNIPER_KICK_TM ) return ;
+	n = d->kick * ( SNIPER_KICK_TM + 1 - pl->timer0 ) / ( SNIPER_KICK_TM * ( SNIPER_KICK_TM + 1 ) / 2.0f ) ;
+	pl->pos.x -= ( pl->disp_dir ? n : -n ) * nlCos( lw->sniper_ang ) ;
+	if( pl->pl_stance != STANCE_AIR ) return ;
+	pl->pos.y -= n * nlSin( lw->sniper_ang ) ;
+	if( pl->pos.y < pl->ground_y ) pl->pos.y = pl->ground_y ;
+}
+
+/*==============================================================*/
 static void sniper_move( PLAYER_WORK *pl, const SNIPER_DATA *d )
 {
 	PL2D_LOCAL_W *lw = PL2D_LW( pl ) ;
@@ -2403,7 +2423,9 @@ static void sniper_move( PLAYER_WORK *pl, const SNIPER_DATA *d )
 		break ;
 	case 2:
 		if( d->hyper ) pl->delay_timer = 2 ;
-		if( ++ pl->timer0 < d->hold ){
+		pl->timer0 ++ ;
+		sniper_kick( pl, lw, d ) ;
+		if( pl->timer0 < d->hold ){
 			if( pl->pl_stance == STANCE_AIR ) sniper_pose_set( pl, lw ) ;
 			break ;
 		}
