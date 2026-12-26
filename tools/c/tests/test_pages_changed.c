@@ -1205,6 +1205,7 @@ static void case_bad_setup(const Trees *t)
 
 void suite_pages_changed(void)
 {
+    if (!test_disc()) return;
     Trees t = {0};
     int failures_before = test_failures;
     const char *tmp = test_tmp();

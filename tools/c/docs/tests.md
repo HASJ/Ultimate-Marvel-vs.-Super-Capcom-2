@@ -36,6 +36,10 @@ so the helper sees its own `argv`;
 every other argument is a filter, as before.
 The runner sets `MVC2_TEST_NO_TIMES=1` for the processes it starts, so that a test's own cold run (`input_log`) does not write the times file.
 A test that needs the build directory asks `test_build_dir()`, not `test_tmp()`, whose folder differs per run and in a child.
+A suite that cannot run without the game's disc data (`ports/build-dist/disc`, which git does not hold, so a new worktree has none) starts with `if (!test_disc()) return;` (`tests/runner.c`):
+without the data the suite, or each part of a split one, counts one failure that names the folder and says to copy it from an installed build, and the other suites of the process still run.
+`c_data` asks it only in the case that patches an archive, since the rest of that suite reads the sources.
+The cases that skip themselves without a disc file print a note, as before (`art`, `frame_data_load`, `pl_dat_build`, `pl_spr_pack`, `sound_names`).
 Every top-level run (one started without `MVC2_TEST_TMP` in its environment) makes its own scratch folder `<build>/test_tmp/r_<pid>_<tick>` (hex) and puts it in `MVC2_TEST_TMP`, so its children and the helper processes its tests start inherit it,
 and two runs of the same build at once (two `tools_c_tests`, or `move_editor_tests` beside them) never share scratch files.
 A run that ends with no failure removes its folder at exit; a failed run keeps it, so the files a failed check left (`switch_*_1.txt` and the like) can be read; and each top-level run removes the `r_*` folders more than a day old (runs that were killed), never following a link.
