@@ -220,6 +220,8 @@ RrStatus rr_bee_call(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, 
     RrBee *g = m->bee;
     *handled = false;
     if (!g) return RS_OK;
+    /* src/pl_act.c: it differs from pl_sp_catch_ck only when a teammate has hit the opponent, and there is none here */
+    if (!strcmp(name, "pl_sp_catch_team_ck")) name = "pl_sp_catch_ck";
     if (!strcmp(name, "scr_excep_set") && n == 3) {
         /* scr.c:1346-1363 for the point fighter (team_no 0); 13 leaves a mode alone, 0 is the fight's own */
         if (args[0].kind != CV_WORK || args[0].u.work != m->fighter || args[1].kind != CV_INT || args[2].kind != CV_INT)
@@ -228,6 +230,14 @@ RrStatus rr_bee_call(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, 
         if (args[2].u.i != 13) g->y_mode = (int)args[2].u.i;
         *handled = true;
         *out = calc_none();
+        return RS_OK;
+    }
+    if (!strcmp(name, "pl_combo_on_ck") && n == 1 && args[0].kind == CV_WORK && args[0].u.work == m->fighter) {
+        /* src/pl_tag.c: the fighter is the point here, never tagged out, so her own count answers */
+        int64_t cnt;
+        if (!rrv_get_int(m->fighter, "combo_cnt", &cnt)) return rr_unknown("pl_combo_on_ck: the fighter's combo_cnt is unknown");
+        *handled = true;
+        *out = calc_int(cnt != 0);
         return RS_OK;
     }
     if (!strcmp(name, "pl_sp_catch_ck") && n == 1 && args[0].kind == CV_WORK && args[0].u.work == m->fighter) {
