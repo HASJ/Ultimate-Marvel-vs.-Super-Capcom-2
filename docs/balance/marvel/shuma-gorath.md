@@ -92,15 +92,15 @@
 - j.2HK (the dive)
   - [x] Wider hit box while falling, as wide as the stone body: 68 dots to each side (was 46), at the same height (box 55, `data/hit_2d.c`)
   - [x] Wider hit box on landing: 62 dots to each side (was 42), at the same height (box 53)
-  - [x] A clean hit pops the opponent up a little over Shuma instead of knocking them down (the user, 2026-12-26; `pl2d_dive_pop`, `src/s_pl2d.c`, called by `pl_damage`, `src/pl_dmg.c`; row `pl2d_at_dive`, `data/hit_dt2d.c`)
-    - The launch is worked out from where the dive met them, on the floor or in the air: they are 78 dots over the floor, and within the reach of his `3HP` and `2HK`, 6 frames after he can act again (`DIVE_POP_H`, `DIVE_POP_TM`)
-    - They can recover in the air 18 frames after that (`DIVE_POP_STUN`), which is after the landing for one hit on the floor: if nothing follows they right themselves just over it
-  - [x] His recovery after a clean hit is short: the small bounce, then 8 frames (`dive_bound`, `DIVE_REST`; it was 32). `3HP` or `2HK` combos from it: against a standing opponent the button may come in any of about the first 10 frames he is free, against one hit high in the air in any of the first 6
+  - [x] It ends in a hard knockdown of 90 frames on the floor: no recovery in the air or on the floor, and mashing does not shorten it (the user, 2026-12-26; reaction 21 with `EX_DOWN_LOCK`, row `pl2d_at_dive`, `data/hit_dt2d.c`; it was a soft knockdown)
+    - Only a hyper combo, Mystic Sniper or the explosion of Mystic Stare's stuck eyes lifts the opponent out of it (`EX_DOWN_HEAVY` in the row, `EX_LIFT_HEAVY` in those of the Snipers and the explosion, `include/pl_data.h`; `down_lift_ck`, `src/pl_dmg.c`). Any hyper combo that hits them there does, a partner's too
+    - Any other move, Mystic Ray included, gives the usual small hop of a hit on the floor and ends the knockdown: they cannot be hit again until they are up (`dm_down_hit_move`, `src/pl_dm.c`)
+  - [x] His recovery after a clean hit is short: the small bounce, then 8 frames (`dive_bound`, `DIVE_REST`; it was 32), so he is free as the opponent's 90 frames begin
     - One who meets it while he still hangs in the air before the fall starts that fall at once (`dive_init`)
     - On block and on whiff the slow bounce and its recovery are as before, and so they are on a hit that armour takes, like Mecha Zangief's: it is not a clean hit (`pl_damage`, `src/pl_dmg.c`)
   - [x] After a clean hit it cancels into Mystic Sniper and Hyper Mystic Sniper, during the fall, the bounce or the recovery (the user, 2026-12-26; `dive_sniper_ck`, `pl2d_sp_cancel_ck`)
-    - The normal one is free, as out of any normal, and combos from the fall and the bounce. While it starts up the opponent falls more slowly, so that they are still in the air at the shot (`sniper_dive_float`)
-    - The hyper costs its level and does not combo, as out of his other moves (`hsniper_wait_ck`)
+    - The normal one is free, as out of any normal, and picks the opponent up off the floor
+    - The hyper costs its level. Its blink waits until the opponent lies on the floor, and the shot picks them up (`hsniper_wait_ck`)
     - The dive goes under the floor before it bounces: a release there comes out at the bounce
 - Mystic Stare
   - [x] Stuck eye bomb detonation timer decreased from `480` (`0x1e0`) to `120` frames (`shl2d_00_fly`, `src/shl2d_00.c`).

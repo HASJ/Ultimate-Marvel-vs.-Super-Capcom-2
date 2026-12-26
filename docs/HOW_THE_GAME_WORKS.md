@@ -1554,6 +1554,10 @@ starts `down_timer` with the whole of it, and `pl_renda_ck` (`src/pl_sub.c`) tak
 hit, PDS (`pl_bounce_on_damage_pre`, `src/pl_bounce.c`) and any act but the hit reaction and lying (`act_st_set`,
 `src/pl_act.c`) take the lock off.
 
+`EX_DOWN_HEAVY` (bit 0x04), next to it, sets `DOWN_TIME_HEAVY` too: while he lies there `ATR_DOWN_LIFT` does not lift him,
+only a hyper combo's row (`A_HYPER`) or one with `EX_LIFT_HEAVY` (bit 0x08) does (`down_lift_ck`, `src/pl_dmg.c`). Any other
+hit gives the hop of a hit on the floor, in which nothing can hit him again (`dm_down_hit_move`, `src/pl_dm.c`).
+
 The ordinary wall check is skipped while `wall_ng_timer` or `wall_wide_timer` is nonzero; the latter has its own
 wider check. The ordinary check compares the X coordinates after truncating them to `Sint32`, then clamps the
 actual floating-point position to the edge and sets `WALL_LEFT` or `WALL_RIGHT` (`src/pl_sub.c`). The

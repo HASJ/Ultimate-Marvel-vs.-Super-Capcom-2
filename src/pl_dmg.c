@@ -383,8 +383,6 @@ armor:
 			dm_w->back_spd_x = at_w->spd.x ;
 			dm_w->acc.x = at_w->acc.x ;
 		}
-		if( dm_w->dm_no == 1 && !at_w->chain_no && at_w->pl_type == PL_SHUMA_GORATH
-		 && ( dm_w->dm_atck_no & ATCK_NO_MASK ) == pl2d_at_dive ) pl2d_dive_pop( dm_w, at_w ) ;
 		pl_bounce_on_damage_post( dm_w, at_w, bounce_prop, bounce_no_fly ) ;
 		pl_pds_react( dm_w ) ;	/* PDS: the reaction's hit stun, cut or ended */
 	}
@@ -421,6 +419,16 @@ void pl_floor_react( PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
 }
 
 /*==============================================================*/
+/*			Whether at_w's hit lifts dm_w, who lies on the		*/
+/*			floor												*/
+/*==============================================================*/
+static int down_lift_ck( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, HIT_DATA *hd )
+{
+	if( !( dm_w->dm_down_time & DOWN_TIME_HEAVY ) ) return ( Uint16 )at_w->atck_attr & ATR_DOWN_LIFT ;
+	return ( hd->atck_kind & A_HYPER ) || ( ( hd->ex_flag & EX_LIFT_HEAVY ) && !ABYSS_CK( dm_w->dm_at_w ) ) ;
+}
+
+/*==============================================================*/
 /*			Takes the hit's data: the damage, the stun, the		*/
 /*			reaction and the throw protection					*/
 /*==============================================================*/
@@ -429,7 +437,7 @@ static void dm_data_set( register PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
 	HIT_DATA *hd = dm_w->hit_data_adrs ;
 	Sint16 dmg ;
 	Uint8 kind, stun ;
-	int no ;
+	int no, down, lift, heavy ;
 
 	dm_w->dm_kind = hd->damage_kind ;
 	dm_w->snap_partner = 0 ;
@@ -459,9 +467,13 @@ static void dm_data_set( register PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
 	if( vs_sys_work.vs_st == VS_FIGHT && dm_w->vital_new ) dm_life_take( dm_w, at_w, hd, dmg ) ;
 	dm_w->dm_guard_type = hd->atck_kind ;
 	dm_w->dm_recover_time = hd->sandbag_time ;
+	down = dm_w->pl_stance == STANCE_DOWN ;
+	lift = down && down_lift_ck( dm_w, at_w, hd ) ;
+	heavy = down && !lift ? dm_w->dm_down_time & DOWN_TIME_HEAVY : 0 ;	/* it stays on one whom the hit leaves lying */
 	if( dm_w->dm_down_time & DOWN_TIME_LOCK ) dm_w->down_timer = 0 ;	/* what was left of a locked knockdown is not the next one's */
 	dm_w->dm_down_time = hd->sleep_time ;
-	if( ( hd->ex_flag & EX_DOWN_LOCK ) && !ABYSS_CK( dm_w->dm_at_w ) ) dm_w->dm_down_time |= DOWN_TIME_LOCK ;
+	if( ( hd->ex_flag & EX_DOWN_LOCK ) && !ABYSS_CK( dm_w->dm_at_w ) ) dm_w->dm_down_time |= DOWN_TIME_LOCK | ( hd->ex_flag & EX_DOWN_HEAVY ? DOWN_TIME_HEAVY : 0 ) ;
+	dm_w->dm_down_time |= heavy ;
 	if( PL2D_IS_RAY( at_w ) ) pl2d_eyes_ray_hit( dm_w, at_w ) ;	/* Mystic Ray sets off the eyes stuck to him */
 	kind = hd->damage_type & DM_NO_MASK ;
 	if( ( Uint16 )at_w->atck_attr & ATR_FREEZE ) kind = 9 ;
@@ -472,7 +484,7 @@ static void dm_data_set( register PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
 		if( dm_w->routine_1 == PL_DAMAGE && dm_w->dm_no == 20 ) kind = 1 ;
 	}
 	dm_w->dm_no = kind ;
-	if( dm_w->pl_stance == STANCE_DOWN && ( ( Uint16 )at_w->atck_attr & ATR_DOWN_LIFT ) ) dm_w->down_lift_flag = 0xff ;
+	if( lift ) dm_w->down_lift_flag = 0xff ;
 	if( dm_w->pl_stance != STANCE_DOWN || dm_w->pos.y > dm_w->ground_y	/* in the hop of a hit on the floor: struck in the air */
 	 || dm_w->down_lift_flag || dm_w->routine_1 == PL_CAUGHT ) dm_w->floor_no = dm_w->dm_at_w->work_no + 1 ;
 	if( hd->catch_ng_time ){
@@ -1927,7 +1939,7 @@ static void dm_air( PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
 	Uint8 dir ;
 
 	dm_w->dm_no = 24 ;
-	if( !( ( Uint16 )at_w->atck_attr & ATR_DOWN_HIT_NG ) ) dm_w->down_hit_flag = 0xff ;
+	if( !( ( Uint16 )at_w->atck_attr & ATR_DOWN_HIT_NG ) || ( dm_w->dm_down_time & DOWN_TIME_HEAVY ) ) dm_w->down_hit_flag = 0xff ;	/* one hit ends a heavy knockdown (dm_down_hit_move) */
 	dm_w->recover_ng_flag = 0 ;
 	em = dm_w->dm_at_w ;
 	if( !em ) em = dm_w->target_w ;

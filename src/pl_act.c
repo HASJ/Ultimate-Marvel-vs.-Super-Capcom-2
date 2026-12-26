@@ -1556,7 +1556,7 @@ void act_st_set( PLAYER_WORK *pl_w, Uint8 act )
 	pl_w->old_act_st = pl_w->act_st ;
 	pl_w->act_st = act ;
 	pl_mod_move_start( pl_w, act ) ;
-	if( ( pl_w->dm_down_time & DOWN_TIME_LOCK ) && act != N_DAMAGE && act != N_DOWN ) pl_w->dm_down_time = 0 ;	/* a locked knockdown is over: a throw's does not take its time */
+	if( ( pl_w->dm_down_time & ( DOWN_TIME_LOCK | DOWN_TIME_HEAVY ) ) && act != N_DAMAGE && act != N_DOWN ) pl_w->dm_down_time = 0 ;	/* a locked knockdown is over: a throw's does not take its time */
 	if( act != N_SPECIAL && act != N_SUPER ){
 		if( ( pl_w->old_act_st == N_SPECIAL || pl_w->old_act_st == N_SUPER || pl_w->old_act_st == N_CATCH ) && act != 30
 		 && pl_w->team_type != 8 ) pl_w->team_type = 0 ;
@@ -2055,7 +2055,7 @@ static void act_down( PLAYER_WORK *pl_w )
 		pl_w->dm_flag = 0 ;
 	}
 	if( ( pl_w->dm_down_time & DOWN_TIME_LOCK ) || !pl_w->down_timer ){
-		pl_w->down_timer = pl_w->dm_down_time & ~DOWN_TIME_LOCK ;
+		pl_w->down_timer = pl_w->dm_down_time & ~( DOWN_TIME_LOCK | DOWN_TIME_HEAVY ) ;
 		if( pl_w->dm_down_time & DOWN_TIME_LOCK ) pl_w->down_timer ++ ;	/* this frame takes one: the others are the frames he lies */
 		if( !pl_w->renda_cnt ) pl_w->renda_cnt = 10 ;
 	}

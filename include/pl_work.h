@@ -600,6 +600,7 @@ _Static_assert( __builtin_offsetof( PLAYER_WORK, snap_no ) == 0x5a3, "PLAYER_WOR
 #define ATR_SHOT_HOLD	0x0200	/* a shot that holds its target: its hits don't strike a player a shot already holds */
 #define ATR_KNOCK_AWAY	0x0400	/* the hit becomes dm_no 10 (knocked away, kept on the screen) */
 #define DOWN_TIME_LOCK	0x4000	/* in dm_down_time: the hit has EX_DOWN_LOCK, its down time cannot be mashed away. The next hit, and any act but the hit reaction and lying (act_st_set), takes it off */
+#define DOWN_TIME_HEAVY	0x2000	/* in dm_down_time: the hit has EX_DOWN_HEAVY; taken off as DOWN_TIME_LOCK is */
 #define ATR_DOWN_HIT_NG	0x0800	/* a hit on a player who is down doesn't set down_hit_flag, so he can be hit again */
 #define ATR_BACK_WORK	0x1000	/* knocked away from where the striking work (dm_hit_w) stands; also on a guard */
 

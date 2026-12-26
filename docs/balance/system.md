@@ -183,6 +183,7 @@ The changes this mod has made to the rules every character plays by. What one ch
     - The rows: Akuma's light dive (in the air, hard), Hayato's chained knock away (both tables, hard), the last hit of Captain Commando's Captain Sword (both tables, hard) and Shuma-Gorath's Mystic Stare eyes in flight (in the air, a launch of their own)
   - [x] A knockdown of a fixed length (`EX_DOWN_LOCK`, `include/pl_data.h`): a hit row with it keeps the opponent on the floor for the whole of its down time (`sleep_time`), and mashing does not shorten it (`pl_renda_ck`, `src/pl_sub.c`). With reaction 21 there is no recovery in the air or on the floor either
     - The opponent can be hit while they lie there, once, as after any knockdown; a hit that picks them up starts from standing
+    - With `EX_DOWN_HEAVY` too, only a hyper combo or a hit with `EX_LIFT_HEAVY` picks them up; Shuma-Gorath's j.2HK is the one move that has it (the user, 2026-12-26; `down_lift_ck`, `src/pl_dmg.c`)
     - The next hit's own knockdown replaces it. PDS takes the length away together with the hard knockdown (`pl_bounce_on_damage_pre`, `src/pl_bounce.c`)
     - The rows, 60 frames each: Shuma-Gorath's Hyper Mystic Ray and the explosion of his Mystic Stare eyes
   - [x] Not on snapbacks, dizzies, holds and the training sandbag reaction
