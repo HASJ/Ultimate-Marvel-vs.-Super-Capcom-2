@@ -12,6 +12,7 @@
  *             `frame N differs`, count desyncs and end the session.
  *   stress    one process, no --host or --join, MVC2_NET_STRESS=8: GekkoNet's stress session runs 8 frames back and
  *             again each frame and compares the checksums.
+ *             It alone draws its frames; the others start with 1:minimize, and run and compare the same without.
  *
  *   trace     rollback with side 1 alone started with MVC2_GUARD_TRACE=1 and MVC2_HOP_TRACE=1: a peer that traces must not
  *             change what the two sides compare (the trace statics are not in the state list).
@@ -261,7 +262,9 @@ static size_t build_env(const Scenario *s, int i, const Run *r, const char *fram
     out[n++] = "MVC2_RENDERER";
     out[n++] = "soft";
     out[n++] = "MVC2_PRESS";
-    out[n++] = PRESS;
+    /* nobody looks, so no frame is drawn, but in stress: its frames run again are not drawn and their sums must still be those
+       of the drawn ones, which finds a drawing that changes the state */
+    out[n++] = s->stress ? PRESS : "1:minimize," PRESS;
     out[n++] = "MVC2_NET_LOG";
     out[n++] = r->net[i];
     for (int k = 0; k < 2; k++)
