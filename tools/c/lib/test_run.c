@@ -16,8 +16,7 @@
 #include "test_store.h"
 
 #define N(a) (sizeof(a) / sizeof((a)[0]))
-#define QUEUE_FROM_S 10 /* a run that takes this long goes through the PC's queue */
-#define QUEUED (-1)
+#define QUEUE_FROM_S 10 /* a test whose due parts take this long goes through the PC's queue */
 #define ASKED "UMVSC2_TEST_ASKED" /* test_run_asked, for the queue's slot */
 #define TAIL_LINES 15 /* of the output, shown when a run did not pass */
 #define say test_run_say
@@ -610,6 +609,7 @@ typedef struct {
     Few twice;        /* a suspected flake that was repeated already */
     Estimate e;       /* of due */
     bool over;        /* its limit, and no reason was given */
+    bool waits;       /* for a turn in the PC's queue */
 } Group;
 typedef VEC(Group) Groups;
 
@@ -642,30 +642,55 @@ static void free_groups(Groups *l)
     VEC_FREE(l);
 }
 
-/* Does this run go through the queue? Then it is told, and alone says whether it has the PC to itself. */
-static bool wants_queue(Run *r, const Groups *l, bool *alone)
+/* What waits for one turn in the PC's queue. */
+typedef struct {
+    StrList targets; /* as run takes them: the due parts of the tests that wait */
+    bool alone;      /* one of them has the PC to itself */
+} Turn;
+
+/* Marks the tests that go through the queue: those that take long, or whose time is not known. A short one does not wait for
+ * the turn of a long one that was asked for with it. */
+static bool wants_queue(Run *r, Groups *l)
 {
-    char *queue, *time;
+    char *queue = test_run_queue(r->store);
+    bool any = false;
+    for (size_t i = 0; i < l->n && queue; i++) {
+        Group *g = &l->v[i];
+        g->waits = g->due.n && !g->over && (!g->e.known || g->e.clock >= QUEUE_FROM_S);
+        any |= g->waits;
+    }
+    free(queue);
+    return any;
+}
+
+/* The turn for the marked tests, which is told. */
+static void take_turn(const Groups *l, Turn *turn)
+{
     double seconds = 0;
-    bool unknown = false, any = false;
-    *alone = false;
+    bool unknown = false, others = false;
+    char *time;
+    StrBuf names;
+    sb_init(&names);
     for (size_t i = 0; i < l->n; i++) {
         const Group *g = &l->v[i];
-        if (!g->due.n || g->over) continue;
-        any = true;
+        StrBuf sb;
+        others |= g->due.n && !g->waits;
+        if (!g->waits) continue;
         seconds += g->e.clock;
         unknown |= !g->e.known;
-        *alone |= g->t->alone;
+        turn->alone |= g->t->alone;
+        sb_init(&sb);
+        sb_puts(&sb, g->t->name);
+        for (size_t k = 0; k < g->due.n && g->due.n < g->t->parts.n; k++) sb_printf(&sb, "%s%s", k ? "," : "/", g->due.v[k]->part);
+        sb_printf(&names, "%s%s", names.len ? ", " : "", g->t->name);
+        VEC_PUSH(&turn->targets, sb_take(&sb));
     }
-    if (!any || (!unknown && seconds < QUEUE_FROM_S)) return false;
-    queue = test_run_queue(r->store);
-    if (!queue) return false;
-    free(queue);
     time = test_run_duration(seconds);
+    if (others) say("Left: %s.", names.s);
     if (unknown) say("Through the PC's queue, as it is not known yet how long this takes. Waiting for its turn.");
     else say("Through the PC's queue, as this takes about %s. Waiting for its turn.", time);
     free(time);
-    return true;
+    sb_free(&names);
 }
 
 static void say_twice(const Few *l)
@@ -725,13 +750,13 @@ static int run_logged(Run *r, Group *g)
     return code;
 }
 
-/* The code, or QUEUED when the queue is to do it all: nothing was answered then. */
-static int run(Run *r, const TestRunOptions *o, bool *alone)
+/* The code of all that was answered. What is left for the queue is in turn. */
+static int run(Run *r, const TestRunOptions *o, Turn *turn)
 {
     Items l = {0};
     Groups groups;
     int worst = TEST_EXIT_PASS, code;
-    bool named = o->ntargets > 0;
+    bool named = o->ntargets > 0, waits;
     for (size_t i = 0; i < o->ntargets; i++)
         if (!add_target(r, &l, o->targets[i])) {
             free_items(&l);
@@ -742,11 +767,7 @@ static int run(Run *r, const TestRunOptions *o, bool *alone)
             add_test(&l, &r->defs[i]);
     for (size_t i = 0; i < l.n; i++) test_run_look(r, &l.v[i]);
     groups = groups_of(r, &l);
-    if (wants_queue(r, &groups, alone)) {
-        free_groups(&groups);
-        free_items(&l);
-        return QUEUED;
-    }
+    waits = wants_queue(r, &groups);
     for (size_t i = 0; i < groups.n && named; i++) {
         code = say_stands(&l, groups.v[i].t);
         if (code > worst) worst = code;
@@ -779,10 +800,11 @@ static int run(Run *r, const TestRunOptions *o, bool *alone)
         if (g->over) test_run_refuse_time(r, g->due.v, g->due.n, &g->e);
         code = g->twice.n || g->over ? TEST_EXIT_REFUSED : TEST_EXIT_PASS;
         if (code > worst) worst = code;
-        code = g->due.n && !g->over ? run_logged(r, g) : TEST_EXIT_PASS;
+        code = g->due.n && !g->over && !g->waits ? run_logged(r, g) : TEST_EXIT_PASS;
         if (code > worst) worst = code;
     }
     say_commands(r);
+    if (waits) take_turn(&groups, turn);
     free_groups(&groups);
     free_items(&l);
     return worst;
@@ -1046,7 +1068,7 @@ int test_run_main(const TestRunOptions *o)
     Run r = {.again = o->again, .longer = o->longer};
     char *err = NULL, *path = test_files_join(o->root, "VERSION"), *queue = NULL;
     int code;
-    bool alone = false;
+    Turn turn = {0};
     r.flake = o->again && _strnicmp(o->again, "flake:", 6) == 0;
     r.fixed = o->again && _strnicmp(o->again, "fixed:", 6) == 0;
     test_run_asked(r.asked);
@@ -1067,7 +1089,7 @@ int test_run_main(const TestRunOptions *o)
         free(memory);
         switch (o->command) {
         case TEST_COMMAND_NEED: code = need(&r, o->merge); break;
-        case TEST_COMMAND_RUN: code = run(&r, o, &alone); break;
+        case TEST_COMMAND_RUN: code = run(&r, o, &turn); break;
         case TEST_COMMAND_SHOW: code = show(&r, o); break;
         case TEST_COMMAND_ACCEPT: code = accept_rows(&r, o); break;
         case TEST_COMMAND_TIMES: code = test_run_times(&r); break;
@@ -1075,7 +1097,7 @@ int test_run_main(const TestRunOptions *o)
         case TEST_COMMAND_NEW: code = test_run_new(&r, o); break;
         default: code = compare(&r, o); break;
         }
-        if (code == QUEUED) {
+        if (turn.targets.n) {
             queue = test_run_queue(r.store);
             if (!queue) code = complain(TEST_EXIT_NO_RESULT, "the queue is gone from settings.txt: try again");
         }
@@ -1086,10 +1108,20 @@ int test_run_main(const TestRunOptions *o)
     for (size_t i = 0; i < N(r.same); i++) test_inputs_free(&r.same[i].in);
     strlist_free(&r.commands);
     free(r.version);
-    if (queue) { /* nothing is held while it waits, and the same command looks at everything again in its slot */
-        code = test_run_queued(queue, o->own, alone, r.asked, &err);
-        if (err) complain(code, err);
+    if (queue) { /* nothing is held while it waits, and a new process looks at what is left again in its slot */
+        StrList args = {0};
+        int queued;
+        for (size_t i = 0; i < 2 && o->own->n > 2 && strcmp(o->own->v[0], "--root") == 0; i++) strlist_push(&args, o->own->v[i]);
+        strlist_push(&args, "run");
+        if (o->again) strlist_push(&args, "--again"), strlist_push(&args, o->again);
+        if (o->longer) strlist_push(&args, "--long"), strlist_push(&args, o->longer);
+        for (size_t i = 0; i < turn.targets.n; i++) strlist_push(&args, turn.targets.v[i]);
+        queued = test_run_queued(queue, &args, turn.alone, r.asked, &err);
+        if (queued > code) code = queued;
+        if (err) complain(queued, err);
+        strlist_free(&args);
     }
+    strlist_free(&turn.targets);
     free(queue);
     free(err);
     return code;

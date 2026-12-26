@@ -21,18 +21,20 @@ Before a merge: 101 more parts, time not known yet (need --merge)
 
 **2. Run just that.**
 `mvc2_test run --needed`, or one test or part by its name.
-A run of 10 s or more goes through the PC's queue by itself and waits there for its turn: do not put `mvc2_test` in the queue yourself.
+A test of 10 s or more goes through the PC's queue by itself and waits there for its turn: do not put `mvc2_test` in the queue yourself.
+The short tests of the same command do not wait with it: they run at once, and their answers come first.
 
 ```
 > mvc2_test run --needed
-Through the PC's queue, as this takes about 80 s. Waiting for its turn.
 STANDS: measure-cast/02 FAILED, and nothing it read has changed.
 ...
 56 of 58 parts stand.
+running tools-fast
+PASS tools-fast in 5 s
+Left: front-door.
+Through the PC's queue, as this takes about 75 s. Waiting for its turn.
 running front-door
 PASS front-door in 2 min
-running tools-fast
-PASS tools-fast in 10 s
 ```
 
 **3. Read a result.**

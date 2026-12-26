@@ -3331,6 +3331,49 @@ static void refuse_times(const World *w)
     put_settings(w, "");
 }
 
+/* Of several tests only the long ones wait: the short ones and the refusals are answered before that. */
+static void queue_long_ones_only(const World *w)
+{
+    Turn t = {.w = w, .slot = *w, .other = "run\nside", .folder = np_join(w->base, "turn"), .code = -1};
+    StrList words = util_py_split("run\nside\nslow/p,q\nsolo\nfirst\n--again\nboth", "\n");
+    size_t slow = count_of(w, "slow"), solo = count_of(w, "solo"), side = count_of(w, "side_p");
+    size_t calls = count_of(w, "queue"), alone = count_of(w, "queue_all");
+    char *out = NULL, *turn;
+    wchar_t *folder = wide(t.folder);
+    int code;
+    t.slot.in_slot = true;
+    set_times(w, "side", 2, 0.1);
+    set_times(w, "slow", 12, 0.1);
+    set_times(w, "solo", 2, 0.1);
+    set_times(w, "first", 30, 30);
+    np_rmtree(t.folder);
+    make_dir(t.folder);
+    sb_init(&t.seen);
+    SetEnvironmentVariableW(L"UMVSC2_TURN", folder);
+    code = ask_words(w, w->root, &words, &out, turn_said, &t); /* side is asked for by another session while slow waits */
+    SetEnvironmentVariableA("UMVSC2_TURN", NULL);
+    turn = strstr(out, "Through the PC's queue");
+    check(w->t, strstr(t.seen.s, "PASS side/r") && strstr(t.seen.s, "FAILED solo") && strstr(t.seen.s, "REFUSED first") &&
+                    strstr(t.seen.s, "Left: slow.") && !strstr(t.seen.s, "PASS slow"), out,
+          "queue: the short tests and the refusals are answered before the wait for the long one");
+    check(w->t, t.done && t.code == 0 && t.said && strstr(t.said, "STANDS: 3 of 3"), t.said, "queue: they stand for others while the long one waits");
+    check(w->t, turn && strstr(turn, "PASS slow/p") && strstr(turn, "PASS slow/q") && !strstr(turn, "side") && !strstr(turn, "solo"), out,
+          "queue: its turn is for the long one alone");
+    check(w->t, code == 3, out, "queue: the worst of both is the exit code");
+    check(w->t, count_of(w, "slow") == slow + 2 && count_of(w, "solo") == solo + 1 && count_of(w, "side_p") == side + 1, out,
+          "queue: each ran once, --again or not");
+    check(w->t, count_of(w, "queue") == calls + 1 && count_of(w, "queue_all") == alone, out,
+          "queue: one turn, and not the whole PC for a short test that is marked alone");
+    check(w->t, logged(w, "slow/p", "again", "both", NULL) == 1 && logged(w, NULL, "again", "both", NULL) == 1, NULL,
+          "queue: one line in the log for the reason, about the part that stood");
+    free(folder);
+    free(out);
+    free(t.said);
+    free(t.folder);
+    sb_free(&t.seen);
+    strlist_free(&words);
+}
+
 static void refuse_queue(const World *w)
 {
     char *line = np_fmt("queue = \"%s\" --queue\n", w->self);
@@ -3363,6 +3406,8 @@ static void refuse_queue(const World *w)
     put_settings(w, "queue = umvsc2_no_such_queue\n");
     set_times(w, "slow/q", 12, 11);
     expect_words(w, "queue: one that cannot be started is said, and nothing ran", "run\nslow/q", 4, "the queue (umvsc2_no_such_queue) could not be started", "slow", 15);
+    put_settings(w, line);
+    queue_long_ones_only(w);
     put_settings(w, "");
     free(line);
 }
