@@ -1223,6 +1223,7 @@ static const char *const WORLD[][2] = {
     REGISTRY("nothing", "release", "umvsc2_no_such_program", "reads file:README\n"),
     REGISTRY("notrun", "release", "tests/notrun.cmd {out}", "reads file:README\n"),
     REGISTRY("paint", "release", "tests/count.cmd paint 0", "reads dist:paintings/PL05.PNT\n"),
+    REGISTRY("select", "release", "tests/count.cmd select 0", "reads dist:paintings/PL05.PNO dist:paintings/SELECT.PNS\n"),
     REGISTRY("self", "release", "tests/self.cmd", "reads file:tests/in_self.txt\n"),
     REGISTRY("team", "release", "tests/count.cmd team 0", "team 05 with 05 against 05\nreads game:team\n"),
 };
@@ -1756,6 +1757,23 @@ static void section_stand(Test *t)
     Sleep(TICK);
     ok &= put_text(w.root, "assets/portraits/maps/v2/hiryu.lut", "another map\n");
     expect(&w, "a painting older than its sources: refused", "run paint", 3, "the installed paintings/PL05.PNT is not packed from", "paint", 1);
+    ok &= put_text(w.root, "assets/portraits/hiryu.png", "a painting") && put_text(w.root, "assets/portraits/cutin/looks_right.json", "[]\n");
+    Sleep(TICK);
+    for (int i = 0; i < 2; i++) {
+        static const char *const NAMES[] = {"PL05.PNO", "SELECT.PNS"};
+        char *built = np_fmt("ports/build/paintings/%s", NAMES[i]), *there = np_fmt("ports/build-dist/paintings/%s", NAMES[i]);
+        ok &= put_text(w.root, built, "own colours") && put_text(w.root, there, "own colours");
+        free(built);
+        free(there);
+    }
+    expect(&w, "the select screens' pictures, packed after their sources: the test runs", "run select", 0, "PASS select", "select", 1);
+    Sleep(TICK);
+    ok &= put_text(w.root, "assets/portraits/cutin/looks_right.json", "[\"hiryu\"]\n");
+    expect(&w, "the file of all fighters older than its own list: refused", "run select", 3,
+           "the installed paintings/SELECT.PNS is not packed from", "select", 1);
+    ok &= put_text(w.root, "assets/portraits/hiryu.png", "another painting");
+    expect(&w, "a painting in its own colours older than the picture: refused", "run select", 3,
+           "the installed paintings/PL05.PNO is not packed from", "select", 1);
     check(t, ok, NULL, "the installed files were written");
 
     /* no result */

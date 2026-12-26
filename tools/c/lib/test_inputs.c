@@ -602,39 +602,54 @@ static int data_of(const char *name)
     return _stricmp(again, name) == 0 ? (int)id : -1;
 }
 
-/* The number of a painting's fighter ("id" in its .json, two hex digits) and the painter's name: the source files of
- * PLXX.PNT. False when no fighter has that number. */
+/* MAPS/STEM.END, PORTRAITS/STEM.END: a source file of a painting */
+static void push_source(StrList *out, const char *folder, const char *stem, const char *end)
+{
+    char *s = test_files_format("%s/%s%s", folder, stem, end);
+    strlist_push(out, s);
+    free(s);
+}
+
+/* What the build packs an installed painting from, as mvc2_paintings of ports/CMakeLists.txt: the glow's two pictures,
+ * a fighter's map for PLXX.PNT, his map and painting for PLXX.PNO (XX: "id" in the map's .json, two hex digits), and
+ * those of all fighters for SELECT.PNS. False when no fighter has that number. */
 static bool painting_sources(TestTree *t, const char *name, StrList *out)
 {
-    static const char MAPS[] = "assets/portraits/maps/v2";
+    static const char MAPS[] = "assets/portraits/maps/v2", PORTRAITS[] = "assets/portraits", CUTIN[] = "assets/portraits/cutin";
     char *dir = test_files_join(t->root, MAPS);
     StrList files = {0};
+    bool all = _stricmp(name, "SELECT.PNS") == 0, own_colours = util_endswith(name, ".PNO");
     bool found = _stricmp(name, "GLOW.PNT") == 0;
     if (found) {
-        strlist_push(out, "assets/portraits/cutin/glow.png");
-        strlist_push(out, "assets/portraits/cutin/glow_team.png");
+        push_source(out, CUTIN, "glow", ".png");
+        push_source(out, CUTIN, "glow_team", ".png");
     } else if (test_files_list(dir, false, &files)) {
-        for (size_t i = 0; i < files.n && !found; i++) {
+        for (size_t i = 0; i < files.n && (all || !found); i++) {
             char *path = test_files_join(dir, files.v[i]), *text = NULL;
             const char *id;
-            if (util_endswith(path, ".json") && (text = test_files_read_text(path)) && (id = strstr(text, "\"id\""))) {
+            bool his = false;
+            if (util_endswith(path, ".json") && !util_endswith(path, ".sections.json") && _stricmp(files.v[i], "roster.json") != 0 &&
+                (text = test_files_read_text(path)) && (id = strstr(text, "\"id\""))) {
                 id = strchr(id + 4, '"');
-                found = id && strlen(name) == 8 && _strnicmp(id + 1, name + 2, 2) == 0;
+                his = id && (all || (strlen(name) == 8 && _strnicmp(id + 1, name + 2, 2) == 0));
             }
-            if (found) {
-                char *stem = util_xstrndup(files.v[i], strlen(files.v[i]) - 5), *s;
-                static const char *const ENDS[] = {".json", ".lut", ".sections.lut"};
-                for (size_t e = 0; e < N(ENDS); e++) {
-                    s = test_files_format("%s/%s%s", MAPS, stem, ENDS[e]);
-                    strlist_push(out, s);
-                    free(s);
-                }
-                strlist_push(out, "assets/portraits/cutin/frames.json");
+            if (his) {
+                char *stem = util_xstrndup(files.v[i], strlen(files.v[i]) - 5);
+                push_source(out, MAPS, stem, ".json");
+                push_source(out, MAPS, stem, ".lut");
+                if (all || own_colours) push_source(out, PORTRAITS, stem, ".png");
+                else push_source(out, MAPS, stem, ".sections.lut");
                 free(stem);
+                found = true;
             }
             free(path);
             free(text);
         }
+        if (all) {
+            push_source(out, MAPS, "roster", ".json");
+            push_source(out, CUTIN, "looks_right", ".json");
+        }
+        if (!own_colours) push_source(out, CUTIN, "frames", ".json");
     }
     strlist_push(out, "tools/c/cmd/paint_pack.c");
     strlist_free(&files);
