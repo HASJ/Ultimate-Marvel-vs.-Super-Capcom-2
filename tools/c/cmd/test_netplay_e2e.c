@@ -237,6 +237,15 @@ static char *run_mvc2dc(const char *mvc2dc, const char *dist, const char *cfg, c
     return log;
 }
 
+/* a match that a side ended with an error: fails with what each side's log says of its end */
+static void fail_match(const char *match, const char *cfg1, const char *cfg2, int code1, int code2)
+{
+    char *f1 = np_join(cfg1, "mvc2.log"), *f2 = np_join(cfg2, "mvc2.log"), *t1 = np_read_text(f1), *t2 = np_read_text(f2);
+    char *end1 = np_search("NETPLAY_P2P [A-Z]+ .*", t1 ? t1 : "", 0), *end2 = np_search("NETPLAY_P2P [A-Z]+ .*", t2 ? t2 : "", 0);
+    fail("AssertionError", np_fmt("the %s match ended with (%d, %d)\n%s\n%s", match, code1, code2,
+                                  end1 ? end1 : "side 1 says nothing", end2 ? end2 : "side 2 says nothing"));
+}
+
 static char *sha256_of(const NpBytes *b)
 {
     char hex[65];
@@ -438,7 +447,7 @@ int main(int argc, char **argv)
         free(f);
         uri = np_fmt("umvsc2://join/%s?k=%s", code, ikey);
         {
-            const char *env[] = {"MVC2_FRAMES", "180", "MVC2_FPS", "60", "MVC2_SERVER_URL", base_url};
+            const char *env[] = {"MVC2_FRAMES", "180", "MVC2_FPS", "60", "MVC2_PRESS", "0:nodraw", "MVC2_SERVER_URL", base_url};
             spawn(mvc2dc, dist_dir, cfg_ipc, NULL, 0, env, N(env) / 2, &host_proc);
         }
         port_file = np_join(cfg_ipc, "mvc2_ipc.port");
@@ -493,7 +502,9 @@ int main(int argc, char **argv)
         char *cfg_p1 = np_join(tmp, "cfg_p1"), *cfg_p2 = np_join(tmp, "cfg_p2"), *relay_spec, *log1, *log2, *f;
         char *p1u = np_fmt("%d", p1_udp), *p2u = np_fmt("%d", p2_udp), *to_p2 = np_fmt("127.0.0.1:%d", p2_udp),
              *to_p1 = np_fmt("127.0.0.1:%d", p1_udp), *rep1p = np_posix(rep1), *rep2p = np_posix(rep2);
-        const char *netsim_env[] = {"MVC2_FRAMES", "1200", "MVC2_NETSIM", "delay_ms=70,jitter_ms=20,loss_pct=10"};
+        /* no picture is looked at, here or in the direct match below; --scripted-inputs plays both sides */
+        const char *netsim_env[] = {"MVC2_FRAMES", "1200", "MVC2_PRESS", "0:nodraw", "MVC2_NETSIM",
+                                    "delay_ms=70,jitter_ms=20,loss_pct=10"};
         NpBytes w1, w2;
         relay_spec = np_fmt("127.0.0.1:%d", udp_port);
         {
@@ -510,7 +521,7 @@ int main(int argc, char **argv)
         wait_child(&proc2, 120);
         untrack_kill(&proc1);
         untrack_kill(&proc2);
-        CHECK(proc1.p.code == 0 && proc2.p.code == 0, "(%d, %d)", proc1.p.code, proc2.p.code);
+        if (proc1.p.code != 0 || proc2.p.code != 0) fail_match("relayed", cfg_p1, cfg_p2, proc1.p.code, proc2.p.code);
         f = np_join(cfg_p1, "mvc2.log");
         log1 = read_text(f);
         free(f);
@@ -712,11 +723,11 @@ int main(int argc, char **argv)
         int sl_p1_udp = np_free_udp_port(), sl_p2_udp = np_free_udp_port();
         char *cfg_sl_p1 = np_join(tmp, "cfg_sl_p1"), *cfg_sl_p2 = np_join(tmp, "cfg_sl_p2"), *log1_path, *join_uri,
              *sl_log1, *sl_log2, *f, *port1 = np_fmt("%d", sl_p1_udp);
-        const char *sl_env[] = {"MVC2_FRAMES", "240"};
+        const char *sl_env[] = {"MVC2_FRAMES", "240", "MVC2_PRESS", "0:nodraw"};
         double deadline;
         {
             const char *a[] = {"--host-p2p", port1, "--match-seed", "0x13572468", "--delay", "1", "--scripted-inputs"};
-            spawn(mvc2dc, dist_dir, cfg_sl_p1, a, N(a), sl_env, 1, &sl_p1);
+            spawn(mvc2dc, dist_dir, cfg_sl_p1, a, N(a), sl_env, N(sl_env) / 2, &sl_p1);
         }
         deadline = np_time() + 15;
         log1_path = np_join(cfg_sl_p1, "mvc2.log");
@@ -739,7 +750,7 @@ int main(int argc, char **argv)
         }
         {
             const char *a[] = {"--join", join_uri, "--scripted-inputs"};
-            spawn(mvc2dc, dist_dir, cfg_sl_p2, a, N(a), sl_env, 1, &sl_p2);
+            spawn(mvc2dc, dist_dir, cfg_sl_p2, a, N(a), sl_env, N(sl_env) / 2, &sl_p2);
             sl_p2_started = true;
         }
         wait_child(&sl_p1, 60);
@@ -747,12 +758,7 @@ int main(int argc, char **argv)
         untrack_kill(&sl_p1);
         if (sl_p2_started) untrack_kill(&sl_p2);
 
-        if (sl_p1.p.code != 0 || sl_p2.p.code != 0) { /* what each side says of its end */
-            char *f1 = np_join(cfg_sl_p1, "mvc2.log"), *f2 = np_join(cfg_sl_p2, "mvc2.log"), *t1 = np_read_text(f1), *t2 = np_read_text(f2);
-            char *end1 = np_search("NETPLAY_P2P [A-Z]+ .*", t1 ? t1 : "", 0), *end2 = np_search("NETPLAY_P2P [A-Z]+ .*", t2 ? t2 : "", 0);
-            fail("AssertionError", np_fmt("the direct match ended with (%d, %d)\n%s\n%s", sl_p1.p.code, sl_p2.p.code,
-                                          end1 ? end1 : "side 1 says nothing", end2 ? end2 : "side 2 says nothing"));
-        }
+        if (sl_p1.p.code != 0 || sl_p2.p.code != 0) fail_match("direct", cfg_sl_p1, cfg_sl_p2, sl_p1.p.code, sl_p2.p.code);
         f = np_join(cfg_sl_p1, "mvc2.log");
         sl_log1 = read_text(f);
         free(f);
