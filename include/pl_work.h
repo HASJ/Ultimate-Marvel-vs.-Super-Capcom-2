@@ -12,7 +12,7 @@
 typedef struct COM_WORK {
 	Uint8	step;	/* 000: the step reached, an index of the reader's jump table; 0 waits for the start */
 	Sint8	timer;	/* 001: frames left for the next step; a charge's frames left */
-	Uint8	cnt;	/* 002: the steps read (com[cnt + 4] is the next); a turn's steps left; a charge's pl_dir at its start, then 1 when down-forward stood for its forward */
+	Uint8	cnt;	/* 002: the steps read (com[cnt + 4] is the next); a turn's steps left; a charge's pl_dir at its start, then 1 when a diagonal stood for its forward */
 	Uint8	rot_dir;	/* 003: com_rot: the stick's way reached, 0 up, 1 forward, 2 down, 3 back */
 	Uint8	dir;	/* 004: com_rot: the way it turns, 1 or -1; a dash: 0 forward, 1 back; a super jump: 1 read in the hitstop of a move with a custom jump cancel */
 	Uint8	ok_flag;	/* 005: the command was done this frame: 1 a dash, 2 a super jump */

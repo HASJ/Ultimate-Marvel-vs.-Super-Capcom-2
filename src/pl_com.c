@@ -1278,15 +1278,20 @@ static Uint8 com_tame_release( PLAYER_WORK *pl_w, Uint16 *com, COM_WORK *cw )
 /*==============================================================*/
 static Uint8 com_tame_lever( PLAYER_WORK *pl_w, Uint16 *com, COM_WORK *cw )
 {
+	Uint16 sw ;
+
 	if( -- cw->timer <= 0 ) return cw->step = 0 ;
-	if( com[5] == KEY_FORWARD ){	/* down-forward is as good as forward */
-		if( ( pl_w->pl_sw_new & ~KEY_DOWN ) != com[5] ) return 0 ;
+	if( com[5] == KEY_FORWARD ){	/* so are down-forward and up-forward */
+		sw = pl_w->pl_sw_new & ~KEY_DOWN ;
+		/* with up-forward the buttons may come on the same frame, as for an up charge: the jump leaves no time after */
+		if( sw & KEY_UP ) sw &= ~( KEY_UP | KEY_BUTTON ) ;
+		if( sw != com[5] ) return 0 ;
 	} else {
 		if( !( pl_w->pl_sw_new & com[5] ) ) return 0 ;
 	}
 	cw->step ++ ;
 	cw->timer = 15 + COM_TIME_ADD( pl_w ) ;
-	cw->cnt = pl_w->pl_sw_new != com[5] ;	/* read with down-forward: see com_tame_sw */
+	cw->cnt = pl_w->pl_sw_new != com[5] ;	/* read with a diagonal: see com_tame_sw */
 	return com_tame_sw( pl_w, com, cw ) ;
 }
 

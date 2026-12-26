@@ -15,9 +15,12 @@ The changes this mod has made to the rules every character plays by. What one ch
   - [x] Press either button first and hold it until the other lands. By default the presses can be up to 3 frames apart (50 ms). A button held longer won't count toward the pair (`action_pair_ck`, `src/pl_com.c`)
   - [x] In the move editor, **Build → Button Timing…** sets the maximum gap for all characters from 0 (same frame) to 3 frames. Choosing a value saves it to `include/button_timing.h`. Use **Build → Rebuild EXE** to apply it. Counter-tags and dashes during READY keep their own timing
   - For a quick LP → LK chain, release LP before pressing LK. Holding LP and adding LK during startup can tag instead. Once the normal hits or is blocked, staggered presses won't cancel it into a tag
-- [x] Charge moves: `3` counts as the `6` of a `[4]6` move, so `[1]3` and `[4]3` with the button do it as `[4]6` does (`com_tame_lever`, `src/pl_com.c`)
-  - Rolling on from `3` to `6` gives the button its full time from the `6` (`com_tame_sw`)
+- [x] Charge moves: `3` and `9` count as the `6` of a `[4]6` move, so `[1]3`, `[4]3`, `[1]9` and `[4]9` with the button do it as `[4]6` does (`com_tame_lever`, `src/pl_com.c`)
+  - Rolling on from `3` or `9` to `6` gives the button its full time from the `6` (`com_tame_sw`)
   - With the charge ready, `3` and the button give the special instead of the crouching or down-forward attack, as they do after `6`
+  - `9` still jumps: a ground move needs the button on the same frame as the `9` or up to 3 frames after it, before the fighter leaves the ground. Unlike with `6` and `3`, the button may land together with the direction
+- [x] Charge moves: a `[2]8` move takes `[1]`, `[2]` or `[3]` charged, then `7`, `8` or `9` (`com_tame_lever`)
+  - Where one button has a `[4]6` and a `[2]8` move (Hulk's kicks; Jin's, Servbot's and Shuma-Gorath's punches), `[1]9` gives the `[2]8` one (`pl0d_com_ck`, `src/s_pl0d.c`; `pl1f_com_ck`, `src/s_pl1f.c`; `pl2d_com_ck`, `src/s_pl2d.c`; `pl37_com_ck`, `src/s_pl37.c`)
 - [x] PC port: a Dash button (`F`) and a Super Jump button (`V`) of their own, not macros of the two-button shortcuts. The extra buttons of a pad can be given the same two actions
   - Ken's dash cancels out of specials and hypers take the Dash button only, never LP+HP (`capcom/ken.md`)
 - [x] A normal can kara cancel into a dash, air dash or super jump during startup, before it hits or is blocked. The early cancel window follows the Button Timing setting (`pl_nml_atck_kara_ok`, `src/pl_main.c`)
