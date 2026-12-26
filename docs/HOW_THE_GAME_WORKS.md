@@ -812,10 +812,10 @@ moved, `team_change_ck` (`src/pl_team.c`) carries out the requests:
   its hyper combo and leave as a tagged-out point. Like an active tag, it opens the one Delayed Assist Tag return to the
   old point (`active_tag_return`, read by `active_tag_kind`, `src/pl_tag.c`). The partner enters through the counter tag's machinery
   (`tag_partner_enter`, `src/pl_tag.c`): `N_CHANGE` with `change_type` 12 and `counter_tag_left` frames to go, but in view at
-  the edge, hittable and running, with a freeze of half the length and no colour inversion. A press in the first two displayed
+  the edge, hittable and running, with a freeze of half the length and no colour inversion. A press in the first three displayed
   frames after a hyper combo's flash is a **Gold Tag**: `pl_gold_tag_set` opens the window (`gold_tag_left`) as `pl_hyper_flash` or a
   delayed hyper combo's `pl_hyper_start` runs, `gold_tag_count` counts it down from the first frame after it, and `gold_tag_ck` asks for
-  a button that went down this frame, or in the two frames during a tag freeze, with no assist press since the move began (`gold_tag_lost`). It costs `GOLD_TAG_COST` and
+  a button that went down this frame, or in the three frames during a tag freeze, with no assist press since the move began (`gold_tag_lost`). It costs `GOLD_TAG_COST` and
   its spark is gold (`src/pl_tag.c`).
 - **Variable counter.** While guarding: back, down-back, down and an assist button, for one gauge level
   (`pl_vcounter_ck`). The partner appears and runs slot 19.
