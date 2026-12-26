@@ -6,4 +6,5 @@
 	{ PL_CAPTAIN_COMMANDO, 0x5d, 7.0f, 6.5f },	/* Captain Commando air 214HK, its last hit */
 	{ PL_KEN, 0x5a, 8.0f, 6.5f },	/* Ken 214KK (Shippuu Jinraikyaku) last hit */
 	{ PL_SHUMA_GORATH, 0x48, 9.0f, 5.5f },	/* Shuma-Gorath Mystic Sniper aimed near level */
+	{ PL_SHUMA_GORATH, 0x4b, 9.0f, 5.5f },	/* Shuma-Gorath Hyper Mystic Sniper aimed near level */
 	/* LAUNCH_RULES_END */

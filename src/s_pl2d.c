@@ -53,6 +53,7 @@ static Uint16 com_hray[] = { 3, COM_GROUND | COM_HYPER | COM_ALL_SW, pl2d_sp_hra
 
 static Uint16 com_sniper_lp[] = { 70, 0, pl2d_sp_sniper, 0, KEY_LP } ;	/* Mystic Sniper: held this many frames, then let go. A reader for each button, so that one cannot take over the other's hold */
 static Uint16 com_sniper_hp[] = { 70, 0, pl2d_sp_sniper, 0, KEY_HP } ;
+#define HSNIPER_HOLD	70	/* Hyper Mystic Sniper: LP and HP down together this many frames, then either let go (hsniper_hold) */
 
 /* the win pose for each of 16 random numbers */
 static Sint8 win_tbl[16] = { 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1 } ;
@@ -109,6 +110,7 @@ static void ( *pl2d_tbl[28])( PLAYER_WORK *pl_w ) = {
 
 static Uint8 ray_ck( PLAYER_WORK *pl_w );
 static Uint8 sniper_ck( PLAYER_WORK *pl_w );
+static Uint8 hsniper_ck( PLAYER_WORK *pl_w );
 static void sniper_hold_keep( PLAYER_WORK *pl_w );
 static Uint8 stare_ck( PLAYER_WORK *pl_w );
 static void stare_second_ck( PLAYER_WORK *pl_w );
@@ -121,6 +123,7 @@ static Uint8 chouhatsu_ck( PLAYER_WORK *pl_w );
 static Uint8 snapback_ck( PLAYER_WORK *pl_w );
 static int hsmash_delay_ck( PLAYER_WORK *pl_w );
 static int hray_delay_ck( PLAYER_WORK *pl_w );
+static int hsniper_delay_ck( PLAYER_WORK *pl_w );
 
 /****************************************************************/
 void pl2d_tbl_set( PLAYER_WORK *pl_w )
@@ -152,6 +155,7 @@ void pl2d_com_ck( PLAYER_WORK *pl_w )
 		if( chaos_ck( pl_w ) ) return ;
 		if( hsmash_ck( pl_w ) ) return ;
 		if( hray_ck( pl_w ) ) return ;
+		if( hsniper_ck( pl_w ) ) return ;	/* before Mystic Sniper, whose holds its own release ends */
 		if( ray_ck( pl_w ) ) return ;
 		if( stare_ck( pl_w ) ) return ;
 		if( smash_ck( pl_w ) ) return ;
@@ -292,18 +296,104 @@ static Uint8 smash_ck( PLAYER_WORK *pl_w )
 /*			moves, for sp_ok_common_ck (src/pl_com.c): Mystic	*/
 /*			Smash once it has hit or been guarded, and Mystic	*/
 /*			Stare once the eyes have left him, for a quarter	*/
-/*			of a gauge level (sniper_ck pays it). 2: whatever	*/
-/*			the animation's no-attack flag says					*/
+/*			of a gauge level (sniper_ck pays it), or for the	*/
+/*			hyper's own level alone. 2: whatever the			*/
+/*			animation's no-attack flag says						*/
 /****************************************************************/
 Uint8 pl2d_sp_cancel_ck( PLAYER_WORK *pl_w )
 {
 	PL2D_LOCAL_W *lw = PL2D_LW( pl_w ) ;
 
-	if( lw->cancel_to != pl2d_sp_sniper ) return 0 ;
-	if( *pl_w->gauge_level * 144 + *pl_w->gauge < PL2D_SNIPER_COST ) return 0 ;
+	if( !lw->cancel_to ) return 0 ;
+	if( lw->cancel_to == pl2d_sp_sniper && *pl_w->gauge_level * 144 + *pl_w->gauge < PL2D_SNIPER_COST ) return 0 ;
 	if( pl_w->pl_sp_type == pl2d_sp_smash ) return pl_w->routine_2 && ( lw->drag_hits || pl_w->hit_flag ) ? 2 : 0 ;
 	if( pl_w->pl_sp_type == pl2d_sp_stare ) return pl_w->routine_2 == 2 && pl_w->routine_3 ? 2 : 0 ;
 	return 0 ;
+}
+
+/*==============================================================*/
+/*			LP and HP held together, then either let go: 1 for	*/
+/*			the 10 frames the release is kept, until the caller	*/
+/*			takes it (step 0). With a gauge level it is the		*/
+/*			hyper's alone: each button's own hold for Mystic	*/
+/*			Sniper starts again. In a Mystic Stare, too short	*/
+/*			to hold both in, a punch charged before it and the	*/
+/*			one that made it count, that one from 20 frames.	*/
+/*			Asked every frame									*/
+/*==============================================================*/
+static int hsniper_hold( PLAYER_WORK *pl_w, Uint16 sw )
+{
+	COM_WORK *cw = &pl_w->com_w9 ;
+	int down = ( sw & KEY_PUNCH ) == KEY_PUNCH ;
+
+	if( pl_w->cpu_flag ) return 0 ;	/* the computer does not use it */
+	switch( cw->step ){
+	case 0:
+		if( !down ) return 0 ;
+		cw->step = 1 ;
+		cw->timer = HSNIPER_HOLD ;
+		return 0 ;
+	case 1:
+		if( -- cw->timer <= 0 ) cw->step = 2 ;
+		else if( !down ) cw->step = 0 ;
+		else if( pl_w->act_st == N_SPECIAL && pl_w->pl_sp_type == pl2d_sp_stare && cw->timer <= HSNIPER_HOLD - SNIPER_HELD
+				&& ( pl_w->com_w7.step == 2 || pl_w->com_w8.step == 2 ) ) cw->step = 2 ;
+		return 0 ;
+	case 2:
+		if( down ) return 0 ;
+		cw->step = 0 ;
+		if( !*pl_w->gauge_level ) return 0 ;
+		pl_w->com_w7.step = pl_w->com_w8.step = 0 ;
+		cw->step = 3 ;
+		cw->timer = 10 ;
+		return 1 ;
+	default:
+		if( vs_sys_work.game_stop || -- cw->timer > 0 ) return 1 ;	/* a hyper combo's freeze keeps it for its end */
+		cw->step = 0 ;
+		return 0 ;
+	}
+}
+
+/****************************************************************/
+/*			The same while he waits off the screen, from the	*/
+/*			pad itself (pl_work_move, src/pl_team.c): a hold	*/
+/*			begun before the point's hyper combo, or in its		*/
+/*			freeze, brings him in with his (hsniper_delay_ck)	*/
+/****************************************************************/
+void pl2d_wait_hold( PLAYER_WORK *pl_w )
+{
+	hsniper_hold( pl_w, pl_w->pad_sw.now ) ;
+}
+
+/*==============================================================*/
+/*			Hyper Mystic Sniper, wherever a hyper combo may		*/
+/*			start, and out of Mystic Smash and Mystic Stare as	*/
+/*			Mystic Sniper (pl2d_sp_cancel_ck)					*/
+/*==============================================================*/
+static Uint8 hsniper_ck( PLAYER_WORK *pl_w )
+{
+	PL2D_LOCAL_W *lw = PL2D_LW( pl_w ) ;
+	int jump = pl_w->pl_stance == STANCE_AIR && !pl_w->sjump_flag ;
+	Uint8 ok ;
+
+	if( !hsniper_hold( pl_w, pl_w->pl_sw_new ) ) return 0 ;
+	if( !*pl_w->gauge_level ) return 0 ;
+	if( ( ( Sint32 * )pl_w->spr_adrs )[0] < 709 * 4 ) return 0 ;
+	if( jump && pl_w->jump_com_cnt ) return 0 ;
+	if( pl_w->act_st == N_SPECIAL && pl_w->pl_sp_type == pl2d_sp_devital ) return 0 ;	/* its throw leaves them lying for longer than the startup */
+	lw->cancel_to = pl2d_sp_hsniper ;
+	ok = sp_ok_hyper_ck( pl_w ) || sp_ok_ck( pl_w ) ;
+	lw->cancel_to = 0 ;
+	if( !ok ) return 0 ;
+	pl_w->com_w9.step = 0 ;
+	if( jump ) pl_w->jump_com_cnt ++ ;
+	pl_w->atck_pk = 0 ;
+	pl_w->atck_level = 1 ;
+	pl_w->routine_1 = PL_NORM ;
+	pl_w->routine_2 = pl_w->routine_3 = 0 ;
+	pl_w->pl_sp_type = pl2d_sp_hsniper ;
+	act_st_set( pl_w, N_SUPER ) ;
+	return 1 ;
 }
 
 /*==============================================================*/
@@ -350,6 +440,7 @@ static void sniper_hold_keep_sw( PLAYER_WORK *pl_w, Uint16 *com, COM_WORK *cw )
 
 static void sniper_hold_keep( PLAYER_WORK *pl_w )
 {
+	hsniper_hold( pl_w, pl_w->pl_sw_new ) ;
 	sniper_hold_keep_sw( pl_w, com_sniper_lp, &pl_w->com_w7 ) ;
 	sniper_hold_keep_sw( pl_w, com_sniper_hp, &pl_w->com_w8 ) ;
 }
@@ -461,6 +552,7 @@ int pl2d_delay_ck( PLAYER_WORK *pl_w )
 {
 	if( hsmash_delay_ck( pl_w ) ) return 1 ;
 	if( hray_delay_ck( pl_w ) ) return 1 ;
+	if( hsniper_delay_ck( pl_w ) ) return 1 ;
 	return 0 ;
 }
 
@@ -481,6 +573,19 @@ static int hray_delay_ck( PLAYER_WORK *pl_w )
 	if( pl_w->pl_stance == STANCE_AIR ) return 0 ;
 	if( ( ( Sint32 * )pl_w->spr_adrs )[0] < 709 * 4 ) return 0 ;
 	pl_w->delay_sp_type = pl2d_sp_hray ;
+	return 1 ;
+}
+
+/*==============================================================*/
+/*			The release that pl2d_wait_hold keeps				*/
+/*==============================================================*/
+static int hsniper_delay_ck( PLAYER_WORK *pl_w )
+{
+	if( pl_w->com_w9.step != 3 ) return 0 ;
+	if( !*pl_w->gauge_level ) return 0 ;
+	if( ( ( Sint32 * )pl_w->spr_adrs )[0] < 709 * 4 ) return 0 ;
+	pl_w->com_w9.step = 0 ;
+	pl_w->delay_sp_type = pl2d_sp_hsniper ;
 	return 1 ;
 }
 
@@ -1336,6 +1441,7 @@ static void win_move( PLAYER_WORK *pl_w )
 static void sp_ray( PLAYER_WORK *pl_w );
 static void sp_hray( PLAYER_WORK *pl_w );
 static void sp_sniper( PLAYER_WORK *pl_w );
+static void sp_hsniper( PLAYER_WORK *pl_w );
 static void sp_stare( PLAYER_WORK *pl_w );
 static void sp_smash( PLAYER_WORK *pl_w );
 static void sp_devital( PLAYER_WORK *pl_w );
@@ -1349,7 +1455,7 @@ void pl2d_sp_atck( PLAYER_WORK *pl_w )
 {
 	static void ( *sp_atck_jmp[])( PLAYER_WORK *pl_w ) = {
 		sp_stare, sp_smash, sp_devital, sp_chaos, sp_stare, sp_hsmash, sp_chouhatsu, sp_snapback, sp_ray, sp_hray,
-		sp_sniper,
+		sp_sniper, sp_hsniper,
 	} ;
 
 	sp_atck_jmp[pl_w->pl_sp_type]( pl_w ) ;
@@ -1735,9 +1841,6 @@ static void sp_hray( PLAYER_WORK *pl )
 /* Mystic Sniper, in frames from its start */
 #define SNIPER_RAYS		4	/* the gathering rays appear */
 #define SNIPER_AIM		7	/* he leans into the aim, and follows the opponent */
-#define SNIPER_LOCK		22	/* the blink: the rays go out and the aim stays where it is */
-#define SNIPER_OPEN		29	/* the eye is open again */
-#define SNIPER_FIRE		32	/* the shot */
 #define SNIPER_FAN		0x2c00	/* the rays' spread at first, to each side of the aim (62 degrees), and as they go out */
 #define SNIPER_FAN_END	0x0200
 #define SNIPER_TURN		4	/* poses he turns through in a frame, at most */
@@ -1750,10 +1853,40 @@ typedef struct {
 	Uint8 kind ;		/* PL2D_RAY_W.kind */
 	Uint8 at_wall, at_ground, at_down ;	/* its hit rows, by the angle */
 	Float radius ;
+	Uint8 lock ;		/* the blink: the rays go out and the aim stays where it is */
+	Uint8 open ;		/* the eye is open again */
+	Uint8 fire ;		/* the shot */
+	Uint8 hold ;		/* frames it lasts */
+	Uint8 hyper ;
+	Uint8 voice ;
+	Uint8 rest ;		/* frames from the shot's end until he may move; 0: the second blink's */
 } SNIPER_DATA ;
 static const SNIPER_DATA sniper_nml = {
 	PL2D_RAY_SNIPER, pl2d_at_sniper_wall, pl2d_at_sniper_ground, pl2d_at_sniper_down, PL2D_SNIPER_RADIUS,
+	22, 29, 32, 14, 0, 24, 0,
 } ;
+/* The hyper: its startup stands at HSNIPER_FLASH as the screen freezes, goes on in the freeze up to HSNIPER_THAW
+   (pl2d_flash_move), and what is left after it is longer than the hit stun of his normals. The blink also waits for an
+   opponent who is still in a hit of his own (hsniper_wait_ck). It rests as long as Hyper Mystic Ray */
+static const SNIPER_DATA sniper_hyp = {
+	PL2D_RAY_SNIPER, pl2d_at_hsniper_wall, pl2d_at_hsniper_ground, pl2d_at_hsniper_down, PL2D_HSNIPER_RADIUS,
+	88, 95, 98, 20, 1, 25, 64,
+} ;
+#define HSNIPER_FLASH	4
+#define HSNIPER_THAW	48
+#define HSNIPER_WAIT	60	/* frames the blink waits, at most */
+#define SNIPER_DATA_OF( pl )	( ( pl )->pl_sp_type == pl2d_sp_hsniper ? &sniper_hyp : &sniper_nml )
+
+/*==============================================================*/
+/*			His step (routine_2) while he is in a Sniper of		*/
+/*			either kind, 0 when he is in none					*/
+/*==============================================================*/
+static int sniper_step( PLAYER_WORK *pl )
+{
+	if( pl->routine_1 != PL_NORM || !pl->vital_new ) return 0 ;
+	if( pl->act_st == N_SPECIAL ? pl->pl_sp_type != pl2d_sp_sniper : pl->act_st != N_SUPER || pl->pl_sp_type != pl2d_sp_hsniper ) return 0 ;
+	return pl->routine_2 ;
+}
 
 /*==============================================================*/
 /*			The middle of the opponent's body, from the boxes	*/
@@ -1862,7 +1995,7 @@ static void sniper_ray_move( PLAYER_WORK *ew )
 
 	trail->tick ++ ;
 	if( trail->count && ++trail->age >= PL2D_TRAIL_TICKS ) trail->count = 0 ;
-	now = pl->routine_1 == PL_NORM && pl->act_st == N_SPECIAL && pl->pl_sp_type == pl2d_sp_sniper && pl->vital_new ? pl->routine_2 : 0 ;
+	now = sniper_step( pl ) ;
 	if( ew->routine_2 == PL2D_SNIPER_GATHER && now == 2 ){
 		ew->routine_2 = PL2D_SNIPER_SHOT ;
 		ew->timer0 = 0 ;
@@ -1885,8 +2018,10 @@ static void sniper_ray_move( PLAYER_WORK *ew )
 	ew->spd.x = ew->disp_dir ? nlCos( lw->sniper_ang ) : -nlCos( lw->sniper_ang ) ;
 	ew->spd.y = nlSin( lw->sniper_ang ) ;
 	if( ew->routine_2 == PL2D_SNIPER_GATHER ){
-		ew->disp_flag = pl->timer0 < SNIPER_LOCK ;	/* they go out with the blink */
-		t = 1.0f - ( Float )( pl->timer0 - SNIPER_RAYS ) / ( SNIPER_LOCK - SNIPER_RAYS ) ;
+		int lock = SNIPER_DATA_OF( pl )->lock ;
+
+		ew->disp_flag = pl->timer0 < lock ;	/* they go out with the blink */
+		t = 1.0f - ( Float )( pl->timer0 - SNIPER_RAYS ) / ( lock - SNIPER_RAYS ) ;
 		if( t < 0.0f ) t = 0.0f ;
 		ew->timer1 = ( Sint16 )( SNIPER_FAN_END + ( SNIPER_FAN - SNIPER_FAN_END ) * t ) ;
 		return ;
@@ -1928,10 +2063,25 @@ static int sniper_ray_set( PLAYER_WORK *pl, const SNIPER_DATA *d )
 	trail->floor_y = pl->ground_y ;
 	trail->radius = d->radius ;
 	trail->kind = d->kind ;
+	trail->hold = d->hold ;
 	trail->tick = 0 ;
 	trail->count = trail->age = 0 ;
 	pl_char_set2( ew, Char_Effect, 3, 9 ) ;	/* the active eye box */
 	return 1 ;
+}
+
+/*==============================================================*/
+/*			Hyper Mystic Sniper combos only from an assist, a	*/
+/*			partner or the stuck eyes' explosion: while the		*/
+/*			opponent is in the hit or the soft knockdown of any	*/
+/*			other move of his, the rays stay on them and the	*/
+/*			blink waits											*/
+/*==============================================================*/
+static int hsniper_wait_ck( PLAYER_WORK *pl )
+{
+	PLAYER_WORK *em = pl->target_w ;
+
+	return em->routine_1 == PL_DAMAGE && em->vital_new && em->dm_at_w == pl && ( em->dm_atck_no & ATCK_NO_MASK ) != pl2d_at_stare_2 ;
 }
 
 /*==============================================================*/
@@ -1943,21 +2093,28 @@ static void sniper_start( PLAYER_WORK *pl, PL2D_LOCAL_W *lw, const SNIPER_DATA *
 {
 	int t = pl->timer0 ;
 
-	if( t < SNIPER_LOCK ) sniper_aim( pl, lw, t < SNIPER_AIM ? 0 : SNIPER_TURN ) ;
-	else if( t == SNIPER_LOCK ) sniper_lock( pl, lw, d ) ;
+	if( t < d->lock ) sniper_aim( pl, lw, t < SNIPER_AIM ? 0 : SNIPER_TURN ) ;
+	else if( t == d->lock ) sniper_lock( pl, lw, d ) ;
 	if( t < SNIPER_AIM ) pl_char_set2( pl, Char_Special, 21, t < SNIPER_AIM - 4 ? 0 : t < SNIPER_AIM - 2 ? 1 : 2 ) ;
-	else if( t < SNIPER_LOCK || t >= SNIPER_OPEN ) pl_char_set2( pl, Char_Special, 21, 3 + lw->sniper_pose ) ;
-	else pl_char_set2( pl, Char_Special, 22, t == SNIPER_LOCK || t == SNIPER_OPEN - 1 ? 3 : 4 ) ;	/* drawn back, then closed */
+	else if( t < d->lock || t >= d->open ) pl_char_set2( pl, Char_Special, 21, 3 + lw->sniper_pose ) ;
+	else pl_char_set2( pl, Char_Special, 22, t == d->lock || t == d->open - 1 ? 3 : 4 ) ;	/* drawn back, then closed */
 }
 
 /*==============================================================*/
 static void sniper_move( PLAYER_WORK *pl, const SNIPER_DATA *d )
 {
 	PL2D_LOCAL_W *lw = PL2D_LW( pl ) ;
+	VEC3 ofs ;
 
+	if( d->hyper ) pl->hyper_bg_tm = 5 ;
 	switch( pl->routine_2 ){
 	case 0:
+		if( pl->team_type == 6 ){	/* a delayed hyper: the freeze is on, and waits for his flash */
+			pl->stop_move_flag = 0xff ;
+			pl->stop_move_timer = 16 ;
+		}
 		pl->routine_2 = 1 ;
+		pl->routine_3 = 0 ;
 		pl->spd.x = pl->spd.y = 0.0f ;	/* in the air he hangs there until it is over */
 		pl->acc.x = pl->acc.y = 0.0f ;
 		if( pl->pl_stance != STANCE_AIR ){
@@ -1971,30 +2128,58 @@ static void sniper_move( PLAYER_WORK *pl, const SNIPER_DATA *d )
 		pl_color_set( pl, PC_DEFAULT ) ;
 		lw->sniper_tint = 0 ;
 		lw->sniper_pose = 0 ;
-		pl->timer0 = 0 ;
+		pl->timer0 = pl->timer1 = 0 ;
 		sniper_start( pl, lw, d ) ;
 		break ;
 	case 1:
-		if( ++ pl->timer0 >= SNIPER_FIRE ){
+		if( d->hyper && pl->timer0 < HSNIPER_FLASH ) pl->stop_move_timer = pl->team_type == 6 ? 2 : 0 ;
+		else if( d->hyper ) pl->delay_timer = 2 ;
+		if( pl->timer1 && pl->timer0 < HSNIPER_THAW ) pl->timer0 = HSNIPER_THAW ;	/* the freeze was cut short */
+		if( d->hyper && pl->timer0 == d->lock - 1 && pl->routine_3 < HSNIPER_WAIT && hsniper_wait_ck( pl ) ){
+			pl->routine_3 ++ ;
+			pl->timer0 -- ;
+		}
+		if( ++ pl->timer0 >= d->fire ){
 			pl->routine_2 = 2 ;
 			pl->timer0 = 0 ;
-			pl_gauge_add( pl, 5 ) ;
-			pl_voice_req( pl, 24 ) ;
+			if( !d->hyper ) pl_gauge_add( pl, 5 ) ;
+			pl_voice_req( pl, d->voice ) ;
 			break ;
 		}
 		sniper_start( pl, lw, d ) ;
 		if( pl->timer0 == SNIPER_RAYS && !sniper_ray_set( pl, d ) ){
+			pl->stop_move_flag = pl->stop_move_timer = 0 ;
 			pl->routine_2 = 3 ;
+			pl->routine_3 = 0 ;
+			pl->timer0 = 0 ;
 			pl_char_set( pl, Char_Special, 22 ) ;
+			break ;
+		}
+		if( d->hyper && pl->timer0 == HSNIPER_FLASH ){
+			pl->stop_move_flag = pl->stop_move_timer = 0 ;
+			ofs.x = -DOT_X( 20.0f ) ;
+			ofs.y = DOT_Y( 50.0f ) ;
+			ofs.z = 0.0f ;
+			pl_hyper_start( pl, &ofs, 1 ) ;
 		}
 		break ;
 	case 2:
-		if( ++ pl->timer0 < PL2D_SNIPER_HOLD ) break ;
+		if( d->hyper ) pl->delay_timer = 2 ;
+		if( ++ pl->timer0 < d->hold ) break ;
+		if( d->hyper ) pl->delay_flag = pl->delay_timer = 0 ;
 		pl->routine_2 = 3 ;
+		pl->routine_3 = 0 ;
+		pl->timer0 = 0 ;
 		pl_char_set( pl, Char_Special, lw->sniper_pose < 18 ? 22 : lw->sniper_pose < 30 ? 23 : 24 ) ;	/* its last pose is the second blink */
 		break ;
 	default:
-		if( pl_char_move( pl ) >= 0 ) break ;
+		pl->timer0 ++ ;
+		if( pl_char_move( pl ) < 0 && !pl->routine_3 ){
+			pl->routine_3 = 1 ;
+			if( d->rest ) pl_char_set( pl, Char_Super, 9 ) ;	/* Hyper Mystic Smash's recovery pose, as Hyper Mystic Ray */
+		}
+		if( !pl->routine_3 || pl->timer0 < d->rest ) break ;
+		if( d->hyper ) pl->hyper_bg = pl->hyper_bg_tm = 0 ;
 		if( pl->pl_stance == STANCE_AIR ) pl_jump_ret( pl ) ;
 		else pl_stand_ret( pl ) ;
 		break ;
@@ -2004,6 +2189,36 @@ static void sniper_move( PLAYER_WORK *pl, const SNIPER_DATA *d )
 static void sp_sniper( PLAYER_WORK *pl )
 {
 	sniper_move( pl, &sniper_nml ) ;
+}
+
+static void sp_hsniper( PLAYER_WORK *pl )
+{
+	sniper_move( pl, &sniper_hyp ) ;
+}
+
+/****************************************************************/
+/*			A frame of the freeze of his own side's flash, for	*/
+/*			player_move (src/pl_main.c): Hyper Mystic Sniper's	*/
+/*			startup goes on, a step a frame (two in a delayed	*/
+/*			hyper's, whose freeze is about half as long), with	*/
+/*			the eye's colour and the rays, whose				*/
+/*			work the freeze stops. 0: he stands still as		*/
+/*			anyone does											*/
+/****************************************************************/
+int pl2d_flash_move( PLAYER_WORK *pl )
+{
+	PLAYER_WORK *ew ;
+
+	if( sniper_step( pl ) != 1 || pl->act_st != N_SUPER || pl->timer0 < HSNIPER_FLASH || pl->timer0 > HSNIPER_THAW ) return 0 ;
+	pl->timer1 ++ ;
+	pl->timer0 += pl->team_type == 6 ? 2 : 1 ;
+	if( pl->timer0 > HSNIPER_THAW ) pl->timer0 = HSNIPER_THAW ;
+	sniper_start( pl, PL2D_LW( pl ), &sniper_hyp ) ;
+	sniper_color( pl, PL2D_LW( pl ) ) ;
+	for( ew = Work_chain_top[CHAIN_SHL] ; ew ; ew = ew->work_next ){
+		if( ew->jmp_addr == sniper_ray_move && ew->master_w == pl && ew->routine_2 == PL2D_SNIPER_GATHER ) sniper_ray_move( ew ) ;
+	}
+	return 1 ;
 }
 
 /*==============================================================*/
@@ -2021,8 +2236,8 @@ static void sniper_color( PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw )
 	int i, sh, n, old = lw->sniper_tint ;
 
 	n = 0 ;
-	if( pl_w->routine_1 == PL_NORM && pl_w->act_st == N_SPECIAL && pl_w->pl_sp_type == pl2d_sp_sniper && pl_w->vital_new ){
-		if( pl_w->routine_2 == 1 ) n = SNIPER_TINT * pl_w->timer0 / SNIPER_OPEN ;
+	if( sniper_step( pl_w ) ){
+		if( pl_w->routine_2 == 1 ) n = SNIPER_TINT * pl_w->timer0 / SNIPER_DATA_OF( pl_w )->open ;
 		else if( pl_w->routine_2 == 2 ) n = SNIPER_TINT ;
 		else if( pl_w->routine_2 == 3 && old > 1 ) n = old - 2 ;
 		if( n > SNIPER_TINT ) n = SNIPER_TINT ;

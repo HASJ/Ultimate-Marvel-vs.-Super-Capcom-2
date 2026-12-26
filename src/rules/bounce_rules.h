@@ -19,4 +19,6 @@
 	{ PL_KEN            , 0x5a          , 0, BOUNCE_PROP_WALL        , 1, 6.50f },	/* Ken 5a: Shippuu Jinraikyaku (214KK) last hit: wall bounce (launch_rules) */
 	{ PL_SHUMA_GORATH   , 0x48          , 0, BOUNCE_PROP_WALL        , 1, 6.50f },	/* Shuma-Gorath Mystic Sniper aimed up to 22.5 degrees over or under level (pl2d_at_sniper_wall, s_pl2d.c): wall bounce (launch_rules) */
 	{ PL_SHUMA_GORATH   , 0x49          , 0, BOUNCE_PROP_GROUND      , 1, 0.00f },	/* Shuma-Gorath Mystic Sniper aimed further down (pl2d_at_sniper_ground): ground bounce */
+	{ PL_SHUMA_GORATH   , 0x4b          , 0, BOUNCE_PROP_WALL        , 1, 6.50f },	/* Shuma-Gorath Hyper Mystic Sniper aimed near level (pl2d_at_hsniper_wall): wall bounce (launch_rules) */
+	{ PL_SHUMA_GORATH   , 0x4c          , 0, BOUNCE_PROP_GROUND      , 1, 0.00f },	/* Shuma-Gorath Hyper Mystic Sniper aimed further down (pl2d_at_hsniper_ground): ground bounce */
 	/* BOUNCE_RULES_END */

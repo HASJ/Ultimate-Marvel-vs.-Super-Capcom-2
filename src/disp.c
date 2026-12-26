@@ -640,7 +640,7 @@ static void sniper_disp( PLAYER_WORK *w, Float zoom )
 	Float dx = w->spd.x, dy = -w->spd.y ;
 	Float floor_dist = ( w->pos.y - trail->floor_y ) / zoom ;
 	Float length = 1200.0f, scale, wide ;
-	int i, side, left = PL2D_SNIPER_HOLD - w->timer0 ;
+	int i, side, left = trail->hold - w->timer0 ;
 
 	if( trail->count ) ray_floor_disp( w, zoom ) ;
 	if( w->routine_2 == PL2D_SNIPER_GATHER ) sniper_gather_disp( w, zoom ) ;

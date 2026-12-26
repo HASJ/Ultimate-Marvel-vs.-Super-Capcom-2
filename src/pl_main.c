@@ -14,6 +14,7 @@
 #include "pl_punish.h"
 #include "pl_unfly.h"
 #include "pl03_def.h"
+#include "pl2d_def.h"
 
 extern Uint8 pl_nml_atck_ck( PLAYER_WORK *pl_w );
 
@@ -181,6 +182,7 @@ void player_move( PLAYER_WORK *pl_w )
 	if( vs_sys_work.game_stop ){
 		if( vs_sys_work.game_stop & 1 << ( pl_w->pl_no ^ 1 ) ) return ;
 		if( !pl_w->stop_move_flag ){
+			if( pl_w->pl_type == PL_SHUMA_GORATH && pl2d_flash_move( pl_w ) ) return ;	/* Hyper Mystic Sniper's startup goes on in its flash */
 			pl_frame_jump( pl_w ) ;
 			return ;
 		}

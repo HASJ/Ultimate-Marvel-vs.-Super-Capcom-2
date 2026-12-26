@@ -42,6 +42,21 @@
     - Further up: a soft knockdown (`pl2d_at_sniper_down`, `src/rules/soft_down_rules.h`)
   - It cancels Mystic Smash once that has hit or been blocked, and Mystic Stare once the eyes have left him, for 36 gauge points; with fewer there is no cancel (`pl2d_sp_cancel_ck`, `PL2D_SNIPER_COST`, `include/pl2d_def.h`)
     - An opponent in Mystic Smash's drag goes on down the same arc without him
+- [x] Hyper Mystic Sniper (new move)
+  - Level 1 hyper combo: hold LP and HP together for 70 frames, then let go of either, on the ground or in the air (`HSNIPER_HOLD`, `hsniper_hold`, `hsniper_ck`, `src/s_pl2d.c`). In the air it comes once a jump, without that limit in a super jump
+    - With no gauge level the release gives Mystic Sniper. With one it uses up both buttons' own holds, so no Mystic Sniper follows it
+    - The hold goes on where Mystic Sniper's does, and the release is kept for 10 frames
+    - LP+HP pressed in the same frame still dashes, or pushes back while he guards; one punch after the other gives their normals instead. The hold counts either way
+    - A release at the end of `214` or `236` gives the hyper combo of that motion
+  - The startup, the aim and the three knockdowns are Mystic Sniper's (`sniper_move` with `sniper_hyp`, rows `pl2d_at_hsniper_wall`, `pl2d_at_hsniper_ground` and `pl2d_at_hsniper_down`, `data/hit_dt2d.c`), and so is what it does to stuck Mystic Stare eyes
+    - The first part plays in the hyper combo's freeze: the rays narrow and the eye changes colour while the screen stands still (`pl2d_flash_move`, `src/s_pl2d.c`, called by `player_move`, `src/pl_main.c`)
+    - After the freeze it takes 50 frames more, with the blink 10 before the shot (`HSNIPER_THAW` and `sniper_hyp`). That is longer than the hit stun of his normals, so it does not combo from them; it does from an assist or the explosion of his stuck eyes
+    - While the opponent is still in the hit or the soft knockdown of any other move of his, Mystic Smash or an earlier Hyper Mystic Sniper say, the rays stay on them and the blink waits, for 60 frames at most, so it does not combo from those either (`hsniper_wait_ck`, `HSNIPER_WAIT`). A hit of an assist or of the partner before him does not hold it back
+  - The beam is wider (`PL2D_HSNIPER_RADIUS` 40, against 22), stays out for 20 frames and hits once for 75 base damage, 9 when blocked
+    - After the shot he recovers for 64 frames, as after Hyper Mystic Ray: the second blink, then Hyper Mystic Smash's recovery pose (`rest` in `sniper_hyp`; `Char_Super`, 9). On block the opponent moves first
+  - It cancels Mystic Smash and Mystic Stare when Mystic Sniper does, for its own level alone (`pl2d_sp_cancel_ck`). In Mystic Stare a punch charged before it and the one that made it count as held together, once that one has been held for 20 frames
+  - It does not cancel Devitalization, whose victim lies there for longer than the startup (`hsniper_ck`)
+  - It works as a delayed hyper combo, into it and out of it. While he waits off the screen he charges with the point's LP and HP, also before and during the point's hyper combo, though the shot does nothing to an opponent who is still getting up from that one (`pl2d_wait_hold`, called by `pl_work_move`, `src/pl_team.c`; `hsniper_delay_ck`)
 - [x] 3HP launcher
   - `3HP` triggers Shuma-Gorath's launcher (`pl2d_upper`, `src/s_pl2d.c`) via `cmd_atck_sw_tbl` (`src/chrdef.c`, entry `PL_SHUMA_GORATH` changed from `0x0020` to `0x0100`).
   - Widened launcher hit boxes 27, 28 and 151 (`data/hit_2d.c`) to fill the gap and make it connect more reliably as a launcher.
