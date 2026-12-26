@@ -33,7 +33,8 @@ Test runs show no message boxes and run as fast as they can unless `MVC2_FPS` is
   once frame n is shown, each with a line in the log (a test run's hidden window stays hidden and is only taken as
   minimized; a window shown with `MVC2_SHOW_TEST_WINDOW` is put on screen by a restore). On Windows no frame is drawn
   while the window is minimized but those of `MVC2_SHOT`, which come out as they would have, and the game runs the
-  same: a test that looks at its shots alone starts with `1:minimize`;
+  same: a test that looks at its shots alone starts with `1:minimize`; `n:nodraw` drops the game's drawing from frame n on, for
+  a test that looks at no picture (ignored with `MVC2_SHOT` or the hashes of `MVC2_FRAMELOG`);
 - `MVC2_SPLAT_TRACE=1` logs a `WALLSPLAT` line in `mvc2.log` for each step of a wall splat (`src/pl_bounce.c`): `start`
   at the hit or the throw's release (the attack, `throw=1` for a throw, the side, the units the screen could still
   scroll, the victim's place and launch), `stick` at the wall (with the count in the combo), `slide` when it starts

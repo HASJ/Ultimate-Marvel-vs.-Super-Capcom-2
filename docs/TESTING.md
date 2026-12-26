@@ -110,6 +110,7 @@ They are tools for looking, started by hand; for a look at the game itself use a
 1. See where the time goes: the refusal has the slowest parts and, for a game run, the frames a second and the share of round restarts.
 2. Take out what does not serve the question: sound, restarts, drawing, repeated set-up.
    A run started with `MVC2_PRESS=1:minimize,...` draws only the frames of `MVC2_SHOT` and plays all of them as before; drawing and showing the others is most of such a run's time.
+   A run that needs no picture at all starts with `0:nodraw`: the game's drawing is dropped as it is asked for, which saves the work before the picture too (it is ignored in a run with `MVC2_SHOT`).
 3. Run its parts side by side (`pc 4 at once` in its file).
 4. Cut the cases that answer nothing new.
 5. Show with `mvc2_test compare` that the rows are those of the slow way.
