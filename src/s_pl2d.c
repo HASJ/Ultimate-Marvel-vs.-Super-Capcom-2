@@ -392,7 +392,7 @@ static Uint8 hsniper_ck( PLAYER_WORK *pl_w )
 	if( !*pl_w->gauge_level ) return 0 ;
 	if( ( ( Sint32 * )pl_w->spr_adrs )[0] < 709 * 4 ) return 0 ;
 	if( jump && pl_w->jump_com_cnt ) return 0 ;
-	if( pl_w->pl_stance == STANCE_AIR && pl_w->sjump_flag && lw->sniper_cnt >= SNIPER_SJUMP_MAX ) return 0 ;
+	if( pl_w->pl_stance == STANCE_AIR && lw->sniper_cnt >= SNIPER_SJUMP_MAX ) return 0 ;	/* also in the dive, which ends the super jump (sjump_flag) */
 	if( pl_w->act_st == N_SPECIAL && pl_w->pl_sp_type == pl2d_sp_devital ) return 0 ;	/* its throw leaves them lying for longer than the startup */
 	lw->cancel_to = pl2d_sp_hsniper ;
 	ok = sp_ok_hyper_ck( pl_w ) || sp_ok_ck( pl_w ) ;
@@ -425,9 +425,7 @@ static Uint8 sniper_ck( PLAYER_WORK *pl_w )
 	lw->cancel_to = 0 ;
 	if( !lp && !hp ) return 0 ;
 	if( ( ( Sint32 * )pl_w->spr_adrs )[0] < 709 * 4 ) return 0 ;	/* older discs lack the aiming poses */
-	if( pl_w->pl_stance == STANCE_AIR && !pl_w->sjump_flag ){
-		if( pl_w->jump_com_cnt ) return 0 ;
-	} else if( pl_w->pl_stance == STANCE_AIR && lw->sniper_cnt >= SNIPER_SJUMP_MAX ) return 0 ;
+	if( pl_w->pl_stance == STANCE_AIR && ( lw->sniper_cnt >= SNIPER_SJUMP_MAX || ( !pl_w->sjump_flag && pl_w->jump_com_cnt ) ) ) return 0 ;
 	if( pl_w->act_st == N_SPECIAL && !pl_gauge_pay( pl_w, PL2D_SNIPER_COST ) ) return 0 ;
 	if( pl_w->pl_stance == STANCE_AIR && !pl_w->sjump_flag ) pl_w->jump_com_cnt ++ ;
 	else if( pl_w->pl_stance == STANCE_AIR ) lw->sniper_cnt ++ ;
@@ -654,7 +652,7 @@ void pl2d_main( PLAYER_WORK *pl_w )
 	dive_color( pl_w, lw ) ;
 	punch_color( pl_w, lw ) ;
 	smash_drag_ck( pl_w, lw ) ;
-	if( pl_w->pl_stance != STANCE_AIR ) lw->sniper_cnt = 0 ;
+	if( pl_w->pl_stance != STANCE_AIR ) lw->sniper_cnt = pl_w->jump_com_cnt = 0 ;	/* a Sniper out of a ground Smash's flight counts one too, and no jump comes to clear it */
 	sniper_color( pl_w, lw ) ;
 }
 
@@ -1641,6 +1639,12 @@ void pl2d_ray_hit( PLAYER_WORK *ray, PLAYER_WORK *dm, Uint16 no, Float *len )
 	Float overlap ;
 
 	if( !w || !h || y + h < PL2D_RAY( ray )->floor_y - PL2D_RAY( ray )->hit_y ) return ;
+	/* Hyper Mystic Sniper's first frame reaches any body box of its target: also one behind the eye, or two with the aim between them */
+	if( PL2D_RAY( ray )->kind == PL2D_RAY_SNIPER && r == PL2D_HSNIPER_RADIUS && ray->timer0 == 1 && dm == ray->master_w->target_w ){
+		*len = r ;
+		dm->hit_box_no = 1 ;
+		return ;
+	}
 	if( dx < 0 ){ dx = -dx ; x = -x ; }
 	if( dy < 0 ){ dy = -dy ; y = -y ; }
 	if( x + w < -r * dy || y + h < -r * dx ) return ;
@@ -1670,7 +1674,11 @@ int pl2d_hray_guard_ck( PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
 	int i, n = 0 ;
 
 	if( !PL2D_IS_RAY( at_w ) || PL2D_RAY( at_w )->kind != PL2D_RAY_HYPER || dm_w->cpu_flag || dm_w->routine_1 != PL_NORM ) return 0 ;
-	if( dm_w->act_st > N_BACK_DASH && dm_w->act_st != N_SJUMP && dm_w->act_st != N_SJUMP_AIR && dm_w->act_st != N_FALL ) return 0 ;
+	if( dm_w->act_st > N_BACK_DASH && dm_w->act_st != N_SJUMP && dm_w->act_st != N_SJUMP_AIR && dm_w->act_st != N_AIR_RECOVER && dm_w->act_st != N_FALL ) return 0 ;
+	/* the ones that can't guard there: act_dash, act_back_dash, act_air_recover (src/pl_main.c) */
+	if( dm_w->act_st == N_BACK_DASH && dm_w->pl_type == PL_SHUMA_GORATH ) return 0 ;
+	if( ( dm_w->act_st == N_DASH || dm_w->act_st == N_BACK_DASH ) && dm_w->pl_type == PL_BLACKHEART && !dm_w->cg_prm ) return 0 ;
+	if( dm_w->act_st == N_AIR_RECOVER && dm_w->pl_type == PL_DHALSIM && dm_w->old_act_st == N_DAMAGE && !dm_w->cg_type ) return 0 ;
 	if( !pl_guard_dir_ck( dm_w ) ) return 0 ;
 	if( at_w->master_w->routine_3 || at_w->master_w->timer0 ) return 1 ;	/* past the first frame */
 	for( i = 0 ; i < 4 ; i ++ ){
