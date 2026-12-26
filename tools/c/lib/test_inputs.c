@@ -638,7 +638,7 @@ static bool painting_sources(TestTree *t, const char *name, StrList *out)
                 push_source(out, MAPS, stem, ".json");
                 push_source(out, MAPS, stem, ".lut");
                 if (all || own_colours) push_source(out, PORTRAITS, stem, ".png");
-                else push_source(out, MAPS, stem, ".sections.lut");
+                else push_source(out, MAPS, stem, ".sections.lut"), push_source(out, CUTIN, "life", ".json");
                 free(stem);
                 found = true;
             }

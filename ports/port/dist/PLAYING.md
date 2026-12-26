@@ -79,7 +79,8 @@ resolution, with `arcade` in the arcade's own pixels.
 Each new meter has five glass cells, one per level, that fill with liquid from the first to the last. Its colour is the level's: blue, teal, green, gold, orange.
 What you gain pours in over a moment. What you spend drops out at once, and stays behind in red for a moment, brightest at first. At five levels the meter catches fire. It burns orange, and while you are attacking, that is while the opponent is being hit or is blocking and you are not, the fire turns into a purple aura that swells, winds and drips upwards like a wild lava lamp. The flames climb first and then turn into it, and once you let up it sinks and turns back into them. When you spend meter from five levels the fire or the aura dies down and goes out into smoke, which rises off the bar and is gone in under two seconds. The fire and the smoke are only for show.
 Each new life bar shows its fighter's assist type as the arcade's do: pink for alpha, green for beta, blue for gamma, running to yellow.
-It drains to its end by the clock: pointed in Chrome Circuit and Panel Break, round in After Hours. It is empty only at 0 health.
+Beside it is the face from the fighter's painting, in the colours worn, on red for alpha, green for beta or blue for gamma.
+The bar drains to its end by the clock: pointed in Chrome Circuit and Panel Break, round in After Hours. It is empty only at 0 health.
 
 SELECT SCREEN, on the same page, chooses the character select: Classic (the default), Ribbon, Globe, Spread or Reels. The cursor moves as the screen is laid out. A change shows the next time a select opens, and in netplay from the next session on.
 SELECT THEME gives the new screens their look, at once: Chrome Circuit, Panel Break, After Hours, or As life bars (the default), which follows LIFE BARS and is Chrome Circuit where those are Classic.

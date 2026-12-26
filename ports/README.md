@@ -148,7 +148,8 @@ end-to-end test of their own, `ports/tools/sections_test.ps1`: scripted fights o
 compared pixel by pixel. It needs an installed build and Node.js.
 `tools/c/build/mvc2_test run sections` runs it in its parts; by itself it writes `ports/build/sections_test/report.txt`.
 
-The hyper cut-in, the tag freeze and the team hyper show the fighters' paintings (`port/nl/nl_painting.c`). The build packs
+The hyper cut-in, the tag freeze and the team hyper show the fighters' paintings, and the life bars of the port's looks
+their faces (`port/nl/nl_painting.c`). The build packs
 the colour maps (`assets/portraits/maps/v2`), the frames and the glow (`assets/portraits/cutin`) into `build/paintings`,
 again only when they change, and the install puts them in the prefix's `paintings` folder (about 53 MB, half
 of it the paintings in their own colours and the faces, for the new select screens, `port/nl/select_art.c`). The PSP, the

@@ -255,6 +255,7 @@ static void test_row_scope(const BeeRows *g, const EdMove *m)
 
 void suite_preview_bee(void)
 {
+    if (!test_disc()) return;
     BeeRows g;
     if (!rows_open(&g)) return;
     const EdMove *m = bee_row(&g);

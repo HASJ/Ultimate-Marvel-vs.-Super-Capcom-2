@@ -6,6 +6,7 @@
 #include "fight_hud.h"
 #include "fight_hud_draw.h"
 #include "naomi_host.h"
+#include "nl_painting.h"
 #include "nl_port.h"
 
 static int looks(FightHud* hud) {
@@ -64,13 +65,13 @@ unsigned hud_shade(HudBrush b, unsigned c) {
     return ((unsigned)(255 * b.alpha) << 24) | (hud_blend(0xff000000, c, b.light) & 0xffffff);
 }
 
-/* own: the port's art, finer than the game's pixels, which no pixel art filter may touch */
+/* own: the port's art, finer than the game's pixels, which no pixel art filter may touch (RD_STATE's hires) */
 static void strip(const RD_TEXTURE* tex, int own, int blend, const RD_VTX* v, int n) {
     RD_STATE state = { .list = RD_TRANS, .depth = RD_GREATER, .src = RD_SRC_ALPHA,
                        .dst = blend == HUD_ADD ? RD_ONE : RD_INV_SRC_ALPHA,
                        .shading = RD_MODULATE_ALPHA, .use_alpha = 1, .tex_alpha = 1, .fog = RD_FOG_NONE,
                        .uv_mode = 3, .origin = RD_FRONT, .tex = tex,
-                       .bilinear = own, .hires = own };
+                       .bilinear = own != 0, .hires = own };
     rd_strip(&state, v, n);
 }
 
@@ -155,27 +156,74 @@ static const RD_TEXTURE* texture(int index) {
     return &nl_tex[index].tex;
 }
 
-/* Both sides read the same bottom-up portrait with their outside edge first. */
-static void identity(HudBrush b, const HudLife* f, float y, int bench) {
-    const RD_TEXTURE *pic = texture(f->portrait);
-    int jazz = b.style == HUD_JAZZ, panel = b.style == HUD_PANEL;
-    float cx = bench ? (jazz ? 30 : panel ? 31 : 34) : (jazz ? 31 : 30);
-    float cy = y + (bench ? (jazz ? 7 : 9) : (jazz ? 32 : 34));
-    float r = bench ? 9 : (panel ? 17 : jazz ? 18 : 16);
-    if (pic) {
-        int slices = jazz ? 16 : 1;
-        RD_VTX v[34];
-        for (int i = 0; i <= slices; ++i) {
-            float t = 2.f * i / slices - 1;
-            float edge = jazz ? sqrtf(1 - t * t) : 1;
-            for (int j = 0; j < 2; ++j) {
-                float dx = (j ? edge : -edge);
-                v[2*i+j] = (RD_VTX){hud_mirror(b.side, cx + r * (dx - (panel ? t * .2f : 0))),
-                    cy + r*t, .02f, .5f - dx * .482f, .5f - t * .482f, hud_shade(b, WHITE), 0};
-            }
-        }
-        strip(pic, 0, HUD_OVER, v, 2 * (slices + 1));
+/* The portraits' windows in the frames, player 1's, y from the row's top, as fight_hud.svg has them: a convex outline's
+   corners, or with none a circle about x, y */
+typedef struct {
+    int corners;
+    float at[8][2];
+    float x, y, r;
+} HudWindow;
+
+static const HudWindow hud_windows[HUD_STYLE_COUNT][2] = {   /* the point fighter's, a partner's */
+    { { 0 } },
+    { { 8, { { 12.4, 18 }, { 42.8, 18 }, { 50, 25.2 }, { 50, 43.9 }, { 43.7, 51 }, { 12.2, 51 }, { 9, 47.8 }, { 9, 22.1 } } },
+      { 4, { { 25.2, 1.2 }, { 43.8, 1.2 }, { 43.8, 17.8 }, { 25.2, 17.8 } } } },
+    { { 4, { { 10.7, 16.1 }, { 56, 12.8 }, { 44.6, 51.1 }, { 13.1, 55.9 } } },
+      { 4, { { 21.3, 1.5 }, { 43.6, 0.7 }, { 39, 17.6 }, { 19, 20 } } } },
+    { { .x = 31, .y = 32, .r = 21 }, { .x = 30, .y = 7, .r = 9.6f } },
+};
+
+/* what is behind the faces, alpha, beta and gamma, as in the game's own pictures (flat, nl_painting_art.c) */
+static const unsigned type_grounds[] = { 0xffff0000, 0xff00d300, 0xff0808ff };
+
+/* a circle is drawn with this many corners: none shows at several times the game's size */
+#define ROUND 64
+
+/* the box round a window: its middle, and half its width and height */
+static void window_box(const HudWindow* w, float* cx, float* cy, float* rx, float* ry) {
+    float l = w->x - w->r, r = w->x + w->r, t = w->y - w->r, b = w->y + w->r;
+    if (w->corners) l = r = w->at[0][0], t = b = w->at[0][1];
+    for (int i = 1; i < w->corners; ++i) {
+        l = fminf(l, w->at[i][0]), r = fmaxf(r, w->at[i][0]);
+        t = fminf(t, w->at[i][1]), b = fmaxf(b, w->at[i][1]);
     }
+    *cx = (l + r) / 2, *cy = (t + b) / 2, *rx = (r - l) / 2, *ry = (b - t) / 2;
+}
+
+/* The fighter's picture fills the window, cut at the top and bottom or at the sides where that is no square, and goes on
+   half a pixel (LAP) under the frame, whose edge cuts it. It is the face of the fighter's painting, in the first frames
+   of a fight, while that is made, only the flat colour behind it, or with no painting the game's own small picture.
+   Both sides read the same bottom-up picture with their outside edge first. */
+static void portrait(HudBrush b, const HudLife* f, float y) {
+    const HudWindow* w = &hud_windows[b.style][f->slot != 0];
+    int painted = 0, n = w->corners ? w->corners : ROUND;
+    const RD_TEXTURE* pic;
+    float cx, cy, rx, ry;
+    RD_VTX v[ROUND];
+#ifdef NL_PAINTINGS
+    painted = f->portrait == nl_painting_index;
+#endif
+    pic = painted ? nl_painting_texture : texture(f->portrait);
+    if (!pic && !painted) return;
+    window_box(w, &cx, &cy, &rx, &ry);
+    /* half of the picture across half the window; the game's own has an edge that is not to be seen */
+    float part = (painted ? .5f : .482f) / (fmaxf(rx, ry) + LAP);
+    for (int i = 0; i < n; ++i) {
+        int k = i & 1 ? (i + 1) / 2 : (n - i / 2) % n;      /* from side to side, as a strip goes over a convex shape */
+        float dx, dy;
+        if (w->corners) {
+            dx = (w->at[k][0] - cx) * (rx + LAP) / rx, dy = (w->at[k][1] - cy) * (ry + LAP) / ry;
+        } else {
+            dx = (w->r + LAP) * cosf(k * 6.2831853f / ROUND), dy = (w->r + LAP) * sinf(k * 6.2831853f / ROUND);
+        }
+        v[i] = (RD_VTX){hud_mirror(b.side, cx + dx), y + cy + dy, .02f, .5f - dx * part, .5f - dy * part,
+                        hud_shade(b, pic ? WHITE : (unsigned)f->assist < 3 ? type_grounds[f->assist] : EMPTY), 0};
+    }
+    strip(pic, painted ? 2 : 0, HUD_OVER, v, n);
+}
+
+static void identity(HudBrush b, const HudLife* f, float y, int bench) {
+    int jazz = b.style == HUD_JAZZ;
     if ((unsigned)f->fighter < 59) {
         int id = f->fighter;
         HudBrush names = b;
@@ -184,7 +232,12 @@ static void identity(HudBrush b, const HudLife* f, float y, int bench) {
              bench ? 84 : 104, bench ? 10 : 14,
              304 + id % 6 * 120, 110 + id % 24 / 6 * 14, 120, 14, 1, jazz ? 0xfffff4d9 : WHITE);
     }
-    if (f->waiting) tile(b, cx - r, cy - r, 2*r, 2*r, 735, 54, 26, 28, 1, WHITE);
+    if (f->waiting) {
+        float cx, cy, rx, ry;
+        window_box(&hud_windows[b.style][bench], &cx, &cy, &rx, &ry);
+        float r = fminf(rx, ry);
+        tile(b, cx - r, y + cy - r, 2*r, 2*r, 735, 54, 26, 28, 1, WHITE);
+    }
 }
 
 /* A life bar's outline, player 1's, y from its row's top: from the portrait's frame, over its last tip pixels
@@ -203,9 +256,9 @@ static const HudBar hud_bars[HUD_STYLE_COUNT][2] = {   /* the point fighter's, a
     { { 55, 22, 218, 14, 7, .5f, 1 }, { 42, 2, 166, 6, 3, .5f, 1 } },
 };
 
-/* The bars go under the frame, whose edges cut them: half a pixel (LAP) above and below, the point a pixel longer than
-   its window, a round end half a pixel all round, and a full bar on under the portrait's frame, which has no upright
-   side */
+/* The bars go under the portrait and the frame, whose edges cut them: half a pixel (LAP) above and below, the point a
+   pixel longer than its window, a round end half a pixel all round, and a full bar on under the portrait's frame, which
+   has no upright side */
 #define POINT_LAP 1
 #define UNDER 6
 
@@ -327,6 +380,7 @@ void host_hud_life(const HudLife* f) {
     if (f->spread > 5)
         frame = hud_blend(WHITE, f->paint, (f->spread - 5) * f->strength / (27.f * 32));
     health(b, f, y);
+    portrait(b, f, y);
     if (bench) {
         tile(b, 0, y - 6, 232, 32, 0, jazz ? 68 : 66, 232, 32, 0, frame);
     } else {

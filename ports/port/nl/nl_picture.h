@@ -30,7 +30,7 @@ static inline float cubic(float x) {
 }
 
 static inline int filter_make(FILTER* f, int n, float start, float length, float half) {
-    float wide = length > n ? length / n : 1;
+    float wide = fabsf(length) > n ? fabsf(length) / n : 1;
     int i, k;
     f->taps = (int)ceilf(4 * wide);
     f->first = malloc((size_t)n * sizeof *f->first);

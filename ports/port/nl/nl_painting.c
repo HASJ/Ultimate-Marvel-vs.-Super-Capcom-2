@@ -6,8 +6,11 @@
  * glow, in the colours he is wearing: textures of the port's own, which no state, hash or replayed frame knows of. The
  * game's texture is loaded all the same, and is what shows while a painting is not made yet.
  *
- * disp_host.c names the fighter of the work being drawn, and nl_obj.c takes the texture from here. sprite_host.c asks
- * for the pictures of all six fighters from the fight's start, and nl_painting_art.c's thread makes them. A picture goes
+ * The life bars of the port's looks (fight_hud.c) show a close-up of the face, over the flat colour that the game's own
+ * small picture has there for the assist type.
+ *
+ * disp_host.c names the fighter of the work being drawn, and nl_obj.c or fight_hud.c takes the texture from here.
+ * sprite_host.c asks for the pictures of all six fighters from the fight's start, and nl_painting_art.c's thread makes them. A picture goes
  * by what is in it (the fighter and his colours), so one of a fighter who is gone is never taken for another's.
  */
 
@@ -52,7 +55,7 @@ static PICTURE* find(int id, int colour, const uint16_t normal[128]) {
 
 void nl_painting_want(int id, int colour, const uint16_t normal[128]) {
     PICTURE *p, *old = NULL;
-    int i;
+    int i, faces;
     if (!nl_painting_on || rd_discard || id < 0 || id >= IDS) {
         return;
     }
@@ -68,9 +71,14 @@ void nl_painting_want(int id, int colour, const uint16_t normal[128]) {
             old = p;
         }
     }
-    if (old == NULL || (i = state_of(old)) == MAKING ||
-        !__atomic_compare_exchange_n(&old->state, &i, NONE, 0, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE)) {
-        return;     /* asked again next frame */
+    /* neither part may be at work, or the place is asked for again next frame */
+    if (old == NULL || (faces = __atomic_load_n(&old->faces, __ATOMIC_ACQUIRE)) == MAKING || (i = state_of(old)) == MAKING ||
+        !__atomic_compare_exchange_n(&old->faces, &faces, NONE, 0, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE)) {
+        return;
+    }
+    if (!__atomic_compare_exchange_n(&old->state, &i, NONE, 0, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE)) {
+        __atomic_store_n(&old->faces, faces, __ATOMIC_RELEASE);
+        return;
     }
     old->id = id, old->colour = colour;
     memcpy(old->normal, normal, sizeof old->normal);
@@ -78,6 +86,7 @@ void nl_painting_want(int id, int colour, const uint16_t normal[128]) {
     memset(old->edited, 0, sizeof old->edited);
     nl_section_edits(id, colour, old->edit, old->edited);
     old->asked = frame_no;
+    __atomic_store_n(&old->faces, ASKED, __ATOMIC_RELEASE);
     __atomic_store_n(&old->state, ASKED, __ATOMIC_RELEASE);
 }
 
@@ -93,7 +102,7 @@ void nl_painting_frame(void) {
     for (i = 0; i < PICTURES; i++) {
         PICTURE* p = &nl_pictures[i];
         int state = state_of(p), on = state == MADE && p->asked == frame_no;
-        waiting |= state == ASKED;
+        waiting |= state == ASKED || __atomic_load_n(&p->faces, __ATOMIC_ACQUIRE) == ASKED;
         if (state == MADE && p->took >= 0) {
             host_log("paintings: PL%02X in colour %d made in %.0f ms", (unsigned)p->id, p->colour, (double)p->took);
             p->took = -1;
@@ -118,6 +127,24 @@ void nl_painting_draw(int index, int id, int colour, const uint16_t normal[128])
     }
     nl_painting_index = index;
     nl_painting_texture = &p->tex[index != NL_PAINTING_HYPER];
+}
+
+void nl_painting_face(int index, int id, int colour, const uint16_t normal[128], int type) {
+    PICTURE* p;
+    int state;
+    if (!nl_painting_on || rd_discard || colour < 0 || colour > 5 || type < 0 || type > 2) {
+        return;
+    }
+    p = find(id, colour, normal);
+    if (p == NULL) {
+        nl_painting_want(id, colour, normal);   /* a fight's first frame, drawn ahead of its first request */
+        p = find(id, colour, normal);
+    }
+    state = p != NULL ? __atomic_load_n(&p->faces, __ATOMIC_ACQUIRE) : BROKEN;
+    if (state != BROKEN) {
+        nl_painting_index = index;
+        nl_painting_texture = state == MADE ? &p->tex[NL_PAINTING_FACES + type] : NULL;
+    }
 }
 
 void nl_painting_done(void) {
