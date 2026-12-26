@@ -71,6 +71,8 @@
 #define MIN_SUMS 20
 /* frames at the end of the shorter checksum log that a side may hold unconfirmed: not compared */
 #define TAIL_SKIP 40
+/* a session that ended this many frames before the run's end was cut short (a busy PC drops one now and then) */
+#define END_SKIP 100
 
 enum { PATCH_NONE, PATCH_DEFAULT, PATCH_OLDER };
 enum { REFUSE_NONE, REFUSE_NAMES, REFUSE_MISMATCH, REFUSE_PLAY };
@@ -239,6 +241,18 @@ static bool sums_agree(const Sums *a, const Sums *b, int *compared, int *first_b
         }
     }
     return ok;
+}
+
+/* why a session ended early is only in the game's log, which goes with the run: its last netplay lines, printed */
+#define TAIL_LINES 14
+static void print_netplay_tail(const char *log, int side, int got)
+{
+    const char *line[TAIL_LINES];
+    size_t n = 0;
+    for (const char *p = strstr(log, "netplay: "); p; p = strstr(p + 1, "netplay: ")) line[n++ % TAIL_LINES] = p;
+    printf("    side %d ended at frame %d; its log's last netplay lines:\n", side, got);
+    for (size_t k = n > TAIL_LINES ? n - TAIL_LINES : 0; k < n; k++)
+        printf("      %.*s\n", (int)strcspn(line[k % TAIL_LINES], "\r\n"), line[k % TAIL_LINES]);
 }
 
 /* ---- a run of the scenario's processes ---- */
@@ -451,6 +465,11 @@ static void scenario_run(const Scenario *s, const char *tmp, const char *frames,
         all_zero = all_zero && has(log, "netplay: 0 desyncs");
         m = np_search("netplay: (\\d+) frames, (\\d+) run again \\((\\d+) loads; rollbacks (\\d+)", log, 1);
         o->frames[i] = m;
+        {
+            int want = s->desync ? atoi(DESYNC_FRAME) : atoi(frames) - END_SKIP, got = m ? atoi(m) : 0;
+            check(&o->checks, got >= want, "side %d: it plays to frame %d", side, want);
+            if (got < want) print_netplay_tail(log, side, got);
+        }
         o->rollbacks[i] = np_search("netplay: \\d+ frames, \\d+ run again \\(\\d+ loads; rollbacks (\\d+)", log, 1);
         o->build[i] = np_search("netplay: build ([0-9A-F]+)", log, 1);
         o->differs[i] = np_search("netplay: frame (\\d+) differs", log, 1);
