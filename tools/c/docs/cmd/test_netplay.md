@@ -14,7 +14,7 @@ Paths in this page are relative to `tools/c`.
   `test_netplay_gekko [--game DIR] [--report FILE] [rollback|delay|lag|desync|stress|layouts|trace|patch|patch_old|patch_mix|play_mix ...]` (all by default) is the third:
   it tests the game's own GekkoNet session (`ports/port/net/net_play.c`) with two copies of `mvc2dc.exe --host PORT` and `--join 127.0.0.1:PORT` (one process with `MVC2_NET_STRESS=8` for `stress`), a test run with its own `MVC2_CONFIG` folder and `MVC2_NET_LOG` file for each side,
   a fixed `MVC2_CLOCK` and a press list that reaches a fight.
-  Only `stress` draws its frames: the frames it runs again are not drawn, so it finds a drawing that changes the state; the others start with `1:minimize`.
+  Only `stress` draws its frames: the frames it runs again are not drawn, so it finds a drawing that changes the state; the others start with `0:nodraw`.
   The scenarios are `rollback`, `delay` (`MVC2_NET_MODE=delay`), `lag` (`MVC2_NET_LAG=40,15,5`), `desync` (`MVC2_NET_TEST_DESYNC` on side 2: both sessions must find the difference and end), `stress`,
   `layouts` (side 1 with `MVC2_SELECT_LAYOUT=2` and side 2 with `3`: each cursor moves over the select by its own player's screen, and both sides hold the same two layouts),
   `trace` (side 1 alone with `MVC2_GUARD_TRACE=1` and `MVC2_HOP_TRACE=1`: the two sides still agree, as the trace variables are not in the state list),

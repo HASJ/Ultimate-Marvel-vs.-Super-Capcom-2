@@ -12,7 +12,7 @@
  *             `frame N differs`, count desyncs and end the session.
  *   stress    one process, no --host or --join, MVC2_NET_STRESS=8: GekkoNet's stress session runs 8 frames back and
  *             again each frame and compares the checksums.
- *             It alone draws its frames; the others start with 1:minimize, and run and compare the same without.
+ *             It alone draws its frames; the others start with 0:nodraw, and run and compare the same without.
  *
  *   layouts   rollback, side 1 with MVC2_SELECT_LAYOUT=2 and side 2 with 3: each side's cursor moves over the select by
  *             its own player's screen; both sides hold the same two layouts and stay in step.

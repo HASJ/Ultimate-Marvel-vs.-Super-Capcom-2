@@ -296,8 +296,9 @@ try {
         New-Item -ItemType Directory -Force (Join-Path $dir 'cfg') | Out-Null
         if ($c.cfg) { $c.cfg | Set-Content (Join-Path $dir 'cfg\mvc2.cfg') }
         foreach ($k in $given) { Remove-Item "Env:$k" -ErrorAction SilentlyContinue }
-        # only the frames of MVC2_SHOT are drawn, but in the runs whose drawing is itself timed or compared
-        $undrawn = ($c.how.MVC2_GPUSTATS -or $c.scene.plays) ? '' : '1:minimize,'
+        # only the frames of MVC2_SHOT are drawn, but in the runs whose drawing is itself timed or compared; the run that only
+        # records a replay drops the game's drawing
+        $undrawn = ($c.how.MVC2_GPUSTATS -or $c.scene.plays) ? '' : $c.how.MVC2_RECORD_LOCAL ? '0:nodraw,' : '1:minimize,'
         $set = @{
             MVC2_FRAMES = "$($c.scene.frames)"; MVC2_FPS = '0'; MVC2_CLOCK = '1766000000'; MVC2_UNLOCK = '1'; MVC2_KEN_DASH_GAUGE = '1'
             MVC2_RDTHREADS = '2'; MVC2_PRESS = $undrawn + $c.scene.press; MVC2_SHOT = $c.scene.shots -join ','; MVC2_CONFIG = (Join-Path $dir 'cfg')
