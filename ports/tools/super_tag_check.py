@@ -212,7 +212,7 @@ def main():
         "dat_back_hyper": (after + ",w:40,236+PP,w:30,A1,w:120", SETUP.format(level=4, tail=520), "1e,27", "dat", {"points": [MAGNETO, AKUMA, MAGNETO], "costs": [BAR, BAR, BAR, BAR // 2]}),
         # a counter tag opens no DAT: Magneto's button after it does not bring him back
         "counter_no_dat": ("w:300", "probe,mid,gauge_off,noheal,cs:37:3,set:60:p2.pos_x:-100,p2at:60:HP:3,on:hit1:2:h:4:3:LP+LK|w:60|A1|w:20|A1,seed:1,tail:260", "1e,27", "dat", {"points": [MAGNETO, AKUMA]}),
-        "counter_tag": ("w:65,close_in,HP,w:200", "probe,close_in,gauge_off,gauge2:3,p2tag:2:8,seed:1,tail:260", "1e,27", "counter", {}),
+        "counter_tag": ("w:65,HP,w:200", "probe,close_in,gauge_off,gauge2:3,p2tag:2:8,seed:1,tail:260", "1e,27", "counter", {}),
         # P2's super tag: Ryu jumps, lands and throws Shinku Hadoken, then presses his first partner's assist button
         "super_tag_p2": ("w:400", "probe,mid,gauge_off,noheal,gauge2:3,p2at:5:8:3,p2on:land:0:236+PP|w:70|A1,seed:1,tail:400", "1e,27", "super_p2", {}),
         # P1's counter tag: P2 is put next to Magneto and hits him, and he tags out of the hit (back + LP+LK)
@@ -306,7 +306,8 @@ def main():
             jobs = read_traces((out / f"{name}.trace").read_text(encoding="utf-8"))
             rows = ([{}] + list(jobs.values()))[-1]
             log = read_log((out / f"{name}.log").read_text(encoding="utf-8", errors="replace"))
-            problems = []
+            # a job the game refuses plays nothing, and the game still ends with 0
+            problems = [f"refused: {m[1]}" for m in re.finditer(r"MEASURE_MOVELIST FAIL (.*)", (out / f"{name}.log").read_text(encoding="utf-8", errors="replace"))]
             note = ""
             if kind == "counter":
                 fire = [int(f["f"]) for n, f in log if n == "CTAG" and f["what"] == "fire"]
