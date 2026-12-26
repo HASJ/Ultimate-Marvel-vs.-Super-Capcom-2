@@ -50,4 +50,4 @@ One end-to-end script, `ports/tools/select_test.ps1`: each layout in each theme 
 - [x] 3. The engine and the Ribbon, whole, with six previews
 - [x] 4. Globe, Spread, Reels
 - [x] 5. Stage, speed, computer's team; 4:3, soft, GL1; on the way out the frame stays till the white, for without it the banners end at the knees; the versus shows each handicap once
-- [/] 6. End-to-end script, docs (`PLAYING.md`, `mvc2.cfg`, `ENV.md`, `HOW_THE_GAME_WORKS.md`, `balance/system.md`), install, merge
+- [x] 6. End-to-end script, docs (`PLAYING.md`, `mvc2.cfg`, `ENV.md`, `HOW_THE_GAME_WORKS.md`, `balance/system.md`), install, merge
