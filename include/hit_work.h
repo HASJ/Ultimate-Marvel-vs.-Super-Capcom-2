@@ -59,4 +59,6 @@ extern Float shot_clash_dmg_mul( const PLAYER_WORK *at_w );	/* the damage rate o
 extern int box_ck( PLAYER_WORK *at_w, PLAYER_WORK *dm_w, Sint16 at_no, Sint16 dm_no );	/* do two boxes overlap? */
 extern void all_work_move( void );
 
+#define SHOT_CLASH_BODY		0x10000000	/* the shot has struck a fighter (hit_set): it ends as it always did */
+
 #endif

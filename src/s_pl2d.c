@@ -2172,7 +2172,7 @@ static void sniper_ray_move( PLAYER_WORK *ew )
 	now = sniper_step( pl ) ;
 	if( ew->routine_2 == PL2D_SNIPER_SHOT && now >= 2 && SNIPER_DATA_OF( pl )->hyper ){	/* what it did sets his recovery (sniper_move) */
 		if( ew->hit_flag & HR_GUARD ) pl->timer1 = HSNIPER_REST_GUARD ;
-		else if( ( ew->hit_flag & ( HR_HIT | HR_ARMOR ) ) == HR_HIT ) pl->timer1 = HSNIPER_REST_HIT ;
+		else if( ( ew->unk_1c4 & SHOT_CLASH_BODY ) && ( ew->hit_flag & ( HR_HIT | HR_ARMOR ) ) == HR_HIT ) pl->timer1 = HSNIPER_REST_HIT ;	/* a fighter, not a projectile alone */
 	}
 	if( ew->routine_2 == PL2D_SNIPER_GATHER && now == 2 ){
 		if( SNIPER_DATA_OF( pl )->hyper ){	/* aimed after both players have moved: only a guard or invincibility saves the opponent */
