@@ -22,7 +22,7 @@
     gl, soft  one scene of the walk on the OpenGL 1 and the software renderer
     state     the walk into the fight twice, with this screen drawn and with the classic one over the same cursors: the
               game's state is the same in every frame (MVC2_STATE_LOG), and the pictures are not
-    rollback  the same way, and every frame goes back 8 frames and runs them again (MVC2_NET_STRESS): from the select on no frame
+    rollback  the same way to its end, and every frame goes back 8 frames and runs them again (MVC2_NET_STRESS): from the select on no frame
               differs
     replay    the same way is recorded, and its file plays back to the same state (--replay-verify) where
               MVC2_SELECT_LAYOUT says the classic grid: the file brings its layout. Only the select counts, to the last
@@ -167,8 +167,8 @@ function Get-Case([string]$Case, [int]$Layout) {
         'classic' { @{ Frames = 2100; Shots = ''; Press = Get-Walk $Layout 0; Env = @{ MVC2_FRAMELOG = 'frames.txt'; MVC2_SELECT_LAYOUT = '0' }; Screen = 'classic' } }
         'gl'      { @{ Frames = 1600; Shots = '1585'; Press = Get-Walk $Layout 0; Env = @{ MVC2_RENDERER = 'gl' } } }
         'soft'    { @{ Frames = 1600; Shots = '1585'; Press = Get-Walk $Layout 0; Env = @{ MVC2_RENDERER = 'soft' } } }
-        'state'    { @{ Frames = 3000; Shots = '1585'; Press = Get-Walk $Layout 0; Env = @{ MVC2_STATE_LOG = 'state.log' } } }
-        'rollback' { @{ Frames = 3000; Shots = ''; Press = Get-Walk $Layout 0; Env = @{ MVC2_NET_STRESS = '8'; MVC2_STATE_MIN_CHECK = '1'; MVC2_NET_LOG = 'sums.txt'; MVC2_RENDERER = 'soft' } } }
+        'state'    { @{ Frames = 2600; Shots = '1585'; Press = Get-Walk $Layout 0; Env = @{ MVC2_STATE_LOG = 'state.log' } } }
+        'rollback' { @{ Frames = 2300; Shots = ''; Press = Get-Walk $Layout 0; Env = @{ MVC2_NET_STRESS = '8'; MVC2_STATE_MIN_CHECK = '1'; MVC2_NET_LOG = 'sums.txt'; MVC2_RENDERER = 'soft' } } }
         'replay'   { @{ Frames = 3000; Shots = ''; Press = Get-Walk $Layout 0; Env = @{ MVC2_RECORD_LOCAL = '1'; MVC2_SOUND = '1'; MVC2_RENDERER = 'soft' } } }
     }
 }

@@ -710,11 +710,12 @@ static bool add_installed(Taker *k, const char *name)
                 stale(k, BUILD_GAME, "the installed %s cannot be compared with data/ (%s): install first", name + 5, why);
             free(why);
         }
-    } else if (util_startswith(name, "movelists/") || util_startswith(name, "sections/")) {
+    } else if (util_startswith(name, "movelists/") || util_startswith(name, "sections/") || util_startswith(name, "selects/")) {
         char *source = util_startswith(name, "movelists/") ? test_files_format("ports/port/dist/%s", name)
+                       : util_startswith(name, "selects/") ? test_files_format("tools/select_bake/%s", name)
                                                            : test_files_format("assets/%s", name);
         const Hashed *from;
-        if (name[0] == 's') /* pl2a.sec is installed as PL2A.SEC */
+        if (util_startswith(name, "sections/")) /* pl2a.sec is installed as PL2A.SEC */
             for (char *p = source; *p; p++)
                 if (*p >= 'A' && *p <= 'Z') *p = (char)(*p + 32);
         from = hash_of(k->t, source, CODE_HASH_EXACT);

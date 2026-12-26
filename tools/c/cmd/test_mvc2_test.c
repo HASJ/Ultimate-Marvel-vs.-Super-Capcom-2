@@ -2307,7 +2307,8 @@ static bool game_install(const World *w)
     BuildInputs in;
     bool ok = exe && put_bytes(dist, "mvc2dc.exe", exe, n) && put_text(dist, "patches/p-1/dc_game.dll", DLL) &&
               put_text(dist, "patches/p-1/manifest.json", "{}") && put_text(dist, "movelists/pl05.ml", "a movelist") &&
-              put_text(dist, "sections/PL05.SEC", "a section") && put_text(dist, "paintings/PL05.PNT", "a painting") &&
+              put_text(dist, "sections/PL05.SEC", "a section") && put_text(dist, "selects/globe-jazz.SEL", "a sheet") &&
+              put_text(dist, "paintings/PL05.PNT", "a painting") &&
               put_text(dist, "mvc2.cfg", "mode = arcade\nlog = off\n") && put_text(dist, "vmu_save_A1.bin", "a card") &&
               build_inputs_read(list, &in, &err);
     if (ok) {

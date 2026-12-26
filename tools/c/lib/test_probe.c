@@ -177,7 +177,7 @@ static void free_inputs(TestInputs *in)
 static bool take_inputs(Probe *p, TestInputs *out, char **err)
 {
     char *patch = test_files_format("patches/%s", p->patch), judge[32], *text;
-    const char *const folders[] = {"disc", "movelists", "paintings", "sections", patch};
+    const char *const folders[] = {"disc", "movelists", "paintings", "sections", "selects", patch};
     Inputs l = {0};
     StrList files = {0}, settings = {0};
     bool ok = test_files_list(p->dist, false, &files);

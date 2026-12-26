@@ -17,7 +17,7 @@
 #define PATCH_DLL "dc_game.dll"
 
 /* What the game only reads, and where its patches lie. */
-static const char *const LINKED[] = {"disc", "sections", "paintings", "movelists"};
+static const char *const LINKED[] = {"disc", "sections", "paintings", "movelists", "selects"};
 static const char CONFIG[] = "mode = dc\nlog = on\n";
 
 /* ---- links and copies ---- */
