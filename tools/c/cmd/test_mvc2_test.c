@@ -1457,7 +1457,9 @@ static int ask_words(const World *w, const char *root, const StrList *words, cha
 {
     StrList env = world_env(w);
     const char *argv[16] = {w->exe, "--root", root};
-    ProcOptions opt = {.env = (const char *const *)env.v, .nenv = env.n, .timeout_ms = 120000, .kill_tree_on_close = true};
+    /* only against a hang: a game inside may have to use 6 s of processor time at Below Normal, which took over two minutes
+       on a PC whose processors were all in use */
+    ProcOptions opt = {.env = (const char *const *)env.v, .nenv = env.n, .timeout_ms = 900000, .kill_tree_on_close = true};
     ProcResult r = {0};
     char *err = NULL;
     int code = -1;
