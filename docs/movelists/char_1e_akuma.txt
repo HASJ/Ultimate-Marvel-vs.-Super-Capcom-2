@@ -77,10 +77,10 @@ Hypers
   Move                     | Input             | St | Act    | Rec | Hit    | Blk | Src | Properties
   -------------------------+-------------------+----+--------+-----+--------+-----+-----+-----------------------------
   Tenma Gou Zankuu         | air 236+PP        | 17 | 1      | 87  | KD     | +5  | [M] | Projectile
-  Shun Goku Satsu          | LP, LP, 6, LK, HP | 5  | 3      | 175 | KD     | -   | [M] | Invuln:54-106F
+  Shun Goku Satsu          | LP, LP, 6, LK, HP | 5  | 3      | 167 | KD     | -   | [M] | Invuln:54-106F
   Messatsu Gou Shouryuu    | 236+PP            | 5  | 58(40) | 64  | Launch | -54 | [M] | Invuln:1-34F;50-55F,Calc:Rec
   Messatsu Gou Hadou       | 214+PP            | 28 | 1      | 75  | KD     | -8  | [M] | Projectile
-  Messatsu Gou Rasen       | 236+KK            | 25 | 42(22) | 50  | KD     | -88 | [M] |
-  Messatsu Gou Rasen (air) | air 236+KK        | 25 | 9(5)   | 5   | KD     | -88 | [M] |
+  Messatsu Gou Rasen       | 236+KK            | 25 | 42(22) | 50  | HKD    | -88 | [M] |
+  Messatsu Gou Rasen (air) | air 236+KK        | 25 | 9(5)   | 5   | HKD    | -88 | [M] |
 
 [M] = measured in game, [C] = computed from the character data, [-] = no frame data

@@ -49,8 +49,8 @@ MOVE	SPEC	Ashura Senkuu B (LP+HK)	421+LP+HK	-	-	32	-	-	M	Invuln:1-46F;59-88F
 MOVE	SPEC	Tenma Kuujinkyaku (LK)	air 236+LK	13	11	12	+1	+0	M	Hard KD vs Air
 MOVE	SPEC	Tenma Kuujinkyaku (HK)	air 236+HK	17	11	4	+12	+11	M	
 MOVE	HYPER	Tenma Gou Zankuu	air 236+PP	17	1	87	KD	+5	M	Projectile
-MOVE	HYPER	Shun Goku Satsu	LP, LP, 6, LK, HP	5	3	175	KD	-	M	Invuln:54-106F
+MOVE	HYPER	Shun Goku Satsu	LP, LP, 6, LK, HP	5	3	167	KD	-	M	Invuln:54-106F
 MOVE	HYPER	Messatsu Gou Shouryuu	236+PP	5	58(40)	64	Launch	-54	M	Invuln:1-34F;50-55F,Calc:Rec
 MOVE	HYPER	Messatsu Gou Hadou	214+PP	28	1	75	KD	-8	M	Projectile
-MOVE	HYPER	Messatsu Gou Rasen	236+KK	25	42(22)	50	KD	-88	M	
-MOVE	HYPER	Messatsu Gou Rasen (air)	air 236+KK	25	9(5)	5	KD	-88	M	
+MOVE	HYPER	Messatsu Gou Rasen	236+KK	25	42(22)	50	HKD	-88	M	
+MOVE	HYPER	Messatsu Gou Rasen (air)	air 236+KK	25	9(5)	5	HKD	-88	M	

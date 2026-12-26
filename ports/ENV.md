@@ -104,6 +104,7 @@ logged at start-up.
 | `MVC2_LZ_CACHE` | number | the value | port |  | the LZ unpack cache mode (default 0) |
 | `MVC2_LZ_KEYS` | number | the value | port |  | the LZ cache's key mode |
 | `MVC2_MEASURE_EF` | list | the value | port |  | with MVC2_MEASURE_TRACE: <ef_no hex>,... or all: a probe prints the live works of those effects each tick (E lines; ports/docs/measuring.md) |
+| `MVC2_MEASURE_FULL_RESET` | switch | set and not 0 | port |  | every reset of a measurement runs the game's own restart instead of loading the state kept after the first one of its kind (ports/docs/measuring.md) |
 | `MVC2_MEASURE_JOB` | text | the value | port |  | the jobs MVC2_MEASURE_TRACE follows |
 | `MVC2_MEASURE_NO_AIR` | switch | set at all | port |  | leaves the air pass out; set at all |
 | `MVC2_MEASURE_NO_DOWN` | switch | set at all | port |  | leaves the down pass out; set at all |
@@ -164,7 +165,7 @@ logged at start-up.
 | `MVC2_OSC` | text | the value | port |  | HOST or HOST:PORT (9000) that OSC messages go to; off or 0: none; wins over mvc2.cfg's osc |
 | `MVC2_OSC_HOST` | text | the value | port |  | OSC's host; with MVC2_OSC_PORT it replaces MVC2_OSC |
 | `MVC2_OSC_PORT` | number | the value | port |  | OSC's port |
-| `MVC2_PAINTINGS` | file or folder | the value | port | tests | the folder of the packed paintings (PL2A.PNT, GLOW.PNT) in place of paintings beside the exe; 0: none, the game's own pictures in the hyper cut-in, the tag freeze and the team hyper |
+| `MVC2_PAINTINGS` | file or folder | the value | port | tests | the folder of the packed paintings and shouting drawings (PL2A.PNT, PL2AS.PNT, GLOW.PNT) in place of paintings beside the exe; 0: none, the game's own pictures of the fighters |
 | `MVC2_PAUSE_TURNS` | number | the value | port |  | how many turns a test run keeps a pause (default 60) |
 | `MVC2_PB_TRACE` | switch | set and not 0 | game |  | logs a PUSHBLOCK line when a pushblock starts (src/pl_pbgc.c) |
 | `MVC2_PDS_TEST` | switch | set and not 0 | game | plays | src/pl_pds.c: flags Ryu's six standing normals, Ken's 5HK and Morrigan's 5LP as PDS moves, for a test |
@@ -187,7 +188,7 @@ logged at start-up.
 | `MVC2_RDTIME` | switch | set at all | port |  | the soft renderer logs its times; set at all |
 | `MVC2_RDVTX` | number | the value | port |  | dump the vertices of the triangles in that state |
 | `MVC2_READY_TRACE` | switch | set and not 0 | game |  | logs the round's ready lines (src/s_play.c) |
-| `MVC2_RECORD_LOCAL` | switch | set at all | port |  | a test run records its versus match to a replay as a player's run does; set at all |
+| `MVC2_RECORD_LOCAL` | switch | set at all | port | tests | a test run records its versus match to a replay as a player's run does; set at all |
 | `MVC2_REGION` | text | the value | port |  | japan, usa, export, korea or australia: the board's country |
 | `MVC2_RENDERER` | text | the value | port | tests | soft or gpu (or the GL one); wins over mvc2.cfg's renderer |
 | `MVC2_RESIM_NODRAW` | switch | number, not 0 | port |  | rollback does not draw the frames it replays; unset: on with the small state, off with all |
@@ -241,9 +242,11 @@ logged at start-up.
 | `MVC2_STATE_XSYMS` | file or folder | the value | port |  | the symbols the extended log names |
 | `MVC2_SURVEY_CHARS` | list | the value | tools |  | test_ground_air_survey: only those characters, 03,27 |
 | `MVC2_SYNCTEST` | switch | set at all | port | tests | a GGPO synctest session of 1500 frames (as --synctest); set at all |
-| `MVC2_SYNC_DIAG` | switch | set at all | port |  | with --synctest: logs which save-state parts differ; set at all |
+| `MVC2_SYNC_DIAG` | switch | set at all | port | tests | with --synctest: logs which save-state parts differ; set at all |
 | `MVC2_TABLES_LOG` | file or folder | the value | port |  | MVC2_CHECK_TABLES builds: the file of the tables' log (default tables.log) |
 | `MVC2_TEST_NO_TIMES` | switch | set at all | tools |  | the test runners write no times file; the runners set it for their children |
+| `MVC2_TEST_RUN` | switch | set at all | tools |  | mvc2_test sets it for the commands it starts, and takes every other MVC2_ variable of the caller away; the game's sockets then listen on 127.0.0.1 only |
+| `MVC2_TEST_STORE` | file or folder | the value | tools |  | mvc2_test: the folder of the recorded results; unset: test-store beside the main checkout |
 | `MVC2_TEXEL_GRID` | text | the value | port |  | object keeps the texel grid on the object; anything else the screen |
 | `MVC2_TEX_FILTER` | text | the value | port | tests | off, bilinear, cubic, xbr, nnedi3 or artcnn |
 | `MVC2_TEX_KEEP_FREED` | switch | set and not 0 | port |  | freed textures kept; on when set and not 0 |
@@ -265,4 +268,4 @@ logged at start-up.
 | `MVC2_WAV` | file or folder | the value | port |  | records the sound to this .wav file (also keeps the sound CPU on in a test run) |
 | `MVC2_WORK_TRACE` | switch | set and not 0 | game |  | logs a WORKFAIL line when the game's work pool is empty (src/hit_work.c); a measuring probe with a trace prints each tick's failures too |
 
-247 names.
+250 names.

@@ -5,7 +5,12 @@
  * tier (fast_suites: seconds in all, no whole-cast build, no pages store, no editor windows) out of that selection; a run
  * without it runs every suite selected, as before. --no-times leaves the suite_times
  * files alone (the children of a parallel run get it; gen_movelists' load-balance cache in suite_times/gen_ms is
- * written regardless), as does MVC2_TEST_NO_TIMES=1 in the environment. The suite list
+ * written regardless), as does MVC2_TEST_NO_TIMES=1 in the environment. --list runs nothing and prints one line for each
+ * suite, "name<TAB>parts<TAB>fast" or "... slow" (mvc2_test takes the parts of a test from it).
+ * --reads DIR writes the list of the repository files that each suite read into DIR/<name>.txt (runner_reads.h) and runs each
+ * suite in a process of its own, as a cache that an earlier suite filled would answer without a note. Those named after
+ * --declared (a split suite by its plain name) get no list but the word "declared", and run in shares as without --reads.
+ * The suite list
  * comes from test_suites.inc, which CMake writes from the test_*.c files. Any other --option belongs to a helper
  * process a test starts (the test program run again); it selects nothing, so a lone unknown option runs no suite,
  * and it makes the run stay in this process.
@@ -26,18 +31,22 @@
  * test_suites.inc, then the usual totals line. The shares come from runner_shares (the times of earlier runs are in
  * <build>/suite_times/<suite>.txt). A share that ran past --timeout (default 1800 s), ended without its totals line or
  * exited with a code that disagrees with its failures is named, and each suite it did not report counts one failure.
- * --jobs 1, one suite, or a helper option runs everything in this process, as before.
+ * --jobs 1, one suite, or a helper option runs everything in this process, as before; not with --reads.
+ * A child gets --one-output, which sends its standard error where its standard output goes: what a suite prints on either stays
+ * with its line. --reads-file FILE is what --reads gives the child of one suite.
  *
  * A suite split in parts (TEST_SUITE_PARTS, test.h) also has the names <suite>#1 .. <suite>#n, which only --exact selects.
  * A parallel run replaces a selected whole split suite by its parts, so they run in separate children and keep times of
  * their own (suite_times/<suite>#<k>.txt); a run in one process runs it whole. Two parts share a child by design:
  * pages_changed#2 and pages_changed#4, when both are selected (runner_shares), each still with its own line and time. */
+#include <io.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <windows.h>
 
 #include "proc.h"
+#include "runner_reads.h"
 #include "runner_shares.h"
 #include "src_stage.h"
 #include "test.h"
@@ -377,7 +386,8 @@ static void make_run_tmp(void)
 
 /* ---- the run in this process ---- */
 
-static int run_here(const size_t *sel, size_t nsel, bool record_times)
+/* reads_file: NULL, or where the list of what the one suite read goes. */
+static int run_here(const size_t *sel, size_t nsel, bool record_times, const char *reads_file)
 {
     int total_checks = 0, total_failures = 0;
     double t_all = seconds_now();
@@ -391,9 +401,11 @@ static int run_here(const size_t *sel, size_t nsel, bool record_times)
         f0 = test_failures;
         cur_part = s->part < 0 ? 0 : s->part;
         cur_parts = s->part < 0 ? 1 : s->suite->parts;
+        if (reads_file) runner_reads_begin();
         t0 = seconds_now();
         s->suite->run();
         dt = seconds_now() - t0;
+        if (reads_file && !runner_reads_end(reads_file, test_tmp())) util_die("cannot write %s", reads_file);
         cur_part = 0;
         cur_parts = 1;
         printf("%s: %d checks, %d failures, %.3f s\n", s->name, test_checks - c0, test_failures - f0, dt);
@@ -411,11 +423,11 @@ static int run_here(const size_t *sel, size_t nsel, bool record_times)
 
 typedef struct {
     int k;         /* the share and the folder number */
+    double secs;   /* what its suites took last time */
     StrList names; /* the suites of this child, in the order of suites[] */
     StrList argv;  /* the child's command line */
     StrList env;
     unsigned long timeout_ms;
-    HANDLE thread;
     bool started;    /* proc_run ran the child */
     char *start_err; /* proc_run could not start it */
     ProcResult res;
@@ -425,9 +437,8 @@ typedef struct {
     size_t tail_off;
 } Job;
 
-static DWORD WINAPI job_thread(LPVOID arg)
+static void run_job(Job *j)
 {
-    Job *j = arg;
     ProcOptions opt;
     unsigned long werr = 0;
     memset(&opt, 0, sizeof opt);
@@ -436,7 +447,25 @@ static DWORD WINAPI job_thread(LPVOID arg)
     opt.timeout_ms = j->timeout_ms;
     opt.kill_tree_on_close = true;
     j->started = proc_run((const char *const *)j->argv.v, j->argv.n, &opt, &j->res, &j->start_err, &werr);
+}
+
+/* The jobs in their order; each thread takes the next one when its child has ended. */
+typedef struct {
+    Job *const *v;
+    LONG n, next;
+} JobQueue;
+
+static DWORD WINAPI job_thread(LPVOID arg)
+{
+    JobQueue *q = arg;
+    for (LONG i; (i = InterlockedIncrement(&q->next) - 1) < q->n;) run_job(q->v[i]);
     return 0;
+}
+
+static int longest_first(const void *a, const void *b)
+{
+    const Job *x = *(Job *const *)a, *y = *(Job *const *)b;
+    return x->secs != y->secs ? (x->secs < y->secs ? 1 : -1) : x->k - y->k;
 }
 
 static void print_tail(const char *text, size_t from)
@@ -481,15 +510,56 @@ static int nested_gen_jobs(int jobs)
     return n < 2 ? 2 : n > 4 ? 4 : n;
 }
 
-static int run_parallel(const size_t *sel, size_t nsel, int jobs, unsigned long timeout_ms, bool record_times)
+/* Is the suite of this name, or the one it is a part of, among those of --declared? */
+static bool is_declared(const RunnerArgs *a, const char *name)
+{
+    size_t n = strcspn(name, "#");
+    for (size_t i = 0; i < a->ndeclared; i++)
+        if (strncmp(a->declared[i], name, n) == 0 && !a->declared[i][n]) return true;
+    return false;
+}
+
+static char *reads_file_of(const char *dir, const char *name)
+{
+    char *file = util_xmalloc(strlen(name) + 5), *path;
+    sprintf(file, "%s.txt", name);
+    path = util_path_join(dir, file);
+    free(file);
+    return path;
+}
+
+/* Which child runs which suite, share_of[k] of sel[k]. With --reads each suite that is not declared has one of its own. */
+static void make_shares(const char *const *names, const double *secs, size_t nsel, int jobs, const RunnerArgs *a, int *share_of)
+{
+    const char *some[NENTRIES];
+    double some_secs[NENTRIES];
+    int some_share[NENTRIES], own = jobs;
+    size_t at[NENTRIES], n = 0;
+    for (size_t k = 0; k < nsel; k++) {
+        if (a->reads && !is_declared(a, names[k])) {
+            share_of[k] = own++;
+            continue;
+        }
+        at[n] = k;
+        some[n] = names[k];
+        some_secs[n++] = secs[k];
+    }
+    if (n) runner_shares(some, some_secs, n, jobs, some_share);
+    for (size_t i = 0; i < n; i++) share_of[at[i]] = some_share[i];
+}
+
+static int run_parallel(const size_t *sel, size_t nsel, int jobs, unsigned long timeout_ms, bool record_times, const RunnerArgs *a)
 {
     const char *gen_jobs_env = getenv("MVC2_GEN_JOBS");
     char gen_jobs[16];
     const char *names[NENTRIES];
     double secs[NENTRIES];
     int share_of[NENTRIES];
-    Job job[MAX_JOBS];
-    int nj = 0, job_of_share[MAX_JOBS];
+    static Job job[NENTRIES + MAX_JOBS];
+    Job *order[NENTRIES + MAX_JOBS];
+    int nj = 0, job_of_share[NENTRIES + MAX_JOBS];
+    HANDLE thread[MAX_JOBS];
+    JobQueue queue = {.v = order};
     int total_checks = 0, total_failures = 0;
     char exe[MAX_PATH + 1];
     double t_all = seconds_now();
@@ -504,9 +574,8 @@ static int run_parallel(const size_t *sel, size_t nsel, int jobs, unsigned long 
     }
     /* a crashing child must not open an error-report window that takes the focus (the mode is inherited) */
     SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
-    runner_shares(names, secs, nsel, jobs, share_of);
-    memset(job, 0, sizeof job);
-    for (int s = 0; s < jobs; s++) job_of_share[s] = -1;
+    make_shares(names, secs, nsel, jobs, a, share_of);
+    for (int s = 0; s < NENTRIES + MAX_JOBS; s++) job_of_share[s] = -1;
     for (size_t k = 0; k < nsel; k++) {
         int s = share_of[k];
         Job *j;
@@ -520,6 +589,13 @@ static int run_parallel(const size_t *sel, size_t nsel, int jobs, unsigned long 
             strlist_push(&j->argv, "--jobs");
             strlist_push(&j->argv, "1");
             strlist_push(&j->argv, "--no-times");
+            strlist_push(&j->argv, "--one-output");
+            if (s >= jobs) {
+                char *file = reads_file_of(a->reads, names[k]);
+                strlist_push(&j->argv, "--reads-file");
+                strlist_push(&j->argv, file);
+                free(file);
+            }
             strlist_push(&j->argv, "--exact");
             j->env = proc_env_current();
             snprintf(num, sizeof num, "job%d", s);
@@ -531,14 +607,24 @@ static int run_parallel(const size_t *sel, size_t nsel, int jobs, unsigned long 
         j = &job[job_of_share[s]];
         strlist_push(&j->names, names[k]);
         strlist_push(&j->argv, names[k]);
+        j->secs += secs[k] < 0 ? RUNNER_UNKNOWN_SECONDS : secs[k];
+        if (a->reads && s < jobs) {
+            char *file = reads_file_of(a->reads, names[k]);
+            if (!runner_reads_declared(file)) util_die("cannot write %s", file);
+            free(file);
+        }
     }
-    for (int i = 0; i < nj; i++) {
-        job[i].thread = CreateThread(NULL, 0, job_thread, &job[i], 0, NULL);
-        if (!job[i].thread) util_die("cannot start a thread for share %d", job[i].k);
+    for (int i = 0; i < nj; i++) order[i] = &job[i];
+    qsort(order, (size_t)nj, sizeof *order, longest_first);
+    queue.n = nj;
+    if (jobs > nj) jobs = nj;
+    for (int i = 0; i < jobs; i++) {
+        thread[i] = CreateThread(NULL, 0, job_thread, &queue, 0, NULL);
+        if (!thread[i]) util_die("cannot start a thread for the children");
     }
-    for (int i = 0; i < nj; i++) {
-        WaitForSingleObject(job[i].thread, INFINITE);
-        CloseHandle(job[i].thread);
+    for (int i = 0; i < jobs; i++) {
+        WaitForSingleObject(thread[i], INFINITE);
+        CloseHandle(thread[i]);
     }
     for (int i = 0; i < nj; i++) {
         Job *j = &job[i];
@@ -671,7 +757,7 @@ static int default_jobs(void)
 
 static int usage(const char *bad)
 {
-    fprintf(stderr, "%s%s\nusage: [--jobs N] [--timeout SECONDS] [--no-times] [--fast] [--exact NAME ...] [filter ...]\n",
+    fprintf(stderr, "%s%s\nusage: [--jobs N] [--timeout SECONDS] [--no-times] [--fast] [--reads DIR [--declared NAME ...]] [--exact NAME ...] [filter ...] | --list\n",
             bad ? bad : "", bad ? ":" : "");
     return 2;
 }
@@ -686,6 +772,11 @@ int main(int argc, char **argv)
     const char *env_no_times = getenv("MVC2_TEST_NO_TIMES");
     bool fast;
     setvbuf(stdout, NULL, _IONBF, 0);
+    if (argc == 2 && !strcmp(argv[1], "--list")) {
+        for (size_t s = 0; s < sizeof suites / sizeof *suites; s++)
+            printf("%s\t%d\t%s\n", suites[s].name, suites[s].parts, is_fast(suites[s].name) ? "fast" : "slow");
+        return 0;
+    }
     fast = take_fast(&argc, argv);
     if (!runner_parse_args(argc, argv, &args)) return usage(args.error);
     jobs = args.jobs ? (args.jobs > MAX_JOBS ? MAX_JOBS : args.jobs) : default_jobs();
@@ -693,6 +784,10 @@ int main(int argc, char **argv)
     no_times = args.no_times || (env_no_times && *env_no_times);
     /* an option of a test's own helper process (see runner_parse_args): this process runs the suites itself */
     if (args.foreign) jobs = 1;
+    if (args.one_output) { /* unbuffered as standard output, so the lines of the two stay in the order they were written */
+        _dup2(_fileno(stdout), _fileno(stderr));
+        SetStdHandle(STD_ERROR_HANDLE, GetStdHandle(STD_OUTPUT_HANDLE));
+    }
     _putenv("MVC2_TEST_NO_TIMES=1"); /* the runs this process starts (children, a test's own cold run) leave the times to it */
     entries_make();
     for (size_t e = 0; e < args.nexact; e++) {
@@ -712,14 +807,14 @@ int main(int argc, char **argv)
         if (want && fast) want = is_fast(entries[s].name); /* --fast keeps only the fast suites of the selection */
         if (want) sel[nsel++] = s;
     }
-    runner_args_free(&args);
     if (nsel == 0) {
         printf("no suite matches the filters\n");
+        runner_args_free(&args);
         return 1;
     }
     /* a parallel run puts each part of a whole split suite in the shares as a suite of its own; a part already selected by
      * --exact is not taken twice */
-    if (jobs > 1) {
+    if (jobs > 1 || args.reads) {
         size_t out[NENTRIES], nout = 0;
         bool taken[NENTRIES];
         memset(taken, 0, sizeof taken);
@@ -737,9 +832,12 @@ int main(int argc, char **argv)
         nsel = nout;
     }
     if (jobs > (int)nsel) jobs = (int)nsel;
+    if (args.reads_file && nsel != 1) return usage("--reads-file is about one suite");
+    if (args.reads && !util_mkdirs(args.reads)) util_die("cannot create %s", args.reads);
     make_run_tmp();
-    if (jobs <= 1) rc = run_here(sel, nsel, !no_times);
-    else rc = run_parallel(sel, nsel, jobs, (unsigned long)timeout_s * 1000UL, !no_times);
+    if (jobs <= 1 && !args.reads) rc = run_here(sel, nsel, !no_times, args.reads_file);
+    else rc = run_parallel(sel, nsel, jobs, (unsigned long)timeout_s * 1000UL, !no_times, &args);
+    runner_args_free(&args);
     run_passed = rc == 0; /* remove_run_tmp, at exit: no scratch left after a pass; a failure keeps it for its files */
     return rc;
 }

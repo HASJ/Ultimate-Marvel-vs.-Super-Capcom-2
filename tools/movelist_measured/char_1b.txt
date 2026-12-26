@@ -30,6 +30,7 @@ RES	1b	sp_senen:HK	OK	25	10	10	23	KD	-13	far_whiff	KD	OTG
 RES	1b	sp_hyakuretsu:LK	OK	4	50	22	21	Launch	-12		Launch	OTG
 RES	1b	sp_hyakuretsu:HK	OK	8	40	19	25	Launch	-18		Launch	OTG
 RES	1b	sp_kikoushou:*	OK	27	1	1	135	KD	-41		KD	OTG
-RES	1b	sp_senretsu:*	OK	27	65	31	40	KD	-26	st_from_hit,contact_cut,keep_act,keep_rec	KD	DM0
+STAMP	umvsc2-20000529-9a807bed	a91b98f3aef0fd2d	15262e1d8fbc5a9e
+RES	1b	sp_senretsu:*	OK	27	65	31	40	HKD	-26	st_from_hit,contact_cut,keep_act,keep_rec	HKD	DM0
 RES	1b	sp_hazan:*	OK	5	74	66	34	KD	-	unblocked	-	OTG
 RES	1b	sp_hyakuretsu_air:*	OK	3	51	26	8	Launch	+7		Launch	OTG

@@ -4,8 +4,10 @@ Each capture runs a real training match. The temporary installation keeps player
 settings and logs untouched. The 64 combinations of looks are compared part by part with each look
 on its own, and every new life bar's lit outline, inner end included, with the same bar beside the Classic
 clock. Then each look is drawn with fighters knocked out and at 1 health. The combinations are drawn by the
-software renderer, at 640 by 480. Full, empty and 1 health are checked there and on the GPU at twice that size
-with a pixel art filter on, where the frames must also show the art's finer level.
+software renderer, at 640 by 480. Every bar has its fighter's assist type for a colour at the inner end and yellow at
+the other, and nothing but the bars and the portraits' grounds tells the types apart. Full, empty and 1 health are
+checked there and on the GPU at twice that size with a pixel art filter on, where the frames must also show the art's
+finer level. The portraits are the fighters' painted faces, which fill their windows in the frames and show nowhere else.
 
 The meter: the liquid's colour at each level, how it rises, how a gain pours in, the red trail after a spend, the fire
 at five levels, how that catches and dies, how its flames climb before they turn into Psycho Power's purple aura and
@@ -40,6 +42,7 @@ import struct
 import subprocess
 import sys
 import time
+import traceback
 from typing import NamedTuple
 import zlib
 
@@ -51,8 +54,15 @@ REGIONS = ((0, 0, 266, 108), (0, 424, 640, 480), (305, 6, 335, 69))
 BARS = {"chrome": ((54, 23, 234, 15, 8, .5), (47, 58, 170, 7, 5, .5), (47, 79, 170, 7, 5, .5)),
         "panel": ((57, 19, 224, 16, 8, 0), (45, 58, 170.5, 7, 6.5, 0), (45, 81, 170.5, 7, 6.5, 0)),
         "jazz": ((55, 22, 218, 14, 7, None), (42, 57, 166, 6, 3, None), (42, 76, 166, 6, 3, None))}
+# the boxes round the portraits' windows, as hud_windows in fight_hud.c has them: left, top, right, bottom
+WINDOWS = {"chrome": ((9, 18, 50, 51), (25, 56, 44, 73), (25, 77, 44, 94)),
+           "panel": ((11, 13, 56, 56), (19, 56, 44, 75), (19, 79, 44, 98)),
+           "jazz": ((10, 11, 52, 53), (20, 52, 40, 72), (20, 71, 40, 91))}
 # the meter's cells, as hud_cells in fight_hud_draw.h has them: x, y, w, h, the gap between two, the slant
 CELLS = {"chrome": (56, 447, 41, 13, 3, 0), "panel": (62, 449, 37, 12, 3, -5), "jazz": (56, 443, 34, 12, 3, 0)}
+# the arcade bar's colours for alpha, beta and gamma, as type_colors in fight_hud.c has them, and where they run to: R, G, B
+TYPES = ((255, 64, 255), (0, 255, 0), (0, 192, 255))
+YELLOW = (255, 255, 0)
 HUES = (216, 180, 122, 45, 28)      # the liquid's at 0 to 4 levels, in degrees: azure, teal, green, gold, orange
 # a player's settings for the GPU renderer
 GPU = """window = 1280x960
@@ -155,7 +165,7 @@ def lit(rows, bar, side, inset=0):
 
 
 def capture(run, disc, styles, count=1, renderer="soft", setup="gauge:3,gauge_off,tail:80", entry="w:10,2A1", shots=None,
-            first="", late=False):
+            first="", late=False, types=("0,0,0", "0,0,0"), paintings=None):
     """One training match's frames, its first given back. first: a line of a job that runs before it in the same game."""
     gpu = renderer != "soft"
     (run / "hud.cfg").write_text((GPU if gpu else "") + "".join(f"hud_{k} = {v}\n" for k, v in zip(KEYS, styles)))
@@ -164,7 +174,11 @@ def capture(run, disc, styles, count=1, renderer="soft", setup="gauge:3,gauge_of
                                  f"probe,{setup},shot:1:{max(shots)}\n")
     env = dict(os.environ, MVC2_DC_DISC=str(disc), MVC2_CONFIG="hud.cfg", MVC2_HEADLESS="1",
                MVC2_RENDERER=renderer, MVC2_MEASURE_P1_PARTNERS="39,1b",
+               MVC2_MEASURE_P1_TYPES=types[0], MVC2_MEASURE_P2_TYPES=types[1],
                MVC2_SHOT=",".join(map(str, shots)))
+    env.pop("MVC2_PAINTINGS", None)
+    if paintings is not None:
+        env["MVC2_PAINTINGS"] = paintings
     if gpu:
         env["MVC2_SHOTVIEW"] = "1"      # the shot at the window's size
     for path in (run / "result.txt", *run.glob("shot_*.bmp")):
@@ -854,6 +868,56 @@ def check_same_twice(run, disc, style):
         raise AssertionError(f"{style}: the same match drew another meter after a pause")
 
 
+def check_types(run, disc, style, renderer="soft"):
+    """Each bar runs from its fighter's assist type's colour to yellow, and past the portraits only the bars differ between
+    types."""
+    around = []
+    for types in (("0,1,2", "2,0,1"), ("1,2,0", "0,1,2")):
+        rows = capture(run, disc, (style,)*3, renderer=renderer, setup="gauge_off,tail:80", entry="w:20", types=types)
+        scale = len(rows) // 480
+        bare = [bytearray(row) for row in rows[:108*scale]]
+        for side in (0, 1):
+            for slot, (x, y, w, h, *_) in enumerate(BARS[style]):
+                kind = int(types[side].split(",")[slot])
+                for part in (.1, .3, .5, .7, .9):
+                    col, row = int((x + w*part) * scale), int((y + h*.6) * scale)
+                    got = color(rows, (640*scale - 1 - col if side else col, row))[::-1]
+                    want = [a + (b - a)*part for a, b in zip(YELLOW, TYPES[kind])]
+                    if max(abs(a - b) for a, b in zip(got, want)) > 40:
+                        raise AssertionError(f"{style}: player {side+1}, slot {slot}, type {kind}: {got} at {part}, not {want}")
+                left, right = 0, int((x + w + 2) * scale)
+                if side:
+                    left, right = 640*scale - right, 640*scale - left
+                for row in range(int((y - 1) * scale), int((y + h + 1) * scale)):
+                    bare[row][left*4:right*4] = bytes((right - left) * 4)
+        for row in bare:    # the portraits, whose ground has the type's colour too
+            row[:58*scale*4] = row[-58*scale*4:] = bytes(58*scale*4)
+        around.append(bare)
+    if around[0] != around[1]:
+        raise AssertionError(f"{style}: the types show outside the life bars")
+
+
+def check_faces(run, disc, style, renderer="soft"):
+    """The fighters' painted faces take the game's own pictures' place: up to the rim of each window, and nowhere else. The game's
+    first drawn frame, as which a measuring run may begin, has none yet."""
+    own, face = (capture(run, disc, (style,)*3, renderer=renderer, setup="gauge_off,tail:80", entry="w:20", shots=(2,), paintings=given)
+                 for given in ("0", None))
+    scale = len(own) // 480
+    # both players' together: where one fighter's two pictures have the same colour at the rim, the other's do not
+    changed = {(col, row) for row in range(108*scale) for col in range(100*scale) for at in (col, 640*scale - 1 - col)
+               if color(own, (at, row)) != color(face, (at, row))}
+    for left, top, right, bottom in WINDOWS[style]:
+        seen = {at for at in changed if left - 1 <= at[0]/scale <= right + 1 and top - 1 <= at[1]/scale <= bottom + 1}
+        changed -= seen
+        if not seen:
+            raise AssertionError(f"{style}: the window at {left}, {top} has the game's own picture")
+        box = [f(at[k] for at in seen)/scale for f, k in ((min, 0), (min, 1), (max, 0), (max, 1))]
+        if max(abs(a - b) for a, b in zip(box, (left, top, right, bottom))) > 3:
+            raise AssertionError(f"{style}: the face fills {box}, not {left, top, right, bottom}")
+    if changed:
+        raise AssertionError(f"{style}: a face shows outside its window, at {sorted(changed)[:4]}")
+
+
 def check_ends(run, disc, style):
     """The meter's closed end and the life bars' full one, in the look on its own"""
     rows = capture(run, disc, (style,)*3)
@@ -863,6 +927,9 @@ def check_ends(run, disc, style):
 
 
 CHECKS = (("the clean ends of the full bars", check_ends),
+          ("the assist types' colours", check_types),
+          ("the faces beside the life bars", check_faces),
+          ("the faces beside the life bars on the GPU", check_faces, "gpu"),
           ("the colour of each level", check_levels),
           ("the liquid rises", check_rise),
           ("a gain pours in", check_pour),
@@ -877,20 +944,37 @@ CHECKS = (("the clean ends of the full bars", check_ends),
           ("the smoke, the same twice", check_smoke_twice),
           ("a pause holds the picture", check_pause),
           ("the colours on the GPU", check_levels, "gpu"),
+          ("the assist types on the GPU", check_types, "gpu"),
           ("the fire on the GPU", check_fire, "gpu"),
           ("the smoke on the GPU", check_smoke_gpu),
           ("empty and nearly empty life bars", check_empty),
           ("life bars and the fine art on the GPU at 1280x960", check_gpu))
 
 
+PARTS = ("looks", "meter", "fire", "smoke")
+
+
+def part_of(name):
+    """The part of tests/registry/fight-hud.txt that has a check: each has one, so none can be forgotten"""
+    return next((part for word, part in (("smoke", "smoke"), ("fire", "fire"), ("bars", "looks"), ("combinations", "looks")) if word in name), "meter")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    for key in ("game", "disc", "out"):
+    for key in ("game", "out"):
         parser.add_argument("--" + key, type=Path, required=True)
-    parser.add_argument("--patch", required=True)
+    parser.add_argument("--disc", type=Path)
+    parser.add_argument("--patch", help="without it the game folder is one that mvc2_test prepared: it has the disc and one patch, the games' folders in "
+                        "OUT are removed at the end, and exit code 2 says that a check could not be run, which is no verdict")
     parser.add_argument("--jobs", type=int, default=4, help="games run at once")
     parser.add_argument("--only", action="append", help="a part of a check's name (or 'combinations'); any number of them")
+    parser.add_argument("--part", choices=PARTS, help="one of the four parts that the checks fall into")
     args = parser.parse_args()
+    prepared = args.patch is None
+    if prepared:
+        args.patch, args.disc, args.out = next((args.game / "patches").iterdir()).name, args.game / "disc", args.out / "run"
+    elif not args.disc:
+        parser.error("--patch needs --disc")
     out, disc = args.out.resolve(), args.disc.resolve()
     if not args.patch.startswith("umvsc2-") or Path(args.patch).name != args.patch:
         parser.error("expected a single patch folder name")
@@ -904,6 +988,7 @@ def main():
         for name in ("mvc2dc.exe", "SDL3.dll"):
             shutil.copy2(args.game / name, run)
         shutil.copytree(args.game / patch, run / patch)
+        shutil.copytree(args.game / "paintings", run / "paintings")
         free.put(run)
     failures, missing, lines, kept = [], [], [], {}
 
@@ -922,7 +1007,7 @@ def main():
             free.put(run)
 
     def wanted(name):
-        return not args.only or any(part in name for part in args.only)
+        return (not args.only or any(part in name for part in args.only)) and args.part in (None, part_of(name))
 
     def mix(run, disc, styles):
         """One combination's frame. Whether it is right shows only once all are there, so what the run left is kept till then"""
@@ -976,9 +1061,20 @@ def main():
         (out / "wrong").rmdir()     # nothing was kept
     (out / "report.md").write_text(result + meta)
     print(result + meta)
+    if prepared:
+        for i in range(args.jobs):
+            shutil.rmtree(out / f"game{i}")
+        if missing and not failures:
+            sys.exit(2)
     if failures or missing:
         sys.exit(1)
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception:  # its exit code would be 1, which says that the test failed
+        if "--patch" in sys.argv:
+            raise
+        traceback.print_exc()
+        sys.exit(2)

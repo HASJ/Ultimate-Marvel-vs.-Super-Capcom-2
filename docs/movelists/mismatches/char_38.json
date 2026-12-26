@@ -14,7 +14,8 @@
       "rec": "91",
       "hit": "Launch",
       "blk": "-75",
-      "air": "Launch"
+      "air": "Launch",
+      "down": "OTG"
     },
     "measured": {
       "st": "11",
@@ -22,7 +23,8 @@
       "rec": "39",
       "hit": "Launch",
       "blk": "-25",
-      "air": "Launch"
+      "air": "Launch",
+      "down": "OTG"
     },
     "deltas": {
       "rec": -52,
@@ -63,7 +65,7 @@
     },
     "note": "st_from_hit",
     "code_timers": [
-      "fire_move:1156 cancel_timer {'LP': 16, 'HP': 16}"
+      "fire_move:1164 cancel_timer {'LP': 16, 'HP': 16}"
     ]
   },
   {
@@ -98,7 +100,7 @@
     },
     "note": "st_from_hit",
     "code_timers": [
-      "fire_move:1156 cancel_timer {'LP': 16, 'HP': 16}"
+      "fire_move:1164 cancel_timer {'LP': 16, 'HP': 16}"
     ]
   },
   {
@@ -326,7 +328,7 @@
     },
     "note": "unblocked,air_low,not_air",
     "code_timers": [
-      "fire_move:1156 cancel_timer {'LP': 16, 'HP': 16}"
+      "fire_move:1164 cancel_timer {'LP': 16, 'HP': 16}"
     ]
   },
   {
@@ -360,7 +362,7 @@
     },
     "note": "unblocked,air_low,not_air",
     "code_timers": [
-      "fire_move:1156 cancel_timer {'LP': 16, 'HP': 16}"
+      "fire_move:1164 cancel_timer {'LP': 16, 'HP': 16}"
     ]
   }
 ]

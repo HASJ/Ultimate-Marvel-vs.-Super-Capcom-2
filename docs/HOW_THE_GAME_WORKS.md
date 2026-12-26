@@ -769,10 +769,15 @@ moved, `team_change_ck` (`src/pl_team.c`) carries out the requests:
   the incoming fighter's own portrait (`pl_tag_portrait_show`, `src/pl_tag.c`): the first picture of its picture file, the
   one `pl_pic_set` (`src/pl_pic_ef.c`) slides in beside a hyper combo's flash, sent into the same texture by `pl_pic_send`
   (`src/sel_sub.c`) and drawn by a work of list 11 that runs and is drawn during the freeze. On the desktop port what these
-  models show is the fighter's painting in the colours he wears, not that texture: as the work is drawn, `painting_named`
-  (`ports/port/game/disp_host.c`) finds the fighter from its `ef_w`, and `nl_painting_draw` (`ports/port/nl/nl_painting.c`)
-  gives the model a texture of the port's own. The team hyper's small pictures (`pl_pic_send2`, `src/sel_sub.c`) take the same
-  way.
+  models show is the fighter's shouting drawing in the colours he wears, not that texture: as the work is drawn,
+  `painting_named` (`ports/port/game/disp_host.c`) finds the fighter from its `ef_w`, and `nl_painting_draw`
+  (`ports/port/nl/nl_painting.c`) gives the model a texture of the port's own; while the colours are inverted
+  `nl_painting_turned` gives it a negative, so that the picture alone comes out in its own colours. The team hyper's small
+  pictures (`pl_pic_send2`, `src/sel_sub.c`) take the same way, and so do the versus screen's six (`painting_versus`, by
+  the model: `st_demo_ef1_set`) and the life bars' faces (`painting_face`, by the bar's `master_w`), which show the
+  fighter's calm painting. A variable counter has no picture in the game: the port alone draws the incoming fighter's
+  while `game_stop` is set and he is in it (`counter_picture`, `ports/port/game/disp_host.c`), with no work and no write:
+  `nl_painting_plain` leaves the model's light and fade colour out, so none is set, which the state would keep.
 - **Super tag** (the mod's). An assist button pressed while the human point is in its hyper combo (`act_st` at `N_SUPER`)
   and that partner is off the screen: `pl_super_tag_ck` (`src/pl_tag.c`), called from `pl_wait_com_ck` (`src/pl_act.c`), or,
   for a press in the hyper combo's flash, where no fighter runs its command check, `pl_active_tag_flash_input`
@@ -1647,6 +1652,12 @@ The host reads the counts, and each fighter's phase, recovery, invincibility and
 nothing can strike the fighter (`dm_flag` 0 or a frame with no body box) and nothing can throw him; `invuln_left` is the
 free run that remains, from the script, the PBGC's frames or the catch timer.
 
+The same call gives the PBGC for each fighter: `pbgc_left`, the updates left in which a first action still takes the
+frames, and `pbgc_wait`, the updates until a push opens the window (`pl_pbgc_frames_get`, `src/pl_pbgc.c`). For each
+side's point it gives the frames of flight left and its power-ups (`tr_fly_left`, `tr_buffs`, `src/dc/training_api.c`), and the
+snapshot gives what the point has used of its jump (`tr_air_used`, `src/dc/training_api.c`). `MVC2_CS_READY_SNAPSHOT` set to 1 also
+lets `get_dummy_info` and `get_char_state` answer in a versus fight; without it they answer in the training only.
+
 ### What the mod resets, and where
 
 The mod's state is cleared through `src/pl_mod.c`, not by statements written into Capcom's lifecycle functions.
@@ -1663,7 +1674,8 @@ table or a static in `pl_mod.c` would move all the data after it. Capcom's funct
 - `combo_reset` calls `pl_mod_combo_reset` on the fighter whose combo ends, before its early returns: the reverse
   beat's penalty, the spent bounces and the PDS counts. What `combo_reset` does to the attacking side stays in it.
 - `act_st_set` calls `pl_mod_move_start` once `act_st` and `old_act_st` are set: PDS's use counter, the wall
-  splat's move counter and, when a string of normals ends, `nml_used` and `rb_cmd`. The `dash_slide` clear of
+  splat's move counter and, when a string of normals ends, `nml_used` and `rb_cmd`. A work whose `work_no` is no fighter's
+  is left out: the select screen's labels ask a character's code on such a work (`sel_assist_move`, `src/sel_label.c`). The `dash_slide` clear of
   `pl_act_set` stays where it is: it has to run before `act_jmp[act]`.
 
 ---

@@ -14,6 +14,7 @@ Input `5HK`, status OK.
 | hit | Launch | Launch |  |
 | blk | -75 | -25 | +50 |
 | vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 
 ## Captain Commando (38): Captain Fire (LP) `sp_fire:LP`
 
@@ -28,7 +29,7 @@ Input `236+LP`, status OK.
 | blk | - | +0 |  |
 
 Harness note: st_from_hit
-- code timer: `fire_move:1156 cancel_timer {'LP': 16, 'HP': 16}`
+- code timer: `fire_move:1164 cancel_timer {'LP': 16, 'HP': 16}`
 
 ## Captain Commando (38): Captain Fire (HP) `sp_fire:HP`
 
@@ -43,7 +44,7 @@ Input `236+HP`, status OK.
 | blk | - | +0 |  |
 
 Harness note: st_from_hit
-- code timer: `fire_move:1156 cancel_timer {'LP': 16, 'HP': 16}`
+- code timer: `fire_move:1164 cancel_timer {'LP': 16, 'HP': 16}`
 
 ## Captain Commando (38): Captain Corridor (LP) `sp_corridor:LP`
 
@@ -137,7 +138,7 @@ Input `air 236+LP`, status OK.
 | blk | - | - |  |
 
 Harness note: unblocked,air_low,not_air
-- code timer: `fire_move:1156 cancel_timer {'LP': 16, 'HP': 16}`
+- code timer: `fire_move:1164 cancel_timer {'LP': 16, 'HP': 16}`
 
 ## Captain Commando (38): Captain Fire (air) (HP) `sp_fire_air:HP`
 
@@ -152,4 +153,4 @@ Input `air 236+HP`, status OK.
 | blk | - | - |  |
 
 Harness note: unblocked,air_low,not_air
-- code timer: `fire_move:1156 cancel_timer {'LP': 16, 'HP': 16}`
+- code timer: `fire_move:1164 cancel_timer {'LP': 16, 'HP': 16}`

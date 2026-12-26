@@ -4,10 +4,12 @@ RES	38	norm_5mp	OK	6	2	2	21	-4	-9	st_from_hit,keep_act,chain	Launch
 RES	38	norm_5hp	OK	12	8	8	28	Launch	-18		Launch	-
 RES	38	norm_5lk	OK	4	2	2	12	-2	-3		Launch	-
 RES	38	norm_5mk	OK	7	1	1	0	-2	-7	st_from_hit,keep_act,keep_rec,chain	Launch	
-RES	38	norm_5hk	OK	11	4	4	39	Launch	-25		Launch	-
+STAMP	umvsc2-20000529-9a807bed	ace61bc0d6cd49e4	606795910282e1eb
+RES	38	norm_5hk	OK	11	4	4	39	Launch	-25		Launch	OTG
 RES	38	norm_2lp	OK	4	3	3	9	+0	-1		Launch	-
 RES	38	norm_2mp	OK	7	2	2	23	Launch	-11	st_from_hit,keep_act,chain	Launch	
-RES	38	norm_2hp	OK	9	8	8	25	-8	-15		Launch	OTG
+STAMP	umvsc2-20000529-9a807bed	ace61bc0d6cd49e4	0c7eae4b43a648ed
+RES	38	norm_2hp	OK	9	8	8	13	+4	-3		Launch	OTG
 RES	38	norm_2lk	OK	6	2	2	12	-2	-3		-	OTG
 RES	38	norm_2mk	OK	8	4	4	12	+3	-2	st_from_hit,keep_act,chain	-	
 RES	38	norm_2hk	OK	10	4	4	22	KD	-4		-	OTG
@@ -23,7 +25,8 @@ RES	38	sp_corridor:LP	OK	12	1	1	51	Launch	-34		Launch	OTG
 RES	38	sp_corridor:HP	OK	14	1	1	59	Launch	-42		Launch	OTG
 RES	38	sp_strike.kick:*	NO_ATTACK	-	-	-	-	-	-	input_not_accepted		
 RES	38	sp_kick:LK	OK	7	22	13	4	KD	+6	far_whiff	KD	-
-RES	38	sp_kick:HK	OK	7	24	15	4	KD	+4	far_whiff	KD	-
+STAMP	umvsc2-20000529-95025ce3	78f15aa460832ff0	e5a095a50cf81019
+RES	38	sp_kick:HK	OK	7	24	15	4	KD	+4		KD	-
 RES	38	sp_sword:*	OK	22	1	1	69	HKD	-33	st_from_hit,contact_cut,keep_act,keep_rec	HKD	OTG
 RES	38	sp_storm:*	OK	17	10	10	127	HKD	-31	far_clock,keep_rec	HKD	-
 RES	38	sp_strike.hoover:*	NO_ATTACK	-	-	-	-	-	-	input_not_accepted		
@@ -33,3 +36,19 @@ RES	38	sp_jkick:LK	OK	3	18	11	3	KD	+10		KD	-
 RES	38	sp_jkick:HK	OK	3	22	13	21	KD	-3		KD	-
 RES	38	sp_fire_air:LP	OK	16	1	1	25	Launch	-	unblocked,air_low,not_air	Launch	-
 RES	38	sp_fire_air:HP	OK	16	1	1	25	Launch	-	unblocked,air_low,not_air	Launch	-
+STAMP	umvsc2-20000529-9a807bed	ace61bc0d6cd49e4	f5852c2ccfde2a3c
+RES	38	sp_strike.punch:*	NO_ATTACK	-	-	-	-	-	-	input_not_accepted		
+STAMP	umvsc2-20000529-9a807bed	ace61bc0d6cd49e4	225f0e6c49100228
+RES	38	sp_strike.hoover_flame:*	NO_ATTACK	-	-	-	-	-	-	input_not_accepted		
+STAMP	umvsc2-20000529-9a807bed	ace61bc0d6cd49e4	cda32a851e002a53
+RES	38	sp_strike_air.kick:*	SKIP	-	-	-	-	-	-			
+STAMP	umvsc2-20000529-9a807bed	ace61bc0d6cd49e4	37536647ddc09f29
+RES	38	sp_strike_air.hoover:*	SKIP	-	-	-	-	-	-			
+STAMP	umvsc2-20000529-9a807bed	ace61bc0d6cd49e4	f8689eeff62487dc
+RES	38	sp_strike_air.punch:*	SKIP	-	-	-	-	-	-			
+STAMP	umvsc2-20000529-9a807bed	ace61bc0d6cd49e4	67bff2f623b1e253
+RES	38	sp_strike_air.hoover_flame:*	SKIP	-	-	-	-	-	-			
+STAMP	umvsc2-20000529-9a807bed	ace61bc0d6cd49e4	6f30d0354d57eb4a
+RES	38	sp_jdfire:LP	SKIP	-	-	-	-	-	-			
+STAMP	umvsc2-20000529-9a807bed	ace61bc0d6cd49e4	6ece30277405d4ed
+RES	38	sp_jdfire:HP	SKIP	-	-	-	-	-	-			

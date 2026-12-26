@@ -354,6 +354,7 @@ static Uint8 kick_ck( PLAYER_WORK *pl_w )
 {
 	if( !com_nml_ck( pl_w, com_kick, &pl_w->com_w5 ) ) return 0 ;
 	com_sw_set( pl_w, &pl_w->com_w5 ) ;
+	PL38_LW( pl_w )->kick_touch = 0 ;
 	pl_w->routine_1 = PL_NORM ;
 	pl_w->routine_2 = pl_w->routine_3 = 0 ;
 	pl_w->pl_sp_type = pl38_sp_kick ;
@@ -966,6 +967,7 @@ static void sp_kick( PLAYER_WORK *pl_w );
 static void sp_jdfire( PLAYER_WORK *pl_w );
 static void sp_jkick( PLAYER_WORK *pl_w );
 static void sp_snapback( PLAYER_WORK *pl_w );
+static void sp_hoover( PLAYER_WORK *pl_w );
 
 /****************************************************************/
 /*			Special moves and hyper combos; the unused			*/
@@ -976,6 +978,7 @@ void pl38_sp_atck( PLAYER_WORK *pl_w )
 	static void ( *pl_sp_tbl[])( PLAYER_WORK *pl_w ) = {
 		sp_sword, sp_fire, sp_corridor, sp_sword, sp_fire, sp_sword, sp_storm, sp_chouhatsu,
 		sp_strike, sp_jdfire, sp_jkick, sp_sword, sp_kick, sp_snapback,
+		sp_hoover,
 	} ;
 
 	pl_sp_tbl[pl_w->pl_sp_type]( pl_w ) ;
@@ -1751,6 +1754,89 @@ static void strike_wait_ck( PLAYER_WORK *pl_w )
 	}
 }
 
+/* the assist's Hoover: the most frames Commando waits for him, should he be gone without a word */
+#define HOOVER_ASSIST_MAX	120
+
+/*==============================================================*/
+/*			The gamma assist: Hoover's fast missile (22HK),		*/
+/*			called by Commando himself in his call pose. No		*/
+/*			gauge, and no part of the point Commando's chain	*/
+/*			of calls (strike_wait, strike_out, strike_used stay	*/
+/*			as they are). Struck before Hoover comes, Commando	*/
+/*			leaves this move and the call is lost; he stays		*/
+/*			until the missile is out or Hoover was struck		*/
+/*			(hoover_out, shl38_00.c), then goes as assists do	*/
+/*==============================================================*/
+static void sp_hoover( PLAYER_WORK *pl_w )
+{
+	PL38_LOCAL_W *lw = PL38_LW( pl_w ) ;
+
+	if( pl_w->routine_2 ) pl_char_move( pl_w ) ;
+	switch( pl_w->routine_2 ){
+	case 0:
+		pl_w->routine_2 ++ ;
+		sp_stand_set( pl_w ) ;
+		pl_sp_ef_set( pl_w ) ;
+		pl_gauge_add( pl_w, 8 ) ;
+		lw->hoover_out = 0 ;
+		lw->wait_timer = strike_wait_tbl[2] ;
+		lw->strike_flash = STRIKE_FLASH ;
+		ef_color_set( pl_w, 0, 4, 1 ) ;
+		pl_char_set2( pl_w, Char_Change, 3, 1 ) ;	/* from its second frame, as strike_pose_ck */
+		break ;
+	case 1:
+		if( -- lw->wait_timer == strike_wait_tbl[2] - strike_voice_wait_tbl[2] ) pl_voice_req( pl_w, strike_voice_tbl[2] ) ;
+		if( lw->wait_timer > 0 ) break ;
+		pl_w->routine_2 ++ ;
+		lw->wait_timer = HOOVER_ASSIST_MAX ;
+		if( !Shl38_set( pl_w, SHL38_HOOVER_ASSIST, 0 ) ) lw->hoover_out = 1 ;
+		break ;
+	case 2:
+		if( lw->hoover_out || -- lw->wait_timer <= 0 ) pl_stand_ret( pl_w ) ;
+		break ;
+	}
+}
+
+/* who is large: the characters whose standing body boxes (data/hit_XX.c, data/frame_boxXX.c, Char_Stand 0) are at least
+   115 dots high and 90 wide: Colossus 115x90, Zangief 117x92, Hulk 117x118, Thanos 128x111, Juggernaut 129x134,
+   Blackheart 152x99, Sentinel 155x114. The tall but slim ones (Magneto 130x76, Doctor Doom 124x78, Anakaris 120x80,
+   Sabretooth 117x77) and everyone else are small or medium */
+static const Uint8 kick_large_tbl[] = {
+	PL_ZANGIEF, PL_HULK, PL_JUGGERNAUT, PL_COLOSSUS, PL_SENTINEL, PL_BLACKHEART, PL_THANOS,
+} ;
+
+/****************************************************************/
+/*			Whether the second hit of the ground Captain Kick	*/
+/*			with HK passes over the fighter dm_w (the user,		*/
+/*			2026-12-25): one on the ground, crouching or not	*/
+/*			large, whom the knee has not touched. It neither	*/
+/*			hits him nor is guarded. One in the air, a large	*/
+/*			one standing and one the knee touched, on hit or	*/
+/*			on guard, are struck as ever						*/
+/****************************************************************/
+int pl38_kick_over_ck( const PLAYER_WORK *at_w, const PLAYER_WORK *dm_w )
+{
+	unsigned i ;
+
+	if( at_w->chain_no != CHAIN_PL || at_w->pl_type != PL_CAPTAIN_COMMANDO || at_w->atck_no != pl38_at_kick_h_last || dm_w->chain_no != CHAIN_PL ) return 0 ;
+	if( dm_w->pl_stance == STANCE_AIR || PL38_LW( at_w )->kick_touch & 1 << dm_w->work_no ) return 0 ;
+	if( dm_w->pl_stance == STANCE_CROUCH ) return 1 ;
+	for( i = 0 ; i < sizeof( kick_large_tbl ) ; i ++ ){
+		if( dm_w->pl_type == kick_large_tbl[i] ) return 0 ;
+	}
+	return 1 ;
+}
+
+/****************************************************************/
+/*			The hit check's word that at_w has touched dm_w:	*/
+/*			the knee of Captain Kick with HK keeps whom			*/
+/****************************************************************/
+void pl38_hit_touch( PLAYER_WORK *at_w, const PLAYER_WORK *dm_w )
+{
+	if( at_w->chain_no != CHAIN_PL || at_w->pl_type != PL_CAPTAIN_COMMANDO || at_w->atck_no != pl38_at_kick_h || dm_w->chain_no != CHAIN_PL ) return ;
+	PL38_LW( at_w )->kick_touch |= ( Uint8 )( 1 << dm_w->work_no ) ;
+}
+
 static void kick_init( PLAYER_WORK *pl_w );
 static void kick_wait( PLAYER_WORK *pl_w );
 static void kick_rise( PLAYER_WORK *pl_w );
@@ -1792,7 +1878,7 @@ static void kick_init( PLAYER_WORK *pl_w )
 		pl_w->spd.x = pl_w->spd.y = pl_w->acc.x = pl_w->acc.y = 0.0f ;	/* he hangs for the knee's start */
 	} else sp_stand_set( pl_w ) ;
 	pl_gauge_add( pl_w, 10 ) ;
-	no = !pl_w->atck_level ? 81 : 83 ;
+	no = !pl_w->atck_level ? 81 : pl38_at_kick_h ;
 	pl_w->atck_no = no ;
 	HIT_RESET( pl_w ) ;
 	if( pl_w->pl_sp_type == pl38_sp_jkick ) pl_char_set( pl_w, Char_Special, 41 + ( pl_w->atck_level != 0 ) ) ;
@@ -1864,7 +1950,7 @@ static void kick_rise( PLAYER_WORK *pl_w )
 		   the kick missed (the user, 2026-12-15); after a hit it flies as the ground one does. A guarded knee keeps
 		   the dive */
 		dive = pl_w->pl_sp_type == pl38_sp_jkick && !( pl_w->hit_flag && !( pl_w->hit_flag & HR_GUARD ) ) ;
-		no = !pl_w->atck_level ? 84 : pl_w->pl_sp_type == pl38_sp_jkick ? pl38_at_jkick_h_last : 86 ;
+		no = !pl_w->atck_level ? 84 : pl_w->pl_sp_type == pl38_sp_jkick ? pl38_at_jkick_h_last : pl38_at_kick_h_last ;
 		pl_w->atck_no = no ;
 		HIT_RESET( pl_w ) ;
 		i = pl_w->atck_level * 4 + ( dive ? 8 : 0 ) ;
@@ -2513,7 +2599,7 @@ void pl38_sp_assist( PLAYER_WORK *pl_w )
 		pl_w->atck_level = 1 ;
 		break ;
 	case 2:
-		pl_w->pl_sp_type = pl38_sp_kick ;
+		pl_w->pl_sp_type = pl38_sp_hoover ;
 		pl_w->atck_level = 1 ;
 		break ;
 	}
@@ -2535,6 +2621,7 @@ void pl38_sp_zero( PLAYER_WORK *pl_w )
 		break ;
 	case 2:
 		pl_w->pl_sp_type = pl38_sp_kick ;
+		PL38_LW( pl_w )->kick_touch = PL38_KICK_ALL ;	/* the counter's kick passes over no one */
 		pl_w->atck_level = 1 ;
 		break ;
 	}

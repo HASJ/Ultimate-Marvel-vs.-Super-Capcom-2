@@ -27,8 +27,12 @@
  *             them, `settings_hash` in net_play.c), the joiner without: the host refuses the hello and the joiner says
  *             the two sides run with different MVC2_ switches; no session starts.
  *
- *   test_netplay_gekko [--report FILE] [rollback|delay|lag|desync|stress|trace|patch|patch_old|patch_mix|play_mix ...]
+ *   test_netplay_gekko [--game DIR] [--report FILE] [rollback|delay|lag|desync|stress|trace|patch|patch_old|patch_mix|play_mix ...]
  *                                                                                   (default: all)
+ *
+ * With --game the game is that of DIR, a run folder that mvc2_test prepared, and exit code 2 says that a
+ * game could not be started or did not end in time, which is no verdict.
+ * Such a folder has the default patch alone, so patch_old cannot be played there.
  *
  * Each run ends by writing a report (FILE, or report.txt in the scratch folder; the last line printed says where) in
  * two sections: "Results" (deterministic: each scenario and each of its checks, PASS or FAIL, no count that depends on
@@ -158,7 +162,8 @@ typedef struct {
     int sums[2], nonzero[2], compared;
 } Outcome;
 
-static char *g_repo;
+static char *g_repo, *g_dist;
+static const char *g_game; /* --game's folder, or NULL */
 
 static bool has(const char *log, const char *text)
 {
@@ -290,7 +295,10 @@ static char *side_log(const Run *r, int i)
  * ports/build/gen/patch_api/patch_id.txt names, and the first other. NULL when there is none. Malloc'ed. */
 static char *patch_default_id(void)
 {
-    char *p = np_join(g_repo, "ports\\build\\gen\\patch_api\\patch_id.txt"), *t = np_read_text(p), *e;
+    char *p, *t, *e;
+    if (g_game) return np_game_patch(g_game);
+    p = np_join(g_repo, "ports\\build\\gen\\patch_api\\patch_id.txt");
+    t = np_read_text(p);
     free(p);
     if (!t) return NULL;
     for (e = t + strlen(t); e > t && (e[-1] == '\n' || e[-1] == '\r' || e[-1] == ' '); e--) e[-1] = 0;
@@ -299,7 +307,7 @@ static char *patch_default_id(void)
 
 static char *patch_older_id(const char *dflt)
 {
-    char *dir = np_join(g_repo, "ports\\build-dist\\patches"), *r = NULL;
+    char *dir = np_join(g_dist, "patches"), *r = NULL;
     StrList l = util_list_dir(dir, "umvsc2-*");
     for (size_t i = 0; i < l.n && !r; i++)
         if (!dflt || strcmp(l.v[i], dflt) != 0) r = util_xstrdup(l.v[i]);
@@ -354,9 +362,8 @@ static void scenario_run(const Scenario *s, const char *tmp, const char *frames,
             args[nargs++] = "--patch";
             args[nargs++] = pid[i];
         }
-        char *dist = np_join(g_repo, "ports\\build-dist"), *exe = np_join(dist, "mvc2dc.exe");
-        started = np_spawn_mvc2dc(exe, dist, r.cfg[i], args, nargs, env, nenv, &r.proc[i], &err);
-        free(dist);
+        char *exe = np_join(g_dist, "mvc2dc.exe");
+        started = np_spawn_mvc2dc(exe, g_dist, r.cfg[i], args, nargs, env, nenv, &r.proc[i], &err);
         free(exe);
         if (started && i == 0 && sides == 2) np_sleep(1.0);
     }
@@ -544,6 +551,8 @@ int main(int argc, char **argv)
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--report") == 0 && i + 1 < argc) {
             report = argv[++i];
+        } else if (strcmp(argv[i], "--game") == 0 && i + 1 < argc) {
+            g_game = argv[++i];
         } else if (nnames < (int)N(names)) {
             names[nnames++] = argv[i];
         }
@@ -555,6 +564,7 @@ int main(int argc, char **argv)
         frames = fbuf;
     }
     g_repo = np_repo_root();
+    g_dist = g_game ? util_xstrdup(g_game) : np_join(g_repo, "ports\\build-dist");
     tmp = np_mkdtemp("umvsc2_netgekko_");
     report_path = report ? util_xstrdup(report) : np_join(tmp, "report.txt");
     out = util_xcalloc((size_t)nnames, sizeof *out);
@@ -593,5 +603,5 @@ int main(int argc, char **argv)
     }
     if (keep && *keep) printf("[NETGEKKO] logs and config folders kept in %s\n", tmp);
     printf("[NETGEKKO] %s: %d of %d scenarios failed\nreport: %s\n", failed ? "FAIL" : "PASS", failed, nnames, report_path);
-    return failed ? 1 : 0;
+    return !failed ? 0 : g_game && np_no_verdict() ? 2 : 1;
 }

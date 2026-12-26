@@ -751,6 +751,7 @@ static void act_dash( PLAYER_WORK *pl_w )
 {
 	if( pl_w->pl_type != PL_ZANGIEF ) pl_w->catch_atck_ng_timer = 5 ;
 	if( pl_w->pl_type == PL_BLACKHEART && !pl_w->cg_prm ) goto dash ;
+	if( pl27_dash_first( pl_w ) ) goto dash ;	/* Ken's paid dash cancel: its first frame is the dash's */
 	if( pl_dash_set( pl_w ) ) return ;
 	if( pl_sjump_set( pl_w ) ) return ;
 	if( !pl_w->fly_flag ){
@@ -779,6 +780,7 @@ dash:
 static void act_back_dash( PLAYER_WORK *pl_w )
 {
 	if( pl_w->pl_type == PL_SHUMA_GORATH || ( pl_w->pl_type == PL_BLACKHEART && !pl_w->cg_prm ) ) goto dash ;
+	if( pl27_dash_first( pl_w ) ) goto dash ;
 	if( pl_dash_set( pl_w ) ) return ;
 	if( pl_sjump_set( pl_w ) ) return ;
 	if( pl_cmd_atck_ck( pl_w ) ) return ;

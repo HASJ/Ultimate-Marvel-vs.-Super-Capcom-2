@@ -1,0 +1,11 @@
+name     netplay-gekko
+asks     Do the two sides of the game's own netplay session agree, and are sides that differ refused?
+kind     check
+# Not here: patch_old, which wants a second patch; a run folder has the build's alone.
+parts    rollback delay lag desync stress trace patch patch_mix play_mix
+run      test_netplay_gekko --game {dist} --report {out}/report.txt {part}
+reads    game:shared game:all
+reads    dist:sections/** dist:paintings/** dist:movelists/**
+when     merge
+limit    10 min
+pc       3 at once

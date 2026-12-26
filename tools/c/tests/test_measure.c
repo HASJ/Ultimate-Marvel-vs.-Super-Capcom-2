@@ -495,12 +495,13 @@ static void out_dir_cli(const ProcOptions *options, const char *measure_utf8, co
                   util_write_text(try_file, GEN_RES_MAGIC "\nRES\t00\told_row\tOK\t1\t1\t1\t1\t+1\t+1\t\n");
     CHECK(seeded);
     for (size_t i = 0; seeded && i < sizeof dirs / sizeof *dirs; i++) {
-        /* the first run also passes --p2 (written short, handed to the game as "03,05,27"), the second does not */
-        char *dir_utf8 = proc_utf8_from_ansi(dirs[i]);
+        /* the first run also passes --p2 (written short, handed to the game as "03,05,27"), --p1 and --dist with the
+         * folder that is used without it; the second does not */
+        char *dir_utf8 = proc_utf8_from_ansi(dirs[i]), *dist_utf8 = util_path_join(root_utf8, "ports/build-dist");
         const char *argv[] = {measure_utf8, "--repo-root", root_utf8, "--moves", "00:norm_5lp", "--out-dir", dir_utf8,
-                              "--p2", "3,5,27"};
+                              "--p2", "3,5,27", "--p1", "0,27", "--dist", dist_utf8};
         int code = -1;
-        char *out = run_cli(options, argv, i == 0 ? 9 : 7, 0, &code);
+        char *out = run_cli(options, argv, i == 0 ? sizeof argv / sizeof *argv : 7, 0, &code);
         if (out) {
             CHECK_INT_EQ(code, 0);
             CHECK(strstr(out, i == 0 ? "job paths; MVC2_MEASURE_P2 03,05,27\n" : "job paths; MVC2_MEASURE_P2 unset\n") != NULL);
@@ -514,6 +515,20 @@ static void out_dir_cli(const ProcOptions *options, const char *measure_utf8, co
         CHECK(now && !strcmp(now, kept));
         free(now);
         free(dir_utf8);
+        free(dist_utf8);
+    }
+    { /* --dist: no other game is started than the one in that folder; --p1 wants two ids */
+        static const char *const bad[][2] = {{"--dist", "no such folder"}, {"--p1", "00"}, {"--p1", "00,3b"}, {"--dist", ""}};
+        for (size_t i = 0; i < sizeof bad / sizeof *bad; i++) {
+            const char *argv[] = {measure_utf8, "--repo-root", root_utf8, "--moves", "00:norm_5lp", bad[i][0], bad[i][1]};
+            int code = -1;
+            char *out = run_cli(options, argv, sizeof argv / sizeof *argv, 2, &code);
+            if (out) {
+                CHECK_INT_EQ(code, 2);
+                CHECK(strstr(out, "batch ") == NULL);
+            }
+            free(out);
+        }
     }
     /* a --p2 that is not three hex ids 00 to 3a is a usage error before anything runs */
     static const char *const bad_teams[] = {"03,05,3b", "03,05", "03,05,27,00", "03,,27", "003,05,27", "03,05,2g", ""};

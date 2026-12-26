@@ -1,0 +1,11 @@
+name     dat-flash
+asks     Does a delayed tag in Akuma's assist flash, change the point and take the gauge as it should?
+kind     check
+parts    1 2                       # Akuma's assist slot
+run      python ports/tools/dat_flash_check.py --game {dist} --slot {part} {out}
+team     2c with 1e,27 against 00,05,27
+reads    game:shared game:team
+reads    dist:sections/** dist:paintings/**
+when     change
+limit    1 min
+pc       2 at once

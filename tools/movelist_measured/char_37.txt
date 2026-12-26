@@ -25,5 +25,6 @@ RES	37	sp_dynamite:LP	OK	9	1	1	65	Launch	-42		Launch	OTG
 RES	37	sp_dynamite:HP	OK	9	1	1	65	Launch	-42		Launch	OTG
 RES	37	sp_crush:*	OK	24	10	10	28	KD	-20		KD	OTG
 RES	37	sp_vulcan:*	OK	31	1	1	201	KD	-54	st_from_hit,contact_cut,keep_act,keep_rec	KD	DM2
-RES	37	sp_blodia:*	OK	19	11	6	75	KD	-43	st_from_hit	KD	OTG
+STAMP	umvsc2-20000529-9a807bed	5e73c6d7900e14aa	4ab80bfe2a05342b
+RES	37	sp_blodia:*	OK	19	11	6	75	HKD	-43	st_from_hit	HKD	OTG
 RES	37	sp_cyclone:*	OK	26	49	49	28	KD	-26		KD	-

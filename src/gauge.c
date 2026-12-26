@@ -938,7 +938,8 @@ static void hud_fighter( PLAYER_WORK *ew, int style )
 	life.waiting = pl->vital_red_wait ;
 	life.opacity = ew->fade.trnsl ;
 	life.brightness = life.waiting ? 0.5f : 1.0f ;
-	life.assist = ew->routine_2 ? ew->routine_3 : pl->pl_personal ;
+	/* the type picked at the select, also while an extra assist has another: the paint shows that one */
+	life.assist = assist_saved_personal[pl->work_no] >= 0 ? assist_saved_personal[pl->work_no] : pl->pl_personal ;
 	life.paint = gauge_vtx_col_tbl[ew->routine_3][0] ;
 	life.strength = ew->routine_2 ;
 	life.bloom = 0 ;

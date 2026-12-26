@@ -2,8 +2,12 @@
  * netplay: the coordinator server (netplay-server.exe), two game instances through its relay, the replay upload and
  * search, the leaderboard, the signed patch fetch, and a direct serverless P2P match.
  *
- *   test_netplay_e2e              run every step (it starts the server and the game, each hidden, none takes the focus)
+ *   test_netplay_e2e [--game DIR] run every step (it starts the server and the game, each hidden, none takes the focus)
  *   test_netplay_e2e --dump DIR   start nothing: write the byte products of the pure functions into DIR (np_dump)
+ *
+ * With --game the game is that of DIR, a run folder that mvc2_test prepared, and exit code 2 says that a
+ * game could not be started or did not end in time, which is no verdict.
+ * So says it when the server is missing or does not start.
  *
  * Its printed lines, steps, time-outs, environment variables and exit code are the Python's. A failure ends the run as
  * an exception ends the Python's: the games still running are killed, the server is stopped, the temporary directory is
@@ -16,6 +20,7 @@
 #include "netplay_test.h"
 #include "pyre.h"
 #include "sha256.h"
+#include "test_inputs.h"
 
 /* ---- the state a failure has to clean up (the Python's finally blocks and its TemporaryDirectory) ---- */
 
@@ -25,6 +30,8 @@ static struct {
     char *tmp;
     NpChild srv;
     bool srv_live;
+    bool game;   /* --game was given */
+    bool unable; /* the server is missing or did not start */
     NpChild *games[MAX_GAMES];
 } G;
 
@@ -68,7 +75,7 @@ static _Noreturn void fail(const char *type, char *msg)
         fprintf(stderr, "%s\n", type);
     free(msg);
     if (G.tmp) np_rmtree(G.tmp);
-    exit(1);
+    exit(G.game && (G.unable || np_no_verdict()) ? 2 : 1);
 }
 
 #define CHECK(cond, ...)                                                    \
@@ -254,7 +261,8 @@ int main(int argc, char **argv)
 
     repo = np_repo_root();
     ws_root = np_parent(repo);
-    dist_dir = np_join(repo, "ports\\build-dist");
+    G.game = argc == 3 && strcmp(argv[1], "--game") == 0;
+    dist_dir = G.game ? util_xstrdup(argv[2]) : np_join(repo, "ports\\build-dist");
     mvc2dc = np_join(dist_dir, "mvc2dc.exe");
     server_exe = np_join(ws_root, "netplay-server\\bin\\netplay-server.exe");
     if (!util_file_exists(server_exe)) {
@@ -264,6 +272,16 @@ int main(int argc, char **argv)
         server_exe = np_join(up, "netplay-server\\bin\\netplay-server.exe");
         free(up);
     }
+    if (!util_file_exists(server_exe)) { /* or the worktree lies somewhere else: beside the main checkout then */
+        char *err = NULL, *up = test_inputs_beside_main(repo, &err);
+        if (up) {
+            free(server_exe);
+            server_exe = np_join(up, "netplay-server\\bin\\netplay-server.exe");
+        }
+        free(up);
+        free(err);
+    }
+    G.unable = true;
     if (!util_file_exists(mvc2dc)) fail("FileNotFoundError", np_fmt("Missing %s", mvc2dc));
     if (!util_file_exists(server_exe)) fail("FileNotFoundError", np_fmt("Missing %s", server_exe));
 
@@ -335,6 +353,7 @@ int main(int argc, char **argv)
         }
         free(url);
         if (!healthy) fail("RuntimeError", util_xstrdup("netplay-server failed health check"));
+        G.unable = false;
     }
 
     /* 1. Stationary ID registration, mutable display name, Argon2id login */
@@ -434,7 +453,14 @@ int main(int argc, char **argv)
             ProcSpawnOptions opt;
             ProcChild jc;
             unsigned long werr = 0;
+            StrList env = proc_env_current();
+            /* it only hands the link on. If nobody takes it, it goes on as a game: as a test run, which ends by itself
+             * and leaves the umvsc2:// link and the focus alone */
+            proc_env_set(&env, "MVC2_FRAMES", "60");
+            proc_env_set(&env, "SDL_WINDOW_ACTIVATE_WHEN_SHOWN", "0");
             memset(&opt, 0, sizeof opt);
+            opt.env = (const char *const *)env.v;
+            opt.nenv = env.n;
             opt.cwd = dist_dir;
             opt.creation_flags = NP_CREATE_NO_WINDOW;
             opt.show_window = NP_SW_SHOWMINNOACTIVE;
@@ -443,6 +469,7 @@ int main(int argc, char **argv)
                 fail("FileNotFoundError", np_fmt("[WinError %lu] %s", werr, perr));
             proc_wait(&jc, PROC_INFINITE);
             proc_close(&jc);
+            strlist_free(&env);
             free(cfg_posix);
             CHECK0(jc.code == 0);
         }
@@ -720,7 +747,12 @@ int main(int argc, char **argv)
         untrack_kill(&sl_p1);
         if (sl_p2_started) untrack_kill(&sl_p2);
 
-        CHECK(sl_p1.p.code == 0 && sl_p2.p.code == 0, "(%d, %d)", sl_p1.p.code, sl_p2.p.code);
+        if (sl_p1.p.code != 0 || sl_p2.p.code != 0) { /* what each side says of its end */
+            char *f1 = np_join(cfg_sl_p1, "mvc2.log"), *f2 = np_join(cfg_sl_p2, "mvc2.log"), *t1 = np_read_text(f1), *t2 = np_read_text(f2);
+            char *end1 = np_search("NETPLAY_P2P [A-Z]+ .*", t1 ? t1 : "", 0), *end2 = np_search("NETPLAY_P2P [A-Z]+ .*", t2 ? t2 : "", 0);
+            fail("AssertionError", np_fmt("the direct match ended with (%d, %d)\n%s\n%s", sl_p1.p.code, sl_p2.p.code,
+                                          end1 ? end1 : "side 1 says nothing", end2 ? end2 : "side 2 says nothing"));
+        }
         f = np_join(cfg_sl_p1, "mvc2.log");
         sl_log1 = read_text(f);
         free(f);

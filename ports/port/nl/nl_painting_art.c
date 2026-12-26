@@ -1,8 +1,9 @@
 /*
- * nl_painting_art.c  The paintings' pictures made, by a thread (nl_painting.c)
+ * nl_painting_art.c  The fighters' pictures made, by a thread (nl_painting.c)
  *
- * The packed map (tools/c's paint_pack) is unpacked, coloured at its own size, scaled, laid over the glow and dithered to
- * 16 bits, with its smaller levels: a texture for the hyper cut-in and the tag freeze, and one for the team hyper.
+ * A packed map (tools/c's paint_pack) is unpacked, coloured at its own size, scaled, laid over its backdrop and dithered to
+ * 16 bits, with its smaller levels. The faces come from the calm painting; the others from the shouting drawing, or from
+ * the painting too for a fighter without one.
  *
  * With the parts of the port that keep their memory when the game starts again (mvc2_sys in ports/CMakeLists.txt): the
  * thread may be at work then, and the pictures stay right.
@@ -22,13 +23,24 @@
 #define LEVELS 5            /* the smaller levels */
 #define EVEN 14             /* the filters' bits */
 
-/* The sizes made: the painting's own detail at least, in powers of two for OpenGL 1. half: how much of its width a model
-   gives the texture's first half (obj_dm00's 108 is 71.05 units wide there and 78.16 in the other half), so that a
-   painting keeps its shape on it */
-static const struct { int w, h; float half; } size_of[2] = { { 1024, 2048, 0.4762f }, { 512, 512, 0.5f } };
+/* The sizes made: the drawing's own detail at least, in powers of two for OpenGL 1. frame: which of the file's. half: how
+   much of its width a model gives the texture's first half (obj_dm00's 108 is 71.05 units wide there and 78.16 in the
+   other half), so that a drawing keeps its shape on it */
+static const struct {
+    int w, h, frame;
+    float half;
+} size_of[TURNED] = { [SMALL] = { 1024, 1024, 1, 0.5f }, [FACE_ALPHA ... FACE_GAMMA] = { 256, 256, 2, 0.5f },
+                      [LARGE] = { 1024, 2048, 0, 0.4762f } };
+
+/* a packed file (paint_pack.c): where its frames, its colours and its map are */
+#define FRAMES_AT 24
+#define COLOURS_AT 72
+#define MAP_AT 584
+#define COLOUR_FIXED 0x8000     /* a colour's number is itself a colour, or a section's number */
+#define COLOUR_SECTION 0x4000
 
 PICTURE nl_pictures[PICTURES];
-int nl_painting_on;
+int nl_painting_on, nl_painting_bars;
 static char folder[1024];
 static int running;                 /* the thread */
 
@@ -37,7 +49,10 @@ typedef struct {
     uint8_t* rgb;
 } GLOW;
 
-static GLOW glow[2];
+/* behind the hyper's picture and the small one, and in the life bars the flat colours of the game's own (part 0 of
+   PLxx_FAC.BIN), which tell the assist type */
+static uint8_t flat[3][3] = { { 255, 0, 0 }, { 0, 211, 0 }, { 8, 8, 255 } };
+static GLOW glow[2], flats[3] = { { 1, 1, flat[0] }, { 1, 1, flat[1] }, { 1, 1, flat[2] } };
 static int glow_tried;
 static uint32_t serial;
 
@@ -52,6 +67,7 @@ static float rd_float(const uint8_t* p) {
     return f;
 }
 
+/* a file whole, an empty one too: NULL when it is not there */
 static uint8_t* read_file(const char* name, size_t* n) {
     char path[1200];
     FILE* f;
@@ -62,8 +78,8 @@ static uint8_t* read_file(const char* name, size_t* n) {
     if (f == NULL) {
         return NULL;
     }
-    if (fseek(f, 0, SEEK_END) == 0 && (size = ftell(f)) > 0 && fseek(f, 0, SEEK_SET) == 0 &&
-        (b = malloc((size_t)size)) != NULL) {
+    if (fseek(f, 0, SEEK_END) == 0 && (size = ftell(f)) >= 0 && fseek(f, 0, SEEK_SET) == 0 &&
+        (b = malloc((size_t)size + 1)) != NULL) {
         *n = fread(b, 1, (size_t)size, f);
     }
     fclose(f);
@@ -106,7 +122,7 @@ static void glow_load(void) {
 }
 
 /* What n places of a line `from` long take of it: `taps` neighbours each, from first[] on, by weights of EVEN bits.
-   They take `length` of the line from start on, their first half `half` of it. Cubic, so that the lines stay sharp, and
+   They take `length` of the line from start on (backwards when it is negative), their first half `half` of it. Cubic, so that the lines stay sharp, and
    wider where it shrinks */
 typedef struct {
     int taps;
@@ -120,7 +136,7 @@ static float cubic(float x) {
 }
 
 static int filter_make(FILTER* f, int n, float start, float length, float half) {
-    float wide = length > n ? length / n : 1;
+    float wide = fabsf(length) > n ? fabsf(length) / n : 1;
     int i, k;
     f->taps = (int)ceilf(4 * wide);
     f->first = malloc((size_t)n * sizeof *f->first);
@@ -292,49 +308,63 @@ end:
 }
 
 /* the texture of a picture's texels, for the renderers: they know it by its place and its serial */
-static void texture_set(RD_TEXTURE* t, uint16_t* texels, int w, int h) {
+static void texture_set(RD_TEXTURE* t, uint16_t* texels, int w, int h, int levels) {
     int k;
     memset(t, 0, sizeof *t);
     t->width = w, t->height = h;
     t->format = RD_RGB565;
     t->texels = texels;
     t->serial = ++serial;
-    t->levels = LEVELS;
-    for (k = 1; k <= LEVELS; k++) {
+    t->levels = levels;
+    for (k = 1; k <= levels; k++) {
         texels += (size_t)(w >> (k - 1)) * (size_t)(h >> (k - 1));
         t->mip[k] = texels;
     }
 }
 
-/* a picture's two from its fighter's file; 0 when he has none */
-static int make(PICTURE* pic) {
-    char name[16];
-    size_t n = 0, at = 312, count, i;
-    uint8_t *b, *planes = NULL;
+/* half the large picture, as a negative: its smaller levels, each texel's bits turned */
+static uint16_t* turned_make(const uint16_t* large, uint16_t* texels) {
+    size_t n = 0, i;
+    int k, w = size_of[LARGE].w, h = size_of[LARGE].h;
+    for (k = 1; k <= LEVELS; k++) {
+        n += (size_t)(w >> k) * (size_t)(h >> k);
+    }
+    large += (size_t)w * h;
+    if (texels == NULL && (texels = malloc(n * sizeof *texels)) == NULL) {
+        return NULL;
+    }
+    for (i = 0; i < n; i++) {
+        texels[i] = (uint16_t)~large[i];
+    }
+    return texels;
+}
+
+/* a fighter's file unpacked and coloured, with its frames; 0 when it is not there, or (pic->took[part] 0) not valid */
+static int painting_load(PICTURE* pic, int part, const char* name, PAINTING* p, float frames[3][4]) {
+    size_t n = 0, at = MAP_AT, count = 0, i;
+    uint8_t *b = read_file(name, &n), *planes = NULL;
     uint8_t col[256][3];
-    PAINTING p = { 0 };
-    int k, ok = 0;
-    pic->took = -1;
-    snprintf(name, sizeof name, "PL%02X.PNT", (unsigned)pic->id);
-    b = read_file(name, &n);
+    int k;
     if (b == NULL) {
         return 0;
     }
-    if (!glow_tried) {
-        glow_load();
-    }
-    if (n > at && memcmp(b, "PNT1", 4) == 0 && (int)rd32(b + 4) == pic->id && glow[0].rgb != NULL && glow[1].rgb != NULL) {
-        p.left = (int)rd32(b + 8), p.top = (int)rd32(b + 12);
-        p.w = (int)rd32(b + 16), p.h = (int)rd32(b + 20);
-        if (p.w > 0 && p.h > 0 && p.w <= 4096 && p.h <= 4096) {
-            count = (size_t)p.w * p.h;
+    if (n > at && memcmp(b, "PNT2", 4) == 0 && (int)rd32(b + 4) == pic->id) {
+        p->left = (int)rd32(b + 8), p->top = (int)rd32(b + 12);
+        p->w = (int)rd32(b + 16), p->h = (int)rd32(b + 20);
+        if (p->w > 0 && p->h > 0 && p->w <= 4096 && p->h <= 4096) {
+            count = (size_t)p->w * p->h;
             planes = unpacked(b, n, &at, 4 * count);
-            p.px = malloc(count * sizeof *p.px);
+            p->px = malloc(count * sizeof *p->px);
         }
     }
-    if (planes != NULL && p.px != NULL) {
+    if (planes == NULL || p->px == NULL) {
+        pic->took[part] = 0;
+        free(p->px);
+        p->px = NULL;
+    } else {
         for (k = 0; k < 256; k++) {
-            uint16_t c = pic->edited[k] ? pic->edit[k] : pic->normal[b[56 + k] & 127];
+            unsigned c = b[COLOURS_AT + 2 * k] | (unsigned)b[COLOURS_AT + 2 * k + 1] << 8;
+            c = c & COLOUR_FIXED ? c : c & COLOUR_SECTION && pic->edited[k] ? pic->edit[k] : pic->normal[c & 127];
             col[k][0] = (uint8_t)((c >> 8 & 15) * 17);
             col[k][1] = (uint8_t)((c >> 4 & 15) * 17);
             col[k][2] = (uint8_t)((c & 15) * 17);
@@ -346,42 +376,80 @@ static int make(PICTURE* pic) {
                 uint32_t q = ((255 - t) * lo[k] + t * hi[k]) * a;       /* 255 * 255 * 255 at the most */
                 v |= (q + 32512) / 65025 << 8 * k;
             }
-            p.px[i] = v;
+            p->px[i] = v;
         }
-        for (k = 0, ok = 1; k < 2 && ok; k++) {
-            float frame[4];
-            for (i = 0; i < 4; i++) {
-                frame[i] = rd_float(b + 24 + 16 * k + 4 * i);
-            }
-            pic->texels[k] = frame[2] > 0 && frame[2] < 16384 && frame[3] > 0 && frame[3] < 32768
-                                 ? picture_make(&p, frame, &glow[k], size_of[k].w, size_of[k].h, size_of[k].half, pic->texels[k])
-                                 : NULL;
-            ok = pic->texels[k] != NULL;
-            if (ok) {
-                texture_set(&pic->tex[k], pic->texels[k], size_of[k].w, size_of[k].h);
-            }
+        for (i = 0; i < 12; i++) {
+            frames[i / 4][i % 4] = rd_float(b + FRAMES_AT + 4 * i);
         }
     }
-    pic->took = 0;
-    free(p.px);
     free(planes);
     free(b);
+    return p->px != NULL;
+}
+
+/* a part of a picture; 0 when its fighter has no file for it */
+static int make(PICTURE* pic, int part) {
+    static const uint8_t from[PARTS + 1] = { SMALL, FACE_ALPHA, LARGE, TURNED };    /* turned is made from the large one */
+    char name[16];
+    PAINTING p = { 0 };
+    float f[3][4];
+    int k, ok;
+    pic->took[part] = -1;
+    if (!glow_tried) {
+        glow_load();
+    }
+    snprintf(name, sizeof name, "PL%02X%s.PNT", (unsigned)pic->id, part == PART_FACES ? "" : "S");
+    ok = painting_load(pic, part, name, &p, f);
+    if (part == PART_SMALL) {
+        pic->drawing_bad = !ok && pic->took[part] == 0;
+    }
+    if (!ok && part != PART_FACES) {
+        snprintf(name, sizeof name, "PL%02X.PNT", (unsigned)pic->id);
+        ok = painting_load(pic, part, name, &p, f);
+    }
+    if (ok && (glow[0].rgb == NULL || glow[1].rgb == NULL)) {
+        pic->took[part] = 0;
+        ok = 0;
+    }
+    for (k = from[part]; k < from[part + 1] && ok; k++) {
+        const float* frame = f[size_of[k].frame];
+        const GLOW* behind = k == SMALL ? &glow[1] : k == LARGE ? &glow[0] : &flats[k - FACE_ALPHA];
+        pic->texels[k] = frame[2] > -16384 && frame[2] < 16384 && frame[2] != 0 && frame[3] > 0 && frame[3] < 32768
+                             ? picture_make(&p, frame, behind, size_of[k].w, size_of[k].h, size_of[k].half, pic->texels[k])
+                             : NULL;
+        ok = pic->texels[k] != NULL;
+        if (ok) {
+            texture_set(&pic->tex[k], pic->texels[k], size_of[k].w, size_of[k].h, LEVELS);
+        }
+    }
+    if (ok && part == PART_LARGE) {
+        pic->texels[TURNED] = turned_make(pic->texels[LARGE], pic->texels[TURNED]);
+        ok = pic->texels[TURNED] != NULL;
+        if (ok) {
+            texture_set(&pic->tex[TURNED], pic->texels[TURNED], size_of[LARGE].w / 2, size_of[LARGE].h / 2, LEVELS - 1);
+        }
+    }
+    free(p.px);
     return ok;
 }
 
 static int thread_main(void* unused) {
+    /* the versus screen comes before the life bars, but not when the fight is up already */
+    static const uint8_t order[2][PARTS] = { { PART_SMALL, PART_FACES, PART_LARGE }, { PART_FACES, PART_SMALL, PART_LARGE } };
     int i;
     (void)unused;
-    for (i = 0; i < PICTURES; i++) {
-        PICTURE* p = &nl_pictures[i];
-        int state = ASKED;
-        if (__atomic_compare_exchange_n(&p->state, &state, MAKING, 0, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE)) {
+    /* the first part of every picture, then the next: what the next screen needs is there before what comes later */
+    for (i = 0; i < PARTS * PICTURES; i++) {
+        PICTURE* p = &nl_pictures[i % PICTURES];
+        int part = order[__atomic_load_n(&nl_painting_bars, __ATOMIC_ACQUIRE)][i / PICTURES], state = ASKED;
+        if (__atomic_compare_exchange_n(&p->state[part], &state, MAKING, 0, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE)) {
             uint64_t from = SDL_GetPerformanceCounter();
-            state = make(p) ? MADE : BROKEN;
+            state = make(p, part) ? MADE : BROKEN;
             if (state == MADE) {
-                p->took = (float)((double)(SDL_GetPerformanceCounter() - from) * 1000. / (double)SDL_GetPerformanceFrequency());
+                p->took[part] =
+                    (float)((double)(SDL_GetPerformanceCounter() - from) * 1000. / (double)SDL_GetPerformanceFrequency());
             }
-            __atomic_store_n(&p->state, state, __ATOMIC_RELEASE);
+            __atomic_store_n(&p->state[part], state, __ATOMIC_RELEASE);
             i = -1;
         }
     }
@@ -390,6 +458,7 @@ static int thread_main(void* unused) {
 }
 
 void nl_painting_start(void) {
+    const char* rate = host_env_str("MVC2_FPS");
     if (!__atomic_exchange_n(&running, 1, __ATOMIC_ACQ_REL)) {
         SDL_Thread* t = SDL_CreateThread(thread_main, "paintings", NULL);
         if (t != NULL) {
@@ -398,9 +467,9 @@ void nl_painting_start(void) {
             __atomic_store_n(&running, 0, __ATOMIC_RELEASE);
         }
     }
-    /* a scripted run (MVC2_FRAMES) goes on when they are made: its frames may take no time at all, and its shots must be
-       the same each run */
-    while (host_scripted_run() && __atomic_load_n(&running, __ATOMIC_ACQUIRE)) {
+    /* a scripted run (MVC2_FRAMES) and a measuring one go on when they are made: their frames may take no time at all, and
+       their shots must be the same each run. One at a rate of its own (MVC2_FPS) does not wait, as a player's game: it shows what is late */
+    while ((host_scripted_run() || cli_get_opt("measure-movelist") != NULL) && atof(rate != NULL ? rate : "0") <= 0 && __atomic_load_n(&running, __ATOMIC_ACQUIRE)) {
         SDL_Delay(1);
     }
 }

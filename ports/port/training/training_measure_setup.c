@@ -19,12 +19,15 @@
 #include "patch_dll.h"
 #include "rd.h"
 #include "replay.h"
+#include "savestate.h"
 #include "sdl_front.h"
 #include "training.h"
 #include "training_dummy.h"
 #include "training_measure_fmt.h"
 #include "training_measure_int.h"
 #include "training_persist.h"
+
+extern void sdl_audio_notify_rollback(void);
 
 /* ------------------------------------------------------------------ setup */
 
@@ -275,6 +278,98 @@ static void tm_auto_gauge(int on) {
     }
 }
 
+void tm_resets_drop(void) {
+    int i;
+    for (i = 0; i < TM_RESETS; i++) {
+        savestate_free(g_tm.resets[i].st);
+    }
+    memset(g_tm.resets, 0, sizeof g_tm.resets);
+}
+
+/* the reset as the game does it: some 330 to 400 frames of the round's restart */
+static void tm_reset_run(int place, int swap, int gauge) {
+    tm_auto_gauge(gauge);
+    g_tm.api->request_reset(place, swap);
+    g_tm.f_reset += (unsigned long)training_run_pending_reset();
+}
+
+/* The reset of a pass. The restart is most of a measurement's frames and always ends in the same few states, so each is run once:
+   the first reset of a kind loads the state kept at the boot (g_tm.clean), runs the restart and keeps the state it leaves; the later
+   ones load that. The kind (the key) is everything that reaches the game before the restart and decides what it leaves: the
+   placement, the swap, the auto gauge, and whether the turbo bypass is on, as it is after any tick (the first pass of a job, off, goes
+   on from the boot's random numbers and frame counter; the later ones start from the reseeded ones, training_host_frame in
+   src/dc/training_api.c). What the port does around the game (the dummy's options, the pads) is not in the state. With
+   MVC2_MEASURE_FULL_RESET, with no state of the boot, or when a load fails, the restart runs from where the game is. */
+static void tm_reset_fight(int place, int swap, int gauge) {
+    TM_RESET* r = NULL;
+    TM_RESET* old = &g_tm.resets[0];
+    const char* way = "full";
+    int turbo = g_tm.turbo, i;
+
+    if (!g_tm.reset_full && g_tm.clean != NULL) {
+        for (i = 0; i < TM_RESETS; i++) {
+            TM_RESET* e = &g_tm.resets[i];
+            if (e->st != NULL && e->place == place && e->swap == swap && e->gauge == gauge && e->turbo == turbo) {
+                r = e;
+            }
+            if (e->used < old->used) {
+                old = e;
+            }
+        }
+        if (r != NULL && savestate_load(r->st)) {
+            g_tm.auto_gauge = r->auto_gauge;
+            r->used = ++g_tm.reset_clock;
+            tm_traces_arm(0);
+            sdl_audio_notify_rollback(); /* as training_run_pending_reset ends */
+            training_dummy_reset_runtime(0);
+            way = "cached";
+        } else if (savestate_load(g_tm.clean)) {
+            size_t pages = savestate_pool_bytes();
+            if (r == NULL) {
+                r = old;
+            }
+            g_tm.auto_gauge = 1; /* as the boot left it */
+            if (turbo && g_tm.api->set_turbo_bypass != NULL) {
+                g_tm.api->set_turbo_bypass(1);
+            }
+            tm_traces_arm(1);
+            tm_reset_run(place, swap, gauge);
+            if (r->st == NULL) {
+                r->st = savestate_alloc();
+            }
+            if (r->st != NULL && g_tm.api->state() == MVC2_TRAINING_FIGHT && savestate_save(r->st)) {
+                r->place = place;
+                r->swap = swap;
+                r->gauge = gauge;
+                r->turbo = turbo;
+                r->auto_gauge = g_tm.auto_gauge;
+                r->used = ++g_tm.reset_clock;
+                way = "filled";
+                host_log("MEASURE_MOVELIST reset kept place=%d swap=%d gauge=%d turbo=%d: %lu KB of pages more, %lu KB in all", place, swap, gauge, turbo,
+                         (unsigned long)((savestate_pool_bytes() - pages) / 1024u), (unsigned long)(savestate_pool_bytes() / 1024u));
+            } else {
+                savestate_free(r->st); /* not kept: the next reset of this kind runs the restart again */
+                memset(r, 0, sizeof *r);
+                host_log("MEASURE_MOVELIST reset not kept place=%d swap=%d gauge=%d turbo=%d", place, swap, gauge, turbo);
+            }
+        } else {
+            tm_reset_run(place, swap, gauge);
+        }
+    } else {
+        tm_reset_run(place, swap, gauge);
+    }
+    if (way[0] == 'c') {
+        g_tm.n_cached++;
+    } else if (way[1] == 'i') {
+        g_tm.n_filled++;
+    } else {
+        g_tm.n_full++;
+    }
+    if (g_tm.trace) {
+        fprintf(tm_trace_out(), "RESET key=place:%d,swap:%d,gauge:%d,turbo:%d %s\n", place, swap, gauge, turbo, way);
+    }
+}
+
 int tm_reset_and_setup(const TM_JOB* job, int far) {
     const char* setup = job->setup;
     int range = tm_range_tag(setup);
@@ -284,7 +379,6 @@ int tm_reset_and_setup(const TM_JOB* job, int far) {
                 tm_setup_has(setup, TM_TOK_LEFT) ? MVC2_TRAINING_PLACE_LEFT : MVC2_TRAINING_PLACE_RIGHT;
     int f, n;
 
-    tm_auto_gauge(!tm_setup_has(setup, TM_TOK_GAUGE_OFF));
     g_tm.dash_at = 0;
     g_tm.dash_cnt = 0;
     g_tm.dash_wait = 0;
@@ -294,8 +388,8 @@ int tm_reset_and_setup(const TM_JOB* job, int far) {
     g_tm.hover_done = 0;
     g_tm.lie_held = 0;
     g_tm.lie_done = 0;
-    g_tm.api->request_reset(place, tm_setup_has(setup, TM_TOK_SWAP) ? 1 : 0); /* swap: the two change places, so at a wall P1 is the one with his back to it */
-    training_run_pending_reset();
+    /* swap: the two change places, so at a wall P1 is the one with his back to it */
+    tm_reset_fight(place, tm_setup_has(setup, TM_TOK_SWAP), !tm_setup_has(setup, TM_TOK_GAUGE_OFF));
     memset(&g_tm.tr, 0, sizeof g_tm.tr);
     for (f = 0; f < 10; f++) {
         tm_tick(0u);

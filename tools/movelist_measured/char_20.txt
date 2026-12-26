@@ -30,6 +30,7 @@ RES	20	sp_spike:HP	OK	19	4	4	26	KD	-12		KD	-
 RES	20	sp_hellcat:*	OK	-	-	-	26	-	-	non_attack		
 RES	20	sp_dancing:*	OK	12	110	35	41	KD	-28	st_from_hit,contact_cut,keep_act,keep_rec	-	OTG
 RES	20	sp_help:*	OK	2	1	1	172	KD	-17	st_from_hit	KD	Hold
-RES	20	sp_ssand:*	OK	8	3	3	138	KD	-49	st_from_hit	KD	OTG
+STAMP	umvsc2-20000529-9a807bed	dd2f075d0143226b	cc32f012d8110811
+RES	20	sp_ssand:*	OK	8	3	3	138	HKD	-49	st_from_hit	HKD	OTG
 RES	20	sp_delta_air:LK	OK	1	36	32	34	KD	-19		KD	OTG
 RES	20	sp_delta_air:HK	OK	1	37	33	34	KD	-20	far_whiff	KD	OTG

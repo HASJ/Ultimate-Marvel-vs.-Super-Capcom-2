@@ -46,16 +46,19 @@ size_t runner_strip_cr(char *text, size_t len);
 typedef enum { RUNNER_SHARE_OK, RUNNER_SHARE_TIMED_OUT, RUNNER_SHARE_NO_TOTALS, RUNNER_SHARE_BAD_EXIT } RunnerShareProblem;
 RunnerShareProblem runner_share_problem(bool started, bool timed_out, bool has_totals, int exit_code, int reported_failures);
 
-/* The command line of a runner. Owned: --jobs N, --timeout S, --no-times, --exact NAME... (the names up to the next --option).
+/* The command line of a runner. Owned: --jobs N, --timeout S, --no-times, --one-output,
+ * --reads DIR, --reads-file FILE, --exact NAME... and --declared NAME... (the names up to the next --option).
  * Any other --option belongs to a test's own helper process (tools_c_tests editor_data --stream-owner-helper, move_editor_tests
  * app_save --save-helper wait=...): it is not read, selects nothing, sets foreign, and the run stays in this process so the
  * helper sees its own argv. Every other argument is a filter (a substring of suite names), as it always was. */
 typedef struct {
     int jobs, timeout_s; /* 0: not given */
     bool no_times, foreign, have_selector;
-    const char **filters, **exact; /* pointers into argv */
-    size_t nfilters, nexact;
-    const char *error; /* the argument of a missing or bad --jobs/--timeout value */
+    bool one_output;                    /* --one-output: standard error goes where standard output goes */
+    const char *reads, *reads_file;     /* --reads DIR and --reads-file FILE (runner.c); NULL: not given */
+    const char **filters, **exact, **declared; /* pointers into argv */
+    size_t nfilters, nexact, ndeclared;
+    const char *error; /* the option that lacks its value, or the bad value of --jobs or --timeout */
 } RunnerArgs;
 
 bool runner_parse_args(int argc, char **argv, RunnerArgs *a); /* false: a->error */

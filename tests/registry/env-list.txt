@@ -1,0 +1,9 @@
+name     env-list
+asks     Is ports/ENV.md the game's own table of the MVC2_ variables, and has every variable that is used a row?
+kind     check
+run      test_env_list --game {dist} --report {out}/report.txt
+reads    game:shared file:ports/ENV.md
+# It looks for names in the text of all of these.
+reads    file:tools/c/** file:ports/tools/** file:.github/** file:ports/port/** file:src/** file:include/**
+when     change
+limit    1 min

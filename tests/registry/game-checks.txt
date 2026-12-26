@@ -1,0 +1,30 @@
+name     game-checks
+asks     Do the game's own self-checks pass?
+kind     check
+# Each flag of ports/port/sdl/check_flags.h that has a function. A new one stops mvc2_test until it has a line here.
+# Those that the table marks keeps_sound run with the sound emulation on: they compare the sound CPU's state too.
+parts    checks
+without  measure-movelist: it is the measuring run, which measure-cast makes
+without  versus-rec-check: the trainers start their workers with it, so mvc2_test stays out of its way
+without  replay-verify: it needs a replay file, and none is tracked
+without  takeover-test: it needs a replay file, and none is tracked
+run      {dist}/mvc2dc.exe --{part}
+# A part passes with exit code 0 and this text in mvc2.log.
+passes   savestate-check: SAVESTATE_TEST PASS frames=
+passes   patch-check: PATCH_CHECK PASS patch_id=
+passes   training-check: TRAINING_CHECK PASS all
+passes   dummy-check: DUMMY_CHECK PASS all
+passes   vs-names-check: VS_NAMES PASS (
+passes   netplay-match-check: NETMATCH_CHECK PASS (
+passes   replay-chapter-check: REPLAY_CHAPTERS PASS all
+passes   text-check: TEXT_CHECK PASS (
+passes   display-check: DISPLAY_CHECK PASS all
+passes   movelist-check: MOVELIST_CHECK PASS all
+passes   replay-store-check: REPLAY_STORE PASS (
+passes   replay-sets-check: REPLAY_SETS PASS
+passes   input-check: INPUT_CHECK PASS all
+passes   ui-smoke-test: UI_SMOKE_TEST PASS tabs=
+reads    game:shared game:all
+reads    dist:movelists/** dist:sections/** dist:paintings/**
+when     merge                     # savestate-check alone takes two minutes, and any change of the game reaches them
+pc       4 at once

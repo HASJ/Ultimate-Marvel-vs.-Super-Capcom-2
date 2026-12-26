@@ -942,12 +942,22 @@ void pl_catch_pass( PLAYER_WORK *pl_w, PLAYER_WORK *ew )
 /****************************************************************/
 int pl_sp_catch_ck( PLAYER_WORK *pl_w )
 {
+	if( ( pl_w->hit_flag & HR_HIT ) && pl_w != pl_w->em_w->dm_hit_w ) return 0 ;
+	return pl_sp_catch_team_ck( pl_w ) ;
+}
+
+/****************************************************************/
+/*			The same, also when a teammate has hit the			*/
+/*			opponent since (during this hit's stop)				*/
+/****************************************************************/
+int pl_sp_catch_team_ck( PLAYER_WORK *pl_w )
+{
 	PLAYER_WORK *em, *ew ;
 
 	if( !( pl_w->hit_flag & HR_HIT ) ) return 0 ;
 	if( pl_w->em_w->chain_no ) return 0 ;
 	if( pl_w->hit_flag & ( HR_GUARD | HR_ARMOR ) ) return 0 ;
-	if( pl_w != pl_w->em_w->dm_hit_w ) return 0 ;
+	if( pl_w->pl_no != pl_w->em_w->dm_hit_w->pl_no ) return 0 ;
 	em = pl_w->em_w ;
 	if( em->team_no ) return 0 ;
 	if( em->pl_stance == STANCE_DOWN ) return 0 ;

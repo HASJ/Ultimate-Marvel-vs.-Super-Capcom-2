@@ -29,4 +29,5 @@ RES	21	sp_moonsault:LK	OK	16	7	7	4	KD	+12		KD	OTG
 RES	21	sp_moonsault:HK	OK	18	7	7	4	KD	+12		KD	OTG
 RES	21	sp_break:*	OK	33	1	1	55	+8	+9	st_from_hit	Launch	OTG
 RES	21	sp_justice:*	OK	9	77	52	49	KD	-61	far_whiff	KD	OTG
-RES	21	sp_blitz:*	OK	23	15	15	20	KD	-3	far_whiff	KD	-
+STAMP	umvsc2-20000529-9a807bed	2ffbb68b93985e89	03572d0b6fb0aed9
+RES	21	sp_blitz:*	OK	23	15	15	20	HKD	-3	far_whiff	HKD	-

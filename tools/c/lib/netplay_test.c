@@ -417,6 +417,23 @@ bool np_http_bytes(const char *method, const char *url, const void *body, size_t
 
 /* ---- the game ---- */
 
+static bool no_verdict;
+
+bool np_no_verdict(void)
+{
+    return no_verdict;
+}
+
+char *np_game_patch(const char *game)
+{
+    char *dir = np_join(game, "patches"), *id;
+    StrList l = util_list_dir(dir, "umvsc2-*");
+    id = l.n ? util_xstrdup(l.v[0]) : NULL;
+    strlist_free(&l);
+    free(dir);
+    return id;
+}
+
 bool np_spawn_mvc2dc(const char *mvc2dc, const char *dist, const char *cfg, const char *const *args, size_t nargs,
                      const char *const *env_extra, size_t nextra, NpChild *c, char **err)
 {
@@ -454,6 +471,7 @@ bool np_spawn_mvc2dc(const char *mvc2dc, const char *dist, const char *cfg, cons
     if (ok) {
         c->started = true;
     } else {
+        no_verdict = true;
         *err = np_fmt("[WinError %lu] %s", werr, perr ? perr : "CreateProcess failed");
     }
     free(perr);
@@ -466,6 +484,7 @@ bool np_spawn_mvc2dc(const char *mvc2dc, const char *dist, const char *cfg, cons
 bool np_child_wait(NpChild *c, int timeout_s, char **err)
 {
     if (proc_wait(&c->p, timeout_s < 0 ? PROC_INFINITE : (unsigned long)timeout_s * 1000UL)) return true;
+    no_verdict = true;
     *err = np_fmt("Command '%s' timed out after %d seconds", c->repr, timeout_s);
     return false;
 }
