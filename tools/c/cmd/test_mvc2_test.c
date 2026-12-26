@@ -444,11 +444,10 @@ static void project_free(Project *p)
     free(p->build);
 }
 
-/* Runs ninja for one target, or for the default when it is NULL; with save_name, the save happens while a stand-in waits.
+/* Runs ninja; with save_name, the save happens while a stand-in waits.
  * NULL when the build worked, else a text to free. */
-static char *build_target(const Project *p, const char *target, const char *save_name, const char *save_text)
+static char *run_ninja(const Project *p, const char *const *argv, size_t argc, const char *save_name, const char *save_text)
 {
-    const char *const argv[] = {"ninja", target};
     ProcSpawnOptions opt = {0};
     ProcChild ch = {0};
     char *err = NULL, *why = NULL;
@@ -458,7 +457,7 @@ static char *build_target(const Project *p, const char *target, const char *save
     opt.show_window = -1;
     opt.std_nul = true;
     opt.kill_tree_on_close = true;
-    if (!proc_spawn(argv, target ? 2 : 1, &opt, &ch, &err, NULL)) return err ? err : util_xstrdup("ninja does not start");
+    if (!proc_spawn(argv, argc, &opt, &ch, &err, NULL)) return err ? err : util_xstrdup("ninja does not start");
     if (save_name) {
         char *mark = np_join(p->build, "read"), *saved = np_join(p->build, "saved");
         if (!wait_for(mark) || !put(p, save_name, save_text) || !write_file(saved, "", 0))
@@ -473,6 +472,19 @@ static char *build_target(const Project *p, const char *target, const char *save
     if (!why && ch.code != 0) why = np_fmt("ninja ended with code %lu", (unsigned long)ch.code);
     proc_close(&ch);
     return why;
+}
+
+static char *build_target(const Project *p, const char *target, const char *save_name, const char *save_text)
+{
+    const char *const argv[] = {"ninja", target};
+    return run_ninja(p, argv, target ? 2 : 1, save_name, save_text);
+}
+
+/* What cmake --build --clean-first does before the build. */
+static char *clean_it(const Project *p)
+{
+    static const char *const argv[] = {"ninja", "-t", "clean"};
+    return run_ninja(p, argv, N(argv), NULL, NULL);
 }
 
 static char *build_it(const Project *p, const char *save_name, const char *save_text)
@@ -630,6 +642,15 @@ static void build_change_times(Test *t)
                  "an older source copied over it, with every old time: unsure, as the compile is known to have read another");
     put(&p, "part.c", PART_C);
     expect_marks(t, &p, NULL, NULL, ALL_SURE, "saved and built again: sure");
+
+    /* as in a build folder from before it kept what each command read */
+    Sleep(TICK);
+    DeleteFileW(wlink);
+    remove_file(facts);
+    expect_marks(t, &p, NULL, NULL, NOTHING_KNOWN, "a changed link and no facts: a normal build leaves it unsure");
+    why = clean_it(&p);
+    expect_list(t, &p, why ? why : build_it(&p, NULL, NULL), "I a header/part.h, U conf.txt, I main.c, I part.c, I value.txt",
+                "a clean build settles what the commands read, and not what the configure read");
 
     np_bytes_free(&whole);
     free(err);
@@ -1666,7 +1687,9 @@ static void section_stand(Test *t)
     expect(&w, "need says so as well", "need", 0, "game   the installed build does not have your change to src/game.c", NULL, 0);
     expect(&w, "a test that does not read that file is not refused", "run team", 0, "STANDS", "team", 1);
     ok = install(&w, w.root, "src/game.c");
-    expect(&w, "a source that changed during the build: refused", "run game", 3, "src/game.c changed during the build", "game", 1);
+    expect(&w, "a source that may have changed after the build read it: refused, with what to do when a build does not help", "run game", 3,
+           "src/game.c may have changed after the build read it: build again and install|cmake --build ports/build --clean-first and install",
+           "game", 1);
     ok &= install(&w, w.root, NULL);
     expect(&w, "built and installed: due", "need", 0, "game   src/game.c changed since v1", NULL, 0);
     expect(&w, "and it runs", "run game", 0, "PASS game", "game", 2);

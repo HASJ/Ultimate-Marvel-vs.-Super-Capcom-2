@@ -85,7 +85,7 @@ static bool make_list(BuildGraph *g, const char *const *programs, size_t n, cons
         if (unsure <= 10) printf("  %s\n", in.v[i].path);
     }
     if (unsure > 10) printf("  and %u more\n", (unsigned)(unsure - 10));
-    if (unsure) printf("  build again; a file that is still named then must be saved once more before a build\n");
+    if (unsure) printf("  build again; if a file is still named then, build once with --clean-first (one that the configure read: save it again)\n");
     build_inputs_free(&in);
     return ok;
 }
