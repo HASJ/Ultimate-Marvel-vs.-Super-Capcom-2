@@ -51,7 +51,7 @@ typedef struct MlAssist {
     char props[112];
 } MlAssist;
 
-#define ML_TEXT 512
+#define ML_TEXT 1024    /* a trait or a note: the longest shipped is a trait of Captain Commando's, 577 characters */
 
 typedef struct MlPage {
     int id;
