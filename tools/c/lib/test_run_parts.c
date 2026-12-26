@@ -236,7 +236,9 @@ static bool job_begin(Run *r, Job *j)
         strlist_free(&set);
         j->cwd = test_files_native(util_startswith(t->run, "{dist}/") ? j->game : test_tree_root(r->tree));
         j->opt = (ProcOptions){.env = (const char *const *)j->env.v, .nenv = j->env.n, .cwd = j->cwd, .kill_tree_on_close = true,
-                               .use_show_window = true, .show_window = NP_SW_SHOWMINNOACTIVE, .idle_limit_ms = GAME_RUN_IDLE_MS,
+                               .use_show_window = true, .show_window = NP_SW_SHOWMINNOACTIVE,
+                               .priority_class = BELOW_NORMAL_PRIORITY_CLASS, /* the user's own programs come first */
+                               .idle_limit_ms = GAME_RUN_IDLE_MS,
                                .cpu_limit_ms = limit_of(r, j, &j->limit), .timeout_ms = NET_CLOCK_MS};
         names = test_run_names(j->items, j->n);
         say("running %s", names);

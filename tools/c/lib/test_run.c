@@ -171,11 +171,17 @@ static bool as_it_was(void *ctx, const TestRecord *rec)
     return ok;
 }
 
+static bool may_be_as_it_was(void *ctx, const char *inputs)
+{
+    const Now *now = ctx;
+    return test_inputs_may_fit(now->tree, now->known, inputs);
+}
+
 bool test_run_stands(Run *r, const Item *it, TestRecord *out)
 {
     Now now = {r->tree, &it->in};
     if (!test_registry_traced(it->t, it->part)) return test_store_find(r->store, it->t->name, it->part, it->in.key, out);
-    return test_store_match(r->store, it->t->name, it->part, as_it_was, &now, out);
+    return test_store_match(r->store, it->t->name, it->part, may_be_as_it_was, as_it_was, &now, out);
 }
 
 /* Why no result stands, by the inputs of the last one: malloc'ed. */
@@ -1072,8 +1078,6 @@ int test_run_main(const TestRunOptions *o)
     r.flake = o->again && _strnicmp(o->again, "flake:", 6) == 0;
     r.fixed = o->again && _strnicmp(o->again, "fixed:", 6) == 0;
     test_run_asked(r.asked);
-    /* what it starts inherits this: the user's own programs come first */
-    SetPriorityClass(GetCurrentProcess(), BELOW_NORMAL_PRIORITY_CLASS);
     /* and a program that crashes opens no window of Windows, which would take the focus */
     SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
     r.version = test_files_read_text(path);

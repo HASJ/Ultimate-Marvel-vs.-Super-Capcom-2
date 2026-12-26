@@ -33,6 +33,9 @@ typedef struct {
     int64_t written, changed; /* the last write, and the last change of any kind, which no program sets back */
 } TestFileStamp;
 bool test_files_stamp(const char *path, TestFileStamp *out);
+/* Both at once: the stamp is set when the answer is FILE. UNKNOWN also when Windows would not say the stamp. */
+TestFilesState test_files_look(const char *path, TestFileStamp *out);
+bool test_files_same(const TestFileStamp *a, const TestFileStamp *b);
 int64_t test_files_now(void); /* the clock of the stamps: 100 ns units */
 
 /* The names in a folder, sorted; folders (true) or files (false). False when it cannot be listed whole. */

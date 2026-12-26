@@ -65,9 +65,10 @@ char *test_store_memory(const TestStore *s, const char *root);
 bool test_store_find(TestStore *s, const char *test, const char *part, const char *key, TestRecord *out);
 /* The newest record of the part, whatever its inputs. */
 bool test_store_last(TestStore *s, const char *test, const char *part, TestRecord *out);
-/* The newest record of the part that fits says yes to. */
-bool test_store_match(TestStore *s, const char *test, const char *part, bool (*fits)(void *ctx, const TestRecord *r), void *ctx,
-                      TestRecord *out);
+/* The newest record of the part that fits says yes to. may_fit (may be NULL) is asked first, with the text of the record's
+ * inputs, which is neither checked nor taken apart yet: one that it says no to is not looked at any further. */
+bool test_store_match(TestStore *s, const char *test, const char *part, bool (*may_fit)(void *ctx, const char *inputs),
+                      bool (*fits)(void *ctx, const TestRecord *r), void *ctx, TestRecord *out);
 /* The newest record of the part with that version, or whose key begins with it (8 digits at least). */
 bool test_store_named(TestStore *s, const char *test, const char *part, const char *version_or_key, TestRecord *out);
 /* The usual time of a part in seconds: the middle of its last three runs, of each number by itself. */

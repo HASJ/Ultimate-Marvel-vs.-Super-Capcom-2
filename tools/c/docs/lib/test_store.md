@@ -10,6 +10,8 @@ Paths in this page are relative to `tools/c`.
 - A record appears whole or not at all: it is made in `.tmp` of the store and renamed into place.
   A report that is cut off, or inputs whose hash is not the folder's name, are no record: the test runs again.
 - `test_store_match` gives the newest record of a part that a question of the caller says yes to: so a suite that is known by the list of what it read finds any record that still fits ([test_inputs](test_inputs.md)).
+  A first question, on the text of the inputs before it is checked or taken apart, passes over the records of other states quickly.
+- A report is read once: the next question reads it again only when its stamp ([test_files](test_files.md)) is another one.
 - `test_store_last` gives the newest record of a part, which is how `need` can name the file that changed.
 - `test_store_usual` gives the usual time, by the clock and in processor time: the middle of the last three runs.
   A run on the same inputs takes the place of the record before it, which keeps the times of the two runs before.
