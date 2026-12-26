@@ -2085,7 +2085,8 @@ static void sniper_aim( PLAYER_WORK *pl, PL2D_LOCAL_W *lw, int turn )
 
 /*==============================================================*/
 /*			The aim is taken: from here on the opponent can get	*/
-/*			out of its way. Where they are from the middle of	*/
+/*			out of its way (the hyper takes it again as it		*/
+/*			fires, sniper_ray_move). Where they are from the middle of	*/
 /*			his body, near level, below or above, picks the hit	*/
 /*			(from the eye, one standing beside him would be		*/
 /*			below)												*/
@@ -2119,6 +2120,10 @@ static void sniper_ray_move( PLAYER_WORK *ew )
 	if( trail->count && ++trail->age >= PL2D_TRAIL_TICKS ) trail->count = 0 ;
 	now = sniper_step( pl ) ;
 	if( ew->routine_2 == PL2D_SNIPER_GATHER && now == 2 ){
+		if( SNIPER_DATA_OF( pl )->hyper ){	/* aimed after both players have moved: only a guard or invincibility saves the opponent */
+			sniper_lock( pl, lw, SNIPER_DATA_OF( pl ) ) ;
+			pl_char_set2( pl, Char_Special, 21, 3 + lw->sniper_pose ) ;
+		}
 		ew->routine_2 = PL2D_SNIPER_SHOT ;
 		ew->timer0 = 0 ;
 		ew->atck_no = pl->atck_no ;
@@ -2242,6 +2247,7 @@ static void sniper_start( PLAYER_WORK *pl, PL2D_LOCAL_W *lw, const SNIPER_DATA *
 	if( !d->hyper ) sniper_dive_float( pl ) ;
 	if( t < d->lock ) sniper_aim( pl, lw, t < SNIPER_AIM ? 0 : SNIPER_TURN ) ;
 	else if( t == d->lock ) sniper_lock( pl, lw, d ) ;
+	else if( d->hyper && t >= d->open ) sniper_aim( pl, lw, SNIPER_TURN ) ;
 	if( t < SNIPER_AIM ) pl_char_set2( pl, Char_Special, 21, t < SNIPER_AIM - 4 ? 0 : t < SNIPER_AIM - 2 ? 1 : 2 ) ;
 	else if( t < d->lock || t >= d->open ) pl_char_set2( pl, Char_Special, 21, 3 + lw->sniper_pose ) ;
 	else pl_char_set2( pl, Char_Special, 22, t == d->lock || t == d->open - 1 ? 3 : 4 ) ;	/* drawn back, then closed */
