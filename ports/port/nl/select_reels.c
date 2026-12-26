@@ -356,6 +356,17 @@ static void reels(const SELECT_VIEW* view, int reel) {
     sel_pop();
 }
 
+/* the game's PRESS START BUTTON is written over the upper reel's cards: a dark plate under it. Its letters are 12 wide and 16
+   high on the 640 x 480 screen, from x 16 or 400, and a line is 4 */
+static void call(const SELECT_VIEW* view, int side) {
+    float x = sel_across(side ? 400 : 16) - 14, w = sel_across(side ? 616 : 232) + 14 - x;
+    float y = g->reel_y[0], h = fmaxf(g->top, sel_down(view->side[side].call * 4.f + 20)) - y;
+    if (!view->side[side].call) return;
+    sel_box(x, y, w, h, 0xf0060a18);
+    sel_box(x, y, 3, h, sel.parts.player[side]);
+    sel_box(x + w - 3, y, 3, h, sel.parts.player[side]);
+}
+
 /* ---- the sprites: large beside the painting, small and dark at the edge once confirmed, large again when all are */
 static void sprites(const SELECT_VIEW* view, int side) {
     static const float ease[4] = { .3f, .9f, .4f, 1 };
@@ -417,6 +428,9 @@ static void draw(const SELECT_VIEW* view) {
         sel_pop();
     }
     for (int reel = 0; reel < 2; reel++) reels(view, reel);
+    sel_enter(SEL_ON_IN, SEL_MV_ROSTER, 0, 0, 0, 0, 0, 1280, 0);
+    for (int side = 0; side < 2; side++) call(view, side);
+    sel_pop();
     for (int side = 0; side < 2; side++) {
         sel_enter(SEL_ON_IN, SEL_MV_PLATES, side, 0, 0, 0, 0, 1280, tall);
         sprites(view, side);

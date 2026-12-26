@@ -34,6 +34,7 @@ typedef struct {
     void (*draw)(const SELECT_VIEW* view);
 } SEL_SCREEN;
 
+extern const SEL_SCREEN select_ribbon;
 extern const SEL_SCREEN select_globe;
 extern const SEL_SCREEN select_spread;
 extern const SEL_SCREEN select_reels;
@@ -64,6 +65,9 @@ typedef struct {
 extern SEL_STATE sel;
 
 float sel_ms(int at);
+/* where a place of the game's 640 x 480 screen is, in these units */
+float sel_across(float x);
+float sel_down(float y);
 
 /* ---- transforms, alpha, light, depth: each push is undone by a sel_pop */
 void sel_push(void);

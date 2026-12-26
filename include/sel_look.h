@@ -47,6 +47,7 @@ typedef struct {
 	int member;			/* the one being chosen, 0 to 2; 2 too once all are */
 	int layout;			/* sel_look: how its cursor moves, whatever screen is drawn */
 	int handicap;		/* 0 to 4, 2 normal */
+	int call;			/* nobody plays it, and the game writes PRESS START BUTTON for it: the line (disp_line), or 0 */
 	unsigned open[2];	/* the characters that can be chosen, a bit each: a clear bit is a locked one */
 	unsigned free[2];	/* those it can still take: open less its own team's, unless every side may take the same one again */
 	SELECT_MEMBER of[3];

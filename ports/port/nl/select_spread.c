@@ -149,15 +149,13 @@ static void banner(const SELECT_VIEW* view, int side, int i) {
     sel_pop();
 }
 
-/* the light as a banner comes down on its panel. It has no part in the wait for it, in which it would stand at its first key */
+/* the light as a banner comes down on its panel */
 static void flash(int side, int i) {
     static const unsigned light[SEL_THEMES] = { 0xffdff6ff, 0xffffffff, 0xffffe9b8 };
     int full = sel.side[side].full;
-    float first;
     if (!sel.side[side].solid || !sel_moving(SEL_ON_FULL, SEL_MV_FLASH, i, full)) return;
-    first = sel_enter(SEL_ON_FULL, SEL_MV_FLASH, side, i, sel.now, 0, 0, 0, 0).alpha;
-    sel_pop();
-    if (sel_enter(SEL_ON_FULL, SEL_MV_FLASH, side, i, full, 0, 0, 0, 0).alpha < first) sel_fill(light[sel.theme]);
+    sel_enter(SEL_ON_FULL, SEL_MV_FLASH, side, i, full, 0, 0, 0, 0);
+    sel_fill(light[sel.theme]);
     sel_pop();
 }
 

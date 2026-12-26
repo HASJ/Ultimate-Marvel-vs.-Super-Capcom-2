@@ -14,7 +14,7 @@
 #include "rd.h"
 #include "select_choice.h"
 
-/* the screens. One without a file of its own yet has the Ribbon's */
+/* the screens */
 static const SEL_SCREEN* const screens[SELECT_SCREENS] = { NULL, &select_ribbon, &select_globe, &select_spread, &select_reels };
 
 #define LONG_AGO (-1 << 20)
@@ -30,6 +30,7 @@ static int known;           /* there is one, of this scene */
 static int opened;          /* the frame the scene was first drawn in, */
 static int in_back, in_roster, out;     /* its frames and its roster came in, and the way out began: 0 not yet */
 static struct { int member, fighter, colour, at; } wipe[2];
+static float clock_at[3];   /* x, y, size: where the screen has its clock, while a side chooses the speed */
 static struct {
     int on, shadows;
     float x, y, scale, w, alpha, light;
@@ -83,6 +84,14 @@ void sel_depth(int depth) {
 
 float sel_ms(int at) {
     return (sel.now - at) * (1000 / 60.f);
+}
+
+float sel_across(float x) {
+    return (x - SEL_LEFT[sel.aspect]) / SEL_UNIT[sel.aspect];
+}
+
+float sel_down(float y) {
+    return y / SEL_UNIT[sel.aspect];
 }
 
 /* ---- polygons */
@@ -409,6 +418,7 @@ SEL_KEY sel_enter(int when, int what, int side, int member, int at, float x, flo
     sel_push();
     if (m != NULL) {
         float t = ((when == SEL_ON_IN ? entrance(what) : sel_ms(at)) - m->start - m->step * member) / (m->len ? m->len : 1), f;
+        int waits = t < 0;
         const SEL_KEY *a = &m->key[0], *b = a;
         float turn, flip = m->alt && (member & 1) ? -1 : 1;
         t = t < 0 ? 0 : t > 1 ? 1 : t;
@@ -424,6 +434,7 @@ SEL_KEY sel_enter(int when, int what, int side, int member, int at, float x, flo
 #define BETWEEN(what) k.what = a->what + (b->what - a->what) * f
         BETWEEN(x), BETWEEN(y), BETWEEN(sx), BETWEEN(sy), BETWEEN(rot), BETWEEN(alpha), BETWEEN(bright), BETWEEN(reveal);
 #undef BETWEEN
+        if (waits && what == SEL_MV_FLASH) k.alpha = 0;     /* a light is not there before it flashes */
         /* the parts that slide in begin on the screen: they fade in with the backdrop */
         if (when == SEL_ON_IN && what != SEL_MV_BACK) k.alpha *= fminf(fmaxf(entrance(what), 0) / 200, 1);
         turn = k.rot * flip + (k.rot != 0 ? m->turn * member : 0);
@@ -644,7 +655,9 @@ void sel_clock(const SELECT_VIEW* view, float x, float y, float size) {
     const SEL_CLOCK_FACE* c = sel.parts.clock;
     char digits[16] = "\xe2\x88\x9e";
     for (int side = 0; side < 2; side++) {
-        if (view->side[side].in && view->side[side].step == SELECT_SPEED) return;       /* the speeds have its place */
+        if (!view->side[side].in || view->side[side].step != SELECT_SPEED) continue;    /* the speeds have its place */
+        clock_at[0] = x, clock_at[1] = y, clock_at[2] = size;
+        return;
     }
     if (view->timer >= 0) snprintf(digits, sizeof digits, "%02d", view->timer > 99 ? 99 : view->timer);
     sel_layer("clock", x, y, 1, 1, SEL_WHITE);
@@ -662,41 +675,85 @@ void sel_clock(const SELECT_VIEW* view, float x, float y, float size) {
     sel_pop();
 }
 
-/* ---- the scenes' own questions, in a plain form for all screens: a plate a line, its words in the middle */
-static void line_plate(const char* text, float x, float y, float w, int chosen, unsigned colour) {
-    const SEL_NAME_TEXT* n = sel.parts.name;
-    float k = w / 320;
-    if (chosen) sel_box(x - 6, y - 5, w + 12, 40 * k + 10, colour);
-    sel_box(x - 1, y, w + 2, 40 * k, 0xff000000 | (sel.parts.ink & 0xffffff));
-    plate_only(0, x, y, w);
-    sel_text("name", text, x + w / 2, y + n->y * k, n->size * k, (unsigned)n->fill, (unsigned)n->edge, SEL_MIDDLE, w * .6f);
-}
-
-/* the versus: the stage in the middle, each side's handicap on its half */
+/* ---- the scenes' own questions, in one form for all screens */
+/* the versus: a board behind the game's own record of wins, which has both handicaps and the stage's picture in it (x 109 to
+   530, y 60 to 418 of the 640 x 480 screen); over the record what is chosen, and under it the stage's name */
 static void stage(const SELECT_VIEW* view) {
+    static const unsigned title[SEL_THEMES] = { 0xfffcfcff, 0xffff3b30, 0xffffe9b8 };
+    float l = sel_across(94), r = sel_across(546), t = sel_down(18), b = sel_down(472), w = sel_down(220), k = w / 320;
     char text[24] = "RANDOM";
-    float low = sel.height * .885f, mid = sel.height * .52f;      /* under the game's record of wins, and beside it */
     if (view->stage_cursor > 0) snprintf(text, sizeof text, "STAGE %d", view->stage_cursor);
     sel_enter(SEL_ON_IN, SEL_MV_FRAMES, 0, 0, 0, 0, 0, 1280, sel.height);
-    line_plate(text, 480, low, 320, view->step == 0, 0xffffffff);
-    for (int side = 0; side < 2; side++) {
-        float x = side ? 1000 : 40;
-        line_plate("HANDICAP", x, mid + 40, 240, 0, 0);
-        for (int i = 0; i < 5; i++) {
-            float at = x + 120 + (side ? -1 : 1) * (i - 2) * 42;
-            sel_box(at - 17, mid + 86, 34, 22, 0xff000000 | (sel.parts.ink & 0xffffff));
-            sel_box(at - 14, mid + 89, 28, 16, i <= view->side[side].handicap ? sel.parts.player[side] : 0xff40465c);
+    if (sel.theme == SEL_PANEL) {
+        const float ink[4][2] = { { l - 14, t + 2 }, { r + 10, t - 10 }, { r + 16, b + 6 }, { l - 8, b + 12 } };
+        const float paper[4][2] = { { l - 6, t + 8 }, { r + 3, t - 2 }, { r + 8, b - 2 }, { l - 1, b + 4 } };
+        const float yellow[4][2] = { { l + 3, t + 16 }, { r - 6, t + 7 }, { r - 1, b - 10 }, { l + 7, b - 5 } };
+        sel_poly(ink, 4, 0xff0a0812);
+        sel_poly(paper, 4, 0xffffffff);
+        sel_poly(yellow, 4, 0xffffed38);
+        sel_clip_poly(yellow, 4);
+        for (float y = t + 10, row = 0; y < b; y += 13, row++) {
+            for (float x = l + fmodf(row, 2) * 6.5f; x < r; x += 13) sel_box(x - 1.5f, y - 1.5f, 3, 3, 0x500a0812);
         }
+        sel_clip_none();
+    } else if (sel.theme == SEL_JAZZ) {
+        const float edge[4][2] = { { l, t }, { r, t }, { r, b }, { l, b } }, in[4][2] = { { l + 9, t + 9 }, { r - 9, t + 9 }, { r - 9, b - 9 }, { l + 9, b - 9 } };
+        sel_poly(edge, 4, 0xff07121f);
+        sel_line(edge, 4, 3, 0xffd9b36c, 1);
+        sel_line(in, 4, 1.5f, 0xb0d9b36c, 1);
+        for (int i = 0; i < 4; i++) {
+            float x = edge[i][0], y = edge[i][1], p[4][2] = { { x - 10, y }, { x, y - 10 }, { x + 10, y }, { x, y + 10 } };
+            sel_poly((const float(*)[2])p, 4, 0xffffdf9c);
+        }
+    } else {
+        float c = 26;
+        const float edge[8][2] = { { l + c, t }, { r - c, t }, { r, t + c }, { r, b - c }, { r - c, b }, { l + c, b }, { l, b - c }, { l, t + c } };
+        float in[8][2];
+        for (int i = 0; i < 8; i++) in[i][0] = edge[i][0] + (edge[i][0] < 640 ? 6 : -6), in[i][1] = edge[i][1] + (edge[i][1] < sel.height / 2 ? 6 : -6);
+        sel_poly(edge, 8, 0xff0b1330);
+        sel_line(edge, 8, 11, 0xff080815, 1);
+        sel_line(edge, 8, 6, 0xffa8c4e8, 1);
+        sel_line((const float(*)[2])in, 8, 2, 0xff2f6fd0, 1);
     }
+    sel_text("name", "STAGE SELECT", (l + r) / 2, sel_down(47), sel_down(26), title[sel.theme], 0xff080815, SEL_MIDDLE, 0);
+    sel_plate(text, 0, (l + r - w) / 2, sel_down(444) - 20 * k, w);
     sel_pop();
 }
 
+/* one of the speeds: the assists' plate with its first cell only, the two others cut out of its middle */
+static void speed_plate(const char* text, int on, int side, float x, float y, float k) {
+    const SEL_ASSIST_TEXT* a = sel.parts.assist;
+    char number[2] = { (char)('1' + side), 0 };
+    float z = 480 * k / sel.parts.assist_w, cx = x + a->cell * k, out = 2 * a->step * k, middle = cx + a->step * k / 2;
+    float end = x + 480 * k - out + 30, t = y - 30, b = y + 66 * k + 30;
+    sel_clip_poly((const float[4][2]){ { x - 30, t }, { middle, t }, { middle, b }, { x - 30, b } }, 4);
+    sel_layer("assist", x, y, z, z, SEL_WHITE);
+    sel_clip_none();
+    sel_clip_poly((const float[4][2]){ { middle, t }, { end, t }, { end, b }, { middle, b } }, 4);
+    sel_layer("assist", x - out, y, z, z, SEL_WHITE);
+    sel_clip_none();
+    sel_layer(on ? "assist_on" : "assist_cell", x, y, z, z, SEL_WHITE);
+    if (!sel.have) {
+        sel_box(x, y, 480 * k - out, 66 * k, 0xe0101830);
+        sel_box(cx, y + 4 * k, a->step * k - 6 * k, 58 * k, on ? sel.parts.player[side] : 0xff304070);
+    }
+    if (on) {       /* whose choice it is */
+        sel_layer("assist_dot", cx + a->dot[0] * k, y + a->dot[1] * k, z, z, sel.parts.player[side]);
+        sel_layer("assist_ring", cx + a->dot[0] * k, y + a->dot[1] * k, z, z, SEL_WHITE);
+        sel_text("name", number, cx + a->sign[0] * k, y + a->sign[1] * k, a->sign[2] * k, SEL_WHITE, 0xff080815, SEL_MIDDLE, 0);
+    }
+    sel_text("assist", text, cx + a->text_x * k, y + (a->text_y[0] + 3) * k, a->size[0] * 1.6f * k, (unsigned)a->fill[on], (unsigned)a->edge[on],
+             SEL_LEFT_END, a->max * k);
+}
+
+/* the speeds stand in the clock's place, in which no screen has a face or a word */
 static void speed(const SELECT_VIEW* view) {
-    for (int side = 0; side < 2; side++) {
+    float k = clock_at[2] / 145, w = (480 - 2 * sel.parts.assist->step) * k, x = clock_at[0] + (clock_at[2] - w) / 2, y = clock_at[1] + clock_at[2] * .45f;
+    for (int side = 0; side < 2 && clock_at[2] > 0; side++) {
         if (view->side[side].step != SELECT_SPEED || !view->side[side].in) continue;
-        for (int i = 0; i < 2; i++) {
-            line_plate(i ? "TURBO" : "NORMAL", 520, sel.height * .27f + i * 56, 240, view->speed == i, sel.parts.player[side]);
-        }
+        sel_enter(SEL_ON_PICK, SEL_MV_ASSIST, 0, 0, sel.side[side].full, x, y - 68 * k, w, 136 * k);
+        for (int i = 0; i < 2; i++) speed_plate(i ? "Turbo" : "Normal", view->speed == i, side, x, y + (i ? 2 : -68) * k, k);
+        sel_pop();
         return;
     }
 }
@@ -788,7 +845,7 @@ void host_select(const SELECT_VIEW* view) {
     watch(view);
     pen = pens;
     *pen = (PEN){ 1, 0, 0, 1, 0, 0, 1, 1 };
-    clip_count = cut_count = 0, bend.on = 0;
+    clip_count = cut_count = 0, bend.on = 0, clock_at[2] = 0;
     memset(stands, 0, sizeof stands);
     sel_depth(SEL_UNDER);
     sel_fill(0xff000000);

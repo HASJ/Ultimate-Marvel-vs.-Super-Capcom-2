@@ -7,6 +7,7 @@
 #include "select_engine.h"
 
 static const SEL_RIBBON_GEOM* g;
+static int frames_in;       /* they have arrived, and then stay: on the way out they still cover the banners' lower edges */
 
 static void parts(int theme, int aspect, SEL_PARTS* out) {
     g = &sel_ribbon_geom[theme][aspect];
@@ -189,12 +190,14 @@ static void badges(const SELECT_VIEW* view, int side) {
 
 static void draw(const SELECT_VIEW* view) {
     float tall = sel.height;
+    if (sel_moving(SEL_ON_IN, SEL_MV_BACK, 0, 0)) frames_in = 0;
+    else if (!sel_moving(SEL_ON_IN, SEL_MV_FRAMES, 0, 0)) frames_in = 1;
     /* the two sections come and go with the backdrop */
     sel_enter(SEL_ON_IN, SEL_MV_BACK, 0, 0, 0, 0, 0, 1280, tall);
     sel_layerf(0, 0, "back");
     for (int side = 0; side < 2; side++) banners(view, side);
     sel_pop();
-    sel_enter(SEL_ON_IN, SEL_MV_FRAMES, 0, 0, 0, 0, 0, 1280, tall);
+    sel_enter(SEL_ON_IN, frames_in ? SEL_MV_BACK : SEL_MV_FRAMES, 0, 0, 0, 0, 0, 1280, tall);
     sel_layerf(0, 0, "frames");
     sel_pop();
     sel_enter(SEL_ON_IN, SEL_MV_BACK, 0, 0, 0, 0, 0, 1280, tall);

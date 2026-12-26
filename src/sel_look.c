@@ -99,6 +99,9 @@ static void sel_look_side_set( SELECT_SIDE *s, Uint8 side, int scene )
 	s->member = scene == SELECT_PICK && pl_work[side].timer1 < 2 ? pl_work[side].timer1 : scene < SELECT_PICK ? 0 : 2 ;
 	s->layout = sel_look[side] ;
 	s->handicap = pl_work[side].handicap ;
+	/* as entry_wait, entry.c */
+	s->call = !( ( Sys->new_side | Sys->play_side ) >> side & 1 ) && !Sys->ending_flag && !Sys->entry_stop && !Sys->join_flag
+	 && !Sys->no_challenge_flag ? Sys->disp_line : 0 ;
 	for( no = 0 ; no < 2 ; no ++ ){
 		s->open[no] = sel_w.char_open[side][no] ;
 		s->free[no] = sel_w.char_free[side][no] ;
