@@ -14,6 +14,7 @@ declared app_dialogs app_jobs app_save app_test_game
 declared hit_audit                 # the module reads all of src/ with the notes suspended
 declared pl_dat_build              # it looks for a folder data/ above its scratch folder
 declared switch                    # it lists data/ and copies it by itself
+declared trace_compare             # it runs the built trace_compare
 # What the declared suites read: whole folders, too many rather than too few. VERSION is left out, as the suites that read one
 # make their own.
 reads    file:src/** file:include/** file:data/** file:docs/** file:tools/** file:ports/** file:assets/**
@@ -21,7 +22,7 @@ reads    file:README.md file:*.txt file:*.tsv
 reads    dist:disc/** dist:movelists/**
 reads    tool:tools_c_tests tool:move_editor_tests
 # programs that the suites start
-reads    tool:gen_movelists tool:measure_movelists tool:measure_cli_fixture
+reads    tool:gen_movelists tool:measure_movelists tool:measure_cli_fixture tool:trace_compare
 when     merge                     # they take minutes
 limit    900 s for all parts
 pc       alone                     # the runner itself fills the cores
