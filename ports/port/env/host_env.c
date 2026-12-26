@@ -297,7 +297,6 @@ const HOST_ENV_ROW host_env_rows[] = {
     ROW("MVC2_SURVEY_CHARS", LIST, VALUE, TOOL, 0, "test_ground_air_survey: only those characters, 03,27"),
     ROW("MVC2_INPUT_LOG_COLD", STR, VALUE, TOOL, 0, "test_input_log: a cold run, <id>|<stamp path>[|<root>]"),
     ROW("MVC2_DUMP_SAMPLE", NUM, VALUE, TOOL, 0, "the catalog fixture dumper walks every K-th function of a file"),
-    ROW("MVC2_NO_ROUTINE_RUN", BOOL, SET, TOOL, 0, "set by a test of the routine run; nothing reads it"),
     ROW("MVC2_RULE_ROWS_BASELINE", PATH, VALUE, TOOL, 0, "the suite rule_rows_dump compares the 17 rule tables' dump with this folder (from rule_rows_dump --out)"),
 };
 

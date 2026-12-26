@@ -161,7 +161,6 @@ logged at start-up.
 | `MVC2_NET_TEST_DESYNC` | number | the value | port | tests | test runs: this side alone holds left for 30 frames from that frame |
 | `MVC2_NET_TEST_FAIL_OPEN` | number | the value | port | tests | match n's session fails to open |
 | `MVC2_NET_TEST_ROUND30` | switch | set at all | port | tests uncached | a 30-second round at the first match; net_match_check.c sets it itself with _putenv, so it is read every time |
-| `MVC2_NO_ROUTINE_RUN` | switch | set at all | tools |  | set by a test of the routine run; nothing reads it |
 | `MVC2_OBJLOG` | text | the value | port |  | logs the objects drawn |
 | `MVC2_OSC` | text | the value | port |  | HOST or HOST:PORT (9000) that OSC messages go to; off or 0: none; wins over mvc2.cfg's osc |
 | `MVC2_OSC_HOST` | text | the value | port |  | OSC's host; with MVC2_OSC_PORT it replaces MVC2_OSC |
@@ -271,4 +270,4 @@ logged at start-up.
 | `MVC2_WAV` | file or folder | the value | port |  | records the sound to this .wav file (also keeps the sound CPU on in a test run) |
 | `MVC2_WORK_TRACE` | switch | set and not 0 | game |  | logs a WORKFAIL line when the game's work pool is empty (src/hit_work.c); a measuring probe with a trace prints each tick's failures too |
 
-253 names.
+252 names.
