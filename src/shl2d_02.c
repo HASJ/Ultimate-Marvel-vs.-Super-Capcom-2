@@ -105,7 +105,8 @@ static void shl2d_02_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 			return ;
 		}
 		shl2d_02_follow( ew, pl_w ) ;
-		if( !ew->hit_flag ) hit_work_set( ew ) ;
+		if( ( ew->hit_flag & HR_HIT ) && !( ew->hit_flag & ( HR_GUARD | HR_ARMOR ) ) ) pl2d_smash_drag( pl_w, ew ) ;
+		if( !ew->hit_flag && !lw->drag_hits ) hit_work_set( ew ) ;	/* from the drag's start on the hits are his own (smash_drag_hold) */
 		return ;
 	}
 	if( -- ew->timer0 == 0 ){

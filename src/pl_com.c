@@ -10,6 +10,7 @@
 #include "pl1e_def.h"
 #include "pl03_def.h"
 #include "pl05_def.h"
+#include "pl2d_def.h"
 #include "pl2f_def.h"
 #include "pl_act.h"
 #include "pl_unfly.h"
@@ -67,6 +68,7 @@ static Uint8 com_hold_release( PLAYER_WORK *pl_w, Uint16 *com, COM_WORK *cw, Uin
 static Uint8 com_hold_retry( PLAYER_WORK *pl_w, Uint16 *com, COM_WORK *cw, Uint16 sw );
 static Uint8 com_sw_ok( PLAYER_WORK *pl_w, Uint16 *com, COM_WORK *cw, Uint16 sw );
 static Uint8 com_ok( PLAYER_WORK *pl_w, Uint16 *com, COM_WORK *cw, Uint16 sw );
+static Uint8 sp_ok_common_ck( PLAYER_WORK *pl_w, int allow_fly_screen );
 static Uint8 sp_ok_cut_ck( PLAYER_WORK *pl_w );
 static void com_timer_set( PLAYER_WORK *pl_w, COM_WORK *cw );
 static int cpu_renda_ck( PLAYER_WORK *pl_w );
@@ -1580,7 +1582,7 @@ static Uint8 com_ok( PLAYER_WORK *pl_w, Uint16 *com, COM_WORK *cw, Uint16 sw )
 		} else if( attr & COM_HYPER ){
 			if( !sp_ok_hyper_ck( pl_w ) ) return 0 ;
 		} else {
-			if( !sp_ok_ck( pl_w ) ) return 0 ;
+			if( !sp_ok_common_ck( pl_w, pl2d_finisher_ck( pl_w, com[2] ) ) ) return 0 ;
 		}
 	}
 	if( ( attr & COM_AIR ) && pl_w->pl_stance != STANCE_AIR ) return 0 ;

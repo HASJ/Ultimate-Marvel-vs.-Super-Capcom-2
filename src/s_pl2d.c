@@ -4,6 +4,7 @@
 #include "pl_char.h"
 #include "pl_color.h"
 #include "pl_tag.h"
+#include "pl_pds.h"
 #include "pl2d_def.h"
 
 void pl2d_main( PLAYER_WORK *pl_w );
@@ -52,6 +53,20 @@ static Uint16 com_hray[] = { 3, COM_GROUND | COM_HYPER | COM_ALL_SW, pl2d_sp_hra
 
 /* the win pose for each of 16 random numbers */
 static Sint8 win_tbl[16] = { 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1 } ;
+
+/* The drag: from the Smash's first clean hit the opponent stays at one place from him down to the floor */
+#define SMASH_HITS		5		/* its hits, as many as he and his four after-images have without it */
+#define SMASH_HIT_WAIT	3		/* the fewest frames between two of them */
+#define SMASH_HIT_STOP	2		/* the hit stop of those after the first */
+/* the opponent's place from him: ahead, and lower by their height (a flying body is drawn that far above its feet), so
+   that the body is in front of the hit box */
+#define SMASH_OFS_X		DOT_X( 30.0f )
+#define SMASH_OFS_Y( em )	( -( ( em )->size_top * ( em )->scale.y ) )
+#define SMASH_WALL		285.0f	/* the screen's walls, from the camera's eye (pl_wall_ck) */
+/* The Smash cancelled from an air normal that hit */
+#define SMASH_CHASE		12		/* frames he may fly at the opponent */
+#define SMASH_CHASE_X	DOT_X( 20.0f )	/* the speed, at most */
+#define SMASH_CHASE_Y	DOT_Y( 24.0f )
 
 static Sint32 smash_spd_0[12] = {
 	0xfff98000, 0x00000000, 0x0007e000, 0xffff7000,
@@ -200,12 +215,36 @@ static void stare_second_ck( PLAYER_WORK *pl_w )
 }
 
 /*==============================================================*/
+/*			Whether an air normal of his has just hit an		*/
+/*			opponent who is still flying from it				*/
+/*==============================================================*/
+static int smash_combo_ck( PLAYER_WORK *pl_w )
+{
+	PLAYER_WORK *em = pl_w->target_w ;
+
+	if( pl_w->pl_stance != STANCE_AIR || pl_w->act_st != N_NML_ATCK ) return 0 ;
+	if( !( pl_w->hit_flag & HR_HIT ) || ( pl_w->hit_flag & ( HR_GUARD | HR_ARMOR ) ) ) return 0 ;
+	return em->routine_1 == PL_DAMAGE && em->dm_at_w == pl_w && em->pl_stance == STANCE_AIR && em->vital_new ;
+}
+
+/****************************************************************/
+/*			The Smash also cancels the aerial finisher, whose	*/
+/*			flying screen refuses every special move (com_ok,	*/
+/*			src/pl_com.c)										*/
+/****************************************************************/
+int pl2d_finisher_ck( PLAYER_WORK *pl_w, int sp )
+{
+	return pl_w->pl_type == PL_SHUMA_GORATH && sp == pl2d_sp_smash && smash_combo_ck( pl_w ) ;
+}
+
+/*==============================================================*/
 static Uint8 smash_ck( PLAYER_WORK *pl_w )
 {
 	PL2D_LOCAL_W *lw = PL2D_LW( pl_w ) ;
 
 	if( !com_nml_ck( pl_w, com_smash, &pl_w->com_w1 ) ) return 0 ;
 	if( pl_w->jump_com_cnt || lw->power_step ) return 0 ;
+	lw->chase_tm = smash_combo_ck( pl_w ) ? SMASH_CHASE : 0 ;
 	com_sw_set( pl_w, &pl_w->com_w1 ) ;
 	pl_w->routine_1 = PL_NORM ;
 	pl_w->routine_2 = 0 ;
@@ -350,6 +389,7 @@ static void power_color( PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw );
 static void catch_color( PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw );
 static void dive_color( PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw );
 static void punch_color( PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw );
+static void smash_drag_ck( PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw );
 
 /****************************************************************/
 void pl2d_main( PLAYER_WORK *pl_w )
@@ -361,6 +401,7 @@ void pl2d_main( PLAYER_WORK *pl_w )
 	catch_color( pl_w, lw ) ;
 	dive_color( pl_w, lw ) ;
 	punch_color( pl_w, lw ) ;
+	smash_drag_ck( pl_w, lw ) ;
 }
 
 /*==============================================================*/
@@ -1593,6 +1634,10 @@ static void smash_start( PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw );
 static void smash_fly( PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw );
 static void smash_fall( PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw );
 static void smash_homing( PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw );
+static int smash_chase_ck( PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw );
+static void smash_chase( PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw );
+static void smash_drag_hold( PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw );
+static void smash_drag_release( PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw );
 
 /*==============================================================*/
 static void sp_smash( PLAYER_WORK *pl_w )
@@ -1613,6 +1658,9 @@ static void smash_init( PLAYER_WORK *pl_w )
 	pl_w->push_ng_timer = 2 ;
 	lw->unk_06 = 0 ;
 	lw->smash_type = ( pl_w->pl_stance & 2 ) >> 1 ;
+	lw->drag_no = 0 ;
+	lw->drag_hits = 0 ;
+	if( smash_chase_ck( pl_w, lw ) ) pl_w->target_w->fly_screen_flag = 0 ;	/* an aerial finisher's */
 	pl_w->spd.x = 0.0f ;
 	pl_w->spd.y = 0.0f ;
 	pl_w->acc.x = 0.0f ;
@@ -1651,6 +1699,7 @@ static void smash_start( PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw )
 {
 	Sint32 *spd ;
 
+	smash_chase_ck( pl_w, lw ) ;
 	if( pl_char_move( pl_w ) < 0 ){
 		pl_voice_req( pl_w, 21 ) ;
 		if( pl_w->pl_stance == STANCE_AIR ) pl_w->pos.y += DOT_Y( 40.0f ) ;
@@ -1670,18 +1719,23 @@ static void smash_start( PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw )
 		pl_w->hit_flag = pl_w->atck_attr = 0 ;
 		pl_w->unk_1c4 = 0 ;
 		vs_sys_w->atck_cnt[pl_w->pl_no] ++ ;
-		pl_w->atck_attr |= ATR_BACK_POS ;
+		pl_w->atck_attr |= ATR_BACK_POS ;	/* draws in an opponent who guards; one it hits goes forward (smash_forward_set) */
 		pl_w->routine_3 ++ ;
 		pl_w->pl_stance = STANCE_AIR ;
 		pl_char_set( pl_w, Char_Special, 6 ) ;
+		if( lw->chase_tm ){	/* he can hit from the first frame of the flight */
+			lw->smash_type = 1 ;
+			pl_char_set( pl_w, Char_Special, 5 ) ;
+		}
 	}
 }
 
 /*--------------------------------------------------------------*/
 static void smash_fly( PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw )
 {
-	if( pl_w->hit_flag ){
+	if( pl_w->hit_flag && !lw->drag_no ){
 		if( pl_w->hit_flag & HR_GUARD ){
+			lw->chase_tm = 0 ;
 			pl_w->routine_3 ++ ;
 			pl_w->spd.x = -pl_w->spd.x / 4.0f ;
 			pl_w->spd.y = DOT_Y( 6.0f ) ;
@@ -1690,13 +1744,18 @@ static void smash_fly( PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw )
 			return ;
 		}
 	}
-	if( pl_w->pl_sp_type == pl2d_sp_smash ) smash_homing( pl_w, lw ) ;
+	if( smash_chase_ck( pl_w, lw ) ){
+		smash_chase( pl_w, lw ) ;
+		return ;
+	}
+	if( pl_w->pl_sp_type == pl2d_sp_smash && !lw->drag_no ) smash_homing( pl_w, lw ) ;
 	if( !pl_w->cg_type ){
 		pl_w->pos.x += pl_w->spd.x ;
 		pl_w->spd.x += pl_w->acc.x ;
 		pl_w->pos.y += pl_w->spd.y ;
 		pl_w->spd.y += pl_w->acc.y ;
 		if( pl_w->pos.y < pl_w->ground_y ){
+			if( lw->drag_no ) smash_drag_release( pl_w, lw ) ;
 			pl_w->routine_2 ++ ;
 			pl_w->routine_3 = 0 ;
 			pl_w->pl_stance = STANCE_STAND ;
@@ -1709,15 +1768,8 @@ static void smash_fly( PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw )
 			pl_char_set( pl_w, Char_Special, 11 ) ;
 			return ;
 		}
-		if( pl_w->wall_flag && !( pl_w->wall_flag & ( 1 << pl_w->pl_dir ) ) ){
-			pl_w->routine_3 ++ ;
-			pl_w->spd.x = -pl_w->spd.x / 4.0f ;
-			pl_w->spd.y = DOT_Y( 6.0f ) ;
-			pl_w->acc.y = -1.2053571f ;
-			pl_char_set( pl_w, Char_Special, 7 ) ;
-			return ;
-		}
-		pl_char_move( pl_w ) ;
+		if( lw->drag_no ) smash_drag_hold( pl_w, lw ) ;
+		pl_char_move( pl_w ) ;	/* a wall only stops him (pl_wall_ck): he goes on down along it */
 	} else if( pl_char_move( pl_w ) < 0 ){
 		lw->smash_type = 0 ;
 		pl_char_set( pl_w, Char_Special, 9 ) ;
@@ -1763,12 +1815,12 @@ static void smash_end( PLAYER_WORK *pl_w )
 
 /*==============================================================*/
 /*			Turn to home in on the nearest of the other			*/
-/*			side's three characters								*/
+/*			side's three characters: the pose that hits			*/
 /*==============================================================*/
 static void smash_homing( PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw )
 {
 	PLAYER_WORK *em ;
-	int i ;
+	int i, near = 0 ;
 	Float r, dx, dy ;
 
 	em = pl_work ;
@@ -1778,17 +1830,239 @@ static void smash_homing( PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw )
 		r = ( em->size_top + em->size_bottom ) * 2.142857f ;
 		dx = pl_w->pos.x - em->pos.x ;
 		dy = pl_w->pos.y - em->pos.y + DOT_Y( em->size_bottom ) - r ;
-		if( dx * dx + dy * dy < r * r ){
-			if( !lw->smash_type ){
-				lw->smash_type = 1 ;
-				pl_char_set( pl_w, Char_Special, 5 ) ;
-				return ;
-			}
-		} else if( lw->smash_type ){
-			lw->smash_type = 0 ;
-			pl_char_set( pl_w, Char_Special, 9 ) ;
-		}
+		if( dx * dx + dy * dy < r * r ) near = 1 ;
 	}
+	if( near == lw->smash_type ) return ;
+	lw->smash_type = near ;
+	pl_char_set( pl_w, Char_Special, near ? 5 : 9 ) ;
+}
+
+/*==============================================================*/
+/*			Cancelled from an air normal that hit: whether he	*/
+/*			still has the opponent to fly at. The cancelled		*/
+/*			hit's stop goes on, so they hang there until he		*/
+/*			hits												*/
+/*==============================================================*/
+static int smash_chase_ck( PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw )
+{
+	PLAYER_WORK *em = pl_w->target_w ;
+
+	if( !lw->chase_tm ) return 0 ;
+	if( em->routine_1 != PL_DAMAGE || em->dm_at_w != pl_w || em->pl_stance != STANCE_AIR || !em->vital_new ){
+		lw->chase_tm = 0 ;
+		return 0 ;
+	}
+	em->hit_stop = 2 ;
+	return 1 ;
+}
+
+/*==============================================================*/
+static void smash_chase( PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw )
+{
+	PLAYER_WORK *em = pl_w->target_w ;
+	Float dx, dy ;
+
+	lw->chase_tm -- ;
+	dx = em->pos.x - ( pl_w->pl_dir ? SMASH_OFS_X : -SMASH_OFS_X ) - pl_w->pos.x ;
+	dy = em->pos.y - SMASH_OFS_Y( em ) - pl_w->pos.y ;
+	if( dx > SMASH_CHASE_X ) dx = SMASH_CHASE_X ;
+	if( dx < -SMASH_CHASE_X ) dx = -SMASH_CHASE_X ;
+	if( dy > SMASH_CHASE_Y ) dy = SMASH_CHASE_Y ;
+	if( dy < -SMASH_CHASE_Y ) dy = -SMASH_CHASE_Y ;
+	pl_w->pos.x += dx ;
+	pl_w->pos.y += dy ;
+	pl_char_move( pl_w ) ;
+}
+
+/*==============================================================*/
+/*			Whether the opponent is still in the drag's own		*/
+/*			hits: another hit, a knock-out or an escape takes	*/
+/*			them out of it										*/
+/*==============================================================*/
+static int smash_drag_ok( PLAYER_WORK *pl_w, PLAYER_WORK *em )
+{
+	int no = em->dm_atck_no & ATCK_NO_MASK ;
+
+	return em->be_flag && em->routine_1 == PL_DAMAGE && em->dm_at_w == pl_w && em->vital_new
+	 && ( em->dm_no == 1 || em->dm_no == 2 ) && em->pl_stance == STANCE_AIR && no >= 50 && no <= 55 ;
+}
+
+/*==============================================================*/
+/*			An opponent hit by at_w whom the drag does not take	*/
+/*			(knocked out, or a second one) flies the way he		*/
+/*			does: ATR_BACK_POS alone would send them behind him	*/
+/*==============================================================*/
+static void smash_forward_set( PLAYER_WORK *pl_w, PLAYER_WORK *at_w )
+{
+	PLAYER_WORK *em = pl_work + ( 1 >> ( pl_w->pl_no & 1 ) ) ;
+	int i ;
+
+	for( i = 0 ; i < 3 ; i ++, em += 2 ){
+		if( !em->be_flag || em->routine_1 != PL_DAMAGE || em->routine_2 || em->dm_hit_w != at_w || em->dm_at_w != pl_w ) continue ;
+		if( pl_w->pl_dir ? em->back_spd_x < 0.0f : em->back_spd_x > 0.0f ) em->back_spd_x = -em->back_spd_x ;
+		if( !em->vital_new ) PL2D_LW( pl_w )->drag_hits = 1 ;	/* no more hits: the after-images would hold the body in their hit stops */
+	}
+}
+
+/****************************************************************/
+/*			The Smash's first clean hit (at_w: he, or the		*/
+/*			after-image that hit) starts the drag. Its hits are	*/
+/*			spread over the rest of his flight					*/
+/****************************************************************/
+void pl2d_smash_drag( PLAYER_WORK *pl_w, PLAYER_WORK *at_w )
+{
+	PL2D_LOCAL_W *lw = PL2D_LW( pl_w ) ;
+	PLAYER_WORK *em = pl_work + ( 1 >> ( pl_w->pl_no & 1 ) ) ;
+	Float y, spd ;
+	int i ;
+
+	smash_forward_set( pl_w, at_w ) ;
+	if( lw->drag_hits || pl_w->routine_2 != 1 || pl_w->routine_3 != 1 ) return ;	/* one drag a Smash */
+	for( i = 0 ; em->dm_hit_w != at_w || !smash_drag_ok( pl_w, em ) ; em += 2 ){
+		if( ++ i >= 3 ) return ;
+	}
+	lw->drag_no = em->work_no + 1 ;
+	lw->drag_hits = 1 ;
+	lw->chase_tm = 0 ;
+	lw->drag_ofs.x = em->pos.x - pl_w->pos.x ;
+	lw->drag_ofs.y = em->pos.y - pl_w->pos.y ;
+	y = pl_w->pos.y ;
+	spd = pl_w->spd.y ;
+	for( i = 0 ; i < 120 && y > pl_w->ground_y ; i ++ ){
+		y += spd ;
+		spd += pl_w->acc.y ;
+	}
+	lw->drag_wait = i / SMASH_HITS ;
+	if( lw->drag_wait < SMASH_HIT_WAIT ) lw->drag_wait = SMASH_HIT_WAIT ;
+	lw->drag_tm = lw->drag_wait ;
+	lw->smash_type = 1 ;
+	pl_char_set( pl_w, Char_Special, 5 ) ;
+	smash_drag_hold( pl_w, lw ) ;
+}
+
+/*==============================================================*/
+/*			Holds the opponent ahead of him, inside the			*/
+/*			screen's walls (he stops where they do) and above	*/
+/*			the floor, and hits them. Their speed is kept at 0	*/
+/*			under their own gravity, so it does not matter		*/
+/*			which of the two moves first, and one he no longer	*/
+/*			holds falls											*/
+/*==============================================================*/
+static void smash_drag_hold( PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw )
+{
+	PLAYER_WORK *em = &pl_work[lw->drag_no - 1] ;
+	Float x, lo, hi ;
+
+	if( !smash_drag_ok( pl_w, em ) ){
+		lw->drag_no = 0 ;
+		return ;
+	}
+	lw->drag_spd.x = pl_w->spd.x ;
+	lw->drag_spd.y = pl_w->spd.y ;
+	lw->drag_acc.x = pl_w->acc.x ;
+	lw->drag_acc.y = pl_w->acc.y ;
+	lw->drag_ofs.x += ( ( pl_w->pl_dir ? SMASH_OFS_X : -SMASH_OFS_X ) - lw->drag_ofs.x ) / 4.0f ;
+	lw->drag_ofs.y += ( SMASH_OFS_Y( em ) - lw->drag_ofs.y ) / 4.0f ;
+	x = pl_w->pos.x + lw->drag_ofs.x ;
+	lo = scr_work.eye[0].x - SMASH_WALL ;
+	hi = scr_work.eye[0].x + SMASH_WALL ;
+	if( x < lo || x > hi ){
+		x = x < lo ? lo : hi ;
+		pl_w->pos.x = x - lw->drag_ofs.x ;
+	}
+	em->pos.x = x ;
+	em->pos.y = pl_w->pos.y + lw->drag_ofs.y ;
+	if( em->pos.y < em->ground_y + DOT_Y( 4.0f ) ) em->pos.y = em->ground_y + DOT_Y( 4.0f ) ;
+	em->back_spd_x = em->back_spd_y = 0.0f ;
+	em->blow_spd = em->blow_acc = 0.0f ;
+	em->spd.x = em->spd.y = 0.0f ;
+	em->acc.x = 0.0f ;
+	em->acc.y = -1.4732143f ;
+	em->fly_screen_flag = 0 ;
+	em->recover_ng_flag = !( em->pds_strip & PDS_TECH ) ;
+	if( lw->drag_hits < SMASH_HITS && -- lw->drag_tm == 0 ){
+		lw->drag_tm = lw->drag_wait ;
+		lw->drag_hits ++ ;
+		HIT_RESET( pl_w ) ;
+	}
+}
+
+/*==============================================================*/
+/*			Ends the drag: the opponent flies on alone along	*/
+/*			the arc, at the speed and pull he had, into a soft	*/
+/*			knockdown on the floor. From here on the arc is		*/
+/*			theirs, whatever he does next						*/
+/*==============================================================*/
+static void smash_drag_release( PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw )
+{
+	PLAYER_WORK *em = &pl_work[lw->drag_no - 1] ;
+
+	lw->drag_no = 0 ;
+	if( !smash_drag_ok( pl_w, em ) ) return ;
+	if( !em->routine_2 ){	/* the last hit's reaction has not begun: past its first step, which takes the hit's own knock-back */
+		em->routine_2 = 1 ;
+		em->timer1 = 0 ;
+	}
+	em->back_spd_x = em->back_spd_y = 0.0f ;
+	em->blow_spd = em->blow_acc = 0.0f ;
+	em->spd.x = lw->drag_spd.x ;
+	em->spd.y = lw->drag_spd.y ;
+	em->acc.x = lw->drag_acc.x ;
+	em->acc.y = lw->drag_acc.y ;
+	em->recover_ng_flag = !( em->pds_strip & PDS_TECH ) ;
+}
+
+/*==============================================================*/
+/*			The flight has just ended. An opponent his last		*/
+/*			frame of it hit (he and they hit each other at		*/
+/*			once) had no drag: they go straight on along the	*/
+/*			arc instead of flying at him. His own direction		*/
+/*			may have turned with the hit he took				*/
+/*==============================================================*/
+static void smash_trade_ck( PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw )
+{
+	PLAYER_WORK *em = pl_work + ( 1 >> ( pl_w->pl_no & 1 ) ) ;
+	int i, no ;
+
+	for( i = 0 ; i < 3 ; i ++, em += 2 ){
+		no = em->dm_atck_no & ATCK_NO_MASK ;
+		if( !em->be_flag || em->routine_1 != PL_DAMAGE || em->routine_2 || em->dm_at_w != pl_w || no < 50 || no > 55 ) continue ;
+		if( em->back_spd_x * lw->drag_spd.x < 0.0f ) em->back_spd_x = -em->back_spd_x ;	/* one knocked out */
+		lw->drag_no = em->work_no + 1 ;
+		smash_drag_release( pl_w, lw ) ;
+	}
+}
+
+/*==============================================================*/
+/*			Each frame, the hit stop's too and whatever he		*/
+/*			does: his own first hit starts the drag, and the	*/
+/*			opponent is let go once the Smash has ended early	*/
+/*			(a hit on him, a cancel, a tag)						*/
+/*==============================================================*/
+static void smash_drag_ck( PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw )
+{
+	PLAYER_WORK *em ;
+
+	int smash = pl_w->routine_1 == PL_NORM && pl_w->act_st == N_SPECIAL && pl_w->pl_sp_type == pl2d_sp_smash ;
+
+	if( !smash ) lw->chase_tm = 0 ;
+	if( !smash || pl_w->routine_2 != 1 || pl_w->routine_3 != 1 ){
+		if( lw->drag_no ) smash_drag_release( pl_w, lw ) ;
+		else if( lw->arc_flag ) smash_trade_ck( pl_w, lw ) ;
+		lw->arc_flag = 0 ;
+		return ;
+	}
+	lw->arc_flag = 1 ;
+	if( !lw->drag_no ){
+		lw->drag_spd.x = pl_w->spd.x ;
+		lw->drag_spd.y = pl_w->spd.y ;
+		lw->drag_acc.x = pl_w->acc.x ;
+		lw->drag_acc.y = pl_w->acc.y ;
+		if( ( pl_w->hit_flag & HR_HIT ) && !( pl_w->hit_flag & ( HR_GUARD | HR_ARMOR ) ) ) pl2d_smash_drag( pl_w, pl_w ) ;
+		return ;
+	}
+	em = &pl_work[lw->drag_no - 1] ;
+	if( lw->drag_hits > 1 && pl_w->hit_stop > SMASH_HIT_STOP && smash_drag_ok( pl_w, em ) ) pl_w->hit_stop = em->hit_stop = SMASH_HIT_STOP ;
 }
 
 static void devital_init( PLAYER_WORK *pl_w );

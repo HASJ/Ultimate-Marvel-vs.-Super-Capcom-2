@@ -73,7 +73,20 @@ typedef struct PL2D_LOCAL_W {
 	Sint8	col_cnt;		/* the power-up's frames to the next colour; the grab's colour */
 	Sint8	col_no;			/* the power-up's colour; the grab's colour step */
 	Uint8	dive_flag;		/* the heavy kick dives */
+	/* Mystic Smash's drag (smash_drag_hold, src/s_pl2d.c) */
+	Uint8	drag_no;		/* the opponent held to him, its work_no + 1; 0 none */
+	Uint8	drag_hits;		/* hits of the drag so far */
+	Uint8	drag_tm;		/* frames to its next hit */
+	Uint8	drag_wait;		/* frames between two hits */
+	Uint8	chase_tm;		/* cancelled from an air normal that hit: frames left to fly at the opponent */
+	Uint8	arc_flag;		/* he was in the Smash's flight on the last frame: drag_spd and drag_acc hold its arc (smash_trade_ck) */
+	VEC2	drag_ofs;		/* the opponent's place from his */
+	VEC2	drag_spd;		/* the arc: the speed and pull he has now, for the opponent let go on it */
+	VEC2	drag_acc;
 } PL2D_LOCAL_W;
+
+int pl2d_finisher_ck( PLAYER_WORK *pl_w, int sp ) ;
+void pl2d_smash_drag( PLAYER_WORK *pl_w, PLAYER_WORK *at_w ) ;
 
 #define PL2D_LW( pl )	( ( PL2D_LOCAL_W * )&( pl )->tlocal[0] )
 
