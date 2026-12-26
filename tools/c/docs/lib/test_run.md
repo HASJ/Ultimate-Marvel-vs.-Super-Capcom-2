@@ -8,6 +8,7 @@ Paths in this page are relative to `tools/c`.
   - its inputs are taken; a build that lacks a change is refused, and a result that stands is the answer;
   - otherwise it takes the lock of the part and its key, waits if another run has it, and looks at everything again: the other run may have answered it;
   - the command runs in a job of its own, which ends with `mvc2_test`, at Below Normal priority;
+    `mvc2_test` itself keeps the priority it was started with, so `need` and `show` typed by hand work at Normal, and a run in the queue's slot stays at Below Normal: at Below Normal a loaded PC gave the looks no processor time for minutes;
   - the inputs are taken again, and the result is recorded only when they are the same.
 - Exit code 0 of the command is a pass and 1 a failure; both are recorded and stand.
   Any other code, a command that cannot be started, and a file `not-run` in `{out}` (its first line is the reason) are no verdict: nothing is recorded.

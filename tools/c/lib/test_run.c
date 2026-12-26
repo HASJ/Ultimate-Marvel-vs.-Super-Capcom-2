@@ -1050,8 +1050,6 @@ int test_run_main(const TestRunOptions *o)
     r.flake = o->again && _strnicmp(o->again, "flake:", 6) == 0;
     r.fixed = o->again && _strnicmp(o->again, "fixed:", 6) == 0;
     test_run_asked(r.asked);
-    /* what it starts inherits this: the user's own programs come first */
-    SetPriorityClass(GetCurrentProcess(), BELOW_NORMAL_PRIORITY_CLASS);
     /* and a program that crashes opens no window of Windows, which would take the focus */
     SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
     r.version = test_files_read_text(path);
