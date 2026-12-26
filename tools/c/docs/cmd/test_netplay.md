@@ -20,7 +20,7 @@ Paths in this page are relative to `tools/c`.
   `patch` (both sides started with `--patch <the default patch>`, whose DLL is linked from the same `dc.o` as the executable and so shares its state names),
   `patch_old` (both sides on another patch of `ports/build-dist/patches`: each refuses before it connects, in words that name the patch, and no session starts; not with `--game`, as a run folder has the build's patch alone),
   `patch_mix` (the host on the default patch's DLL, the joiner on the executable's own program: the hello carries where the program runs from, so the host refuses it) and `play_mix` (the host with `MVC2_PDS_TEST=1`, one of the 14 switches that change play, the joiner without:
-  the hello carries a hash of them, so the host refuses it);
+  the hello carries a hash of them, so the host refuses it, and is stopped then instead of waiting a minute for another joiner, which `patch_mix` still does);
   each session scenario checks the two `mvc2.log` files (session opened and started, the two sides' data agree, the state list read, no `frame N differs`, `0 desyncs`, an end line, no `can't be kept`, no time-out) and that the two checksum logs agree on every frame both have.
   It ends by writing a report in two sections, Results (each scenario and check, PASS or FAIL, the same on every run) and Run metadata (times, ports, frame, rollback and checksum counts, the build),
   to `FILE` or `report.txt` in its scratch folder (the last line printed says where; `NETGEKKO_KEEP` keeps the logs and `NETGEKKO_FRAMES` sets `MVC2_FRAMES`).
