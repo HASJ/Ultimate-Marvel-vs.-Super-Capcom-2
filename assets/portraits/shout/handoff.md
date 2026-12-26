@@ -51,7 +51,7 @@ The PC is shared: at most 3 agents at a time over all the workflows (the queue t
 - [x] SonSon: rebuilt from the small sketch and the game's picture (`sonson.png` here is her source, scripts in `wt/shout-scratch/sonson`), corrected three times, mapped, two check passes. Never run clean.py for her
 - [x] The game's side: built, two check passes and their repairs, merged into this branch with main's life bar frames (v0.6.86.72.0)
 
-- [/] The registered test `paintings` (`tools/c/build/mvc2_test`, `docs/TESTING.md`) on the build with every drawing, before the merge into main. The user has seen the drawings in the game and approved them ("more than happy... simply perfect", 2026-12-26)
+- [x] The registered test `paintings` (`tools/c/build/mvc2_test`, `docs/TESTING.md`) on the build with every drawing, before the merge into main. The user has seen the drawings in the game and approved them ("more than happy... simply perfect", 2026-12-26)
 
 ## Checklist
 
@@ -123,3 +123,11 @@ The PC is shared: at most 3 agents at a time over all the workflows (the queue t
 - [x] The calm paintings in the life bar portraits, in the player's colours
 - [x] The shouting drawings on the versus/loading screen, in the player's colours
 - [-] The life bar portrait changes with what the fighter is doing
+
+## The way into main (2026-12-26)
+
+The user approved the drawings in the game and chose "the tests this work can break" before the merge. Everything is on `feat/shouting-maps` (v0.6.86.73.0 on), which holds `feat/shouting-port` and main up to v0.6.86.72.0.
+
+- [x] Tests (all of paintings passes; the seven failures are the same as on main), log `wt/shout-scratch/port/final-tests.log`: paintings, fight-hud/looks, netplay-e2e, netplay-gekko, super-tag/tag, then `run --needed`. Failing on main before this work: game-checks/display-check, movelist-check and netplay-match-check; measure-cast/04, 05, 28 and 2d; netplay-e2e; super-tag/tag; tools-fast (Killer Bee preview); compare those with main's records
+- [ ] Merge into local main (its two uncommitted docs are the user's: keep them), build, install into `ports/build-dist`, not pushed
+- [ ] Close the beads `gdyy` and `jrzs`, push the beads, `graphify update`, pull request for the complaint `3utn`, one line to the queue thread (ca2829dc-218d-49fe-9a40-60756d55a953)
