@@ -22,8 +22,8 @@
 
 #define IDS 0x40
 #define KEEP 8              /* the frames a picture is let be after it was last asked for: a renderer may still read it */
-#define SETTLE 30           /* the frames of a versus screen (its white fade and slide) or a life bar in which a late
-                               picture may still take its place; a cut-in's never does */
+#define SETTLE 30           /* the frames of a versus screen (its white fade and slide) or a Classic life bar in which a
+                               late picture may still take its place; a cut-in's never does */
 
 static uint32_t frame_no;
 _Static_assert(RD_AHEAD >= TEXTURES * PICTURES, "a place for each texture");
@@ -190,9 +190,29 @@ void nl_painting_draw(int index, int id, int colour, const uint16_t normal[128])
     draw(index, id, colour, normal, index == NL_PAINTING_HYPER ? LARGE : SMALL, versus ? SETTLE : 0);
 }
 
-void nl_painting_face(int index, int id, int colour, const uint16_t normal[128], int type) {
-    if (type >= 0 && type < 3) {
+void nl_painting_face(int index, int id, int colour, const uint16_t normal[128], int type, int window) {
+    PICTURE* p;
+    int state;
+    if (type < 0 || type > 2) {
+        return;
+    }
+    if (!window) {
         draw(index, id, colour, normal, FACE_ALPHA + type, SETTLE);
+        return;
+    }
+    if (!nl_painting_on || rd_discard || colour < 0 || colour > 5) {
+        return;
+    }
+    p = find(id, colour, normal);
+    if (p == NULL) {
+        nl_painting_want(id, colour, normal);   /* a fight's first frame, drawn ahead of its first request */
+        p = find(id, colour, normal);
+    }
+    state = p != NULL ? state_of(p, PART_FACES) : BROKEN;
+    if (state != BROKEN) {
+        place(index, id, colour, state == MADE, UINT32_MAX);    /* for the log: a late one always takes its place */
+        nl_painting_index = index;
+        nl_painting_texture = state == MADE ? &p->tex[FACE_ALPHA + type] : NULL;
     }
 }
 

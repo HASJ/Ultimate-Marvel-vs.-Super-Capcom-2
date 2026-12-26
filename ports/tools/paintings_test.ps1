@@ -195,17 +195,17 @@ foreach ($n in $six.shots) {
 # the life bars in the four styles, twice as large (the hidden window's own size): player 1's Storm with her sections, her partner Morrigan, player 2's
 $styles = @{
     classic = @{ point = 6, 31.2, 27.6; second = 21, 83, 18.8; other = 606.4, 31.2, 27.6 }
-    chrome = @{ point = 13.4, 17.4, 33.2; second = 24.7, 75.7, 18.6; other = 593.4, 17.4, 33.2 }
-    panel = @{ point = 12.4, 16.4, 35.2; second = 21.7, 77.7, 18.6; other = 592.4, 16.4, 35.2 }
-    jazz = @{ point = 12.4, 13.4, 37.2; second = 20.7, 71.7, 18.6; other = 590.4, 13.4, 37.2 }
+    chrome = @{ point = 8.5, 13.5, 42; second = 24.7, 75.7, 19.6; other = 589.5, 13.5, 42 }
+    panel = @{ point = 10.2, 11.2, 46.3; second = 18.5, 75.6, 25.6; other = 583.5, 11.2, 46.3 }
+    jazz = @{ point = 9.5, 10.5, 43; second = 19.9, 70.9, 20.2; other = 587.5, 10.5, 43 }
 }
 foreach ($k in 'classic', 'chrome', 'panel', 'jazz') {
     Add-Case "life-$k" $bars ($gpu + @{ MVC2_SECTION_COLOURS = $edits; MVC2_SHOTVIEW = '1'; MVC2_RESOLUTION = '2' }) $exe `
         "hud_life = $k", "hud = $($k -eq 'jazz' ? 'arcade' : 'sharp')"
-    $lean = @{ lean = $k -eq 'panel'; apart = .1 }
-    Add-Shows "life bar, $k" "life-$k" 4555 'storm' $stormColour 'life' $styles[$k].point .6 ($lean + @{ assist = 1; edits = $edits })
-    Add-Shows "life bar, a partner's, $k" "life-$k" 4555 'morrigan' 0 'life' $styles[$k].second .6 ($lean + @{ assist = 0 })
-    Add-Shows "life bar, player 2's, $k" "life-$k" 4555 'storm' 0 'life' $styles[$k].other .6 ($lean + @{ assist = 0; left = $false })
+    $look = @{ reach = $k -eq 'panel' ? .3 : .4; apart = .1 }
+    Add-Shows "life bar, $k" "life-$k" 4555 'storm' $stormColour 'life' $styles[$k].point .6 ($look + @{ assist = 1; edits = $edits })
+    Add-Shows "life bar, a partner's, $k" "life-$k" 4555 'morrigan' 0 'life' $styles[$k].second .6 ($look + @{ assist = 0 })
+    Add-Shows "life bar, player 2's, $k" "life-$k" 4555 'storm' 0 'life' $styles[$k].other .6 ($look + @{ assist = 0; left = $false })
 }
 Add-Shows "variable counter, player 2's" 'cross-gpu' 3489 'cyclops' 1 'hyper' (534, 124, 88) .7 @{ left = $false; apart = .1 }
 $checks.Add(@{ check = 'still'; what = "the variable counter's picture, Cyclops behind it"; a = 'cross-gpu'; frames = $cross.shots; arrow = @(, @(534, 124, 88)) })

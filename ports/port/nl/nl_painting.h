@@ -41,8 +41,10 @@ const uint16_t* nl_painting_colours(int id);
 /* the model drawn next shows this fighter: its texture `index` is drawn as his drawing until nl_painting_done, or as the
    game's own while his is not made yet or he has none */
 void nl_painting_draw(int index, int id, int colour, const uint16_t normal[128]);
-/* the same for his face in a life bar, over the colour of his assist type (pl_personal: 0 to 2) */
-void nl_painting_face(int index, int id, int colour, const uint16_t normal[128], int type);
+/* the same for his face in a life bar, over the colour of his assist type (pl_personal: 0 to 2). window: 1 for the bars
+   the port draws itself, which show that colour alone (nl_painting_texture is NULL) while the face is being made; the
+   Classic bars, 0, show the game's picture then */
+void nl_painting_face(int index, int id, int colour, const uint16_t normal[128], int type, int window);
 /* the same for the hyper's or the tag's in a frame that nlInvertScreen turns to its negative: drawn turned, in full
    light, so that it comes out in its own colours */
 void nl_painting_turned(int id, int colour, const uint16_t normal[128]);

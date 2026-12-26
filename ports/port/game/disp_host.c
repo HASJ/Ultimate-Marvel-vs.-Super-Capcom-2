@@ -46,14 +46,14 @@ extern const Uint16 *painting_lines( PLAYER_WORK *w, int *color ) ;	/* sprite_ho
 extern Sint8 assist_saved_personal[6] ;
 
 /* a fighter's face, over the colour of the assist he was picked with: an extra assist lends him another meanwhile */
-static void painting_face( PLAYER_WORK *pl_w )
+static void painting_face( PLAYER_WORK *pl_w, int window )
 {
 	const Uint16 *lines ;
 	int color, no = pl_w - pl_work ;
 
 	if( no < 0 || no >= 6 || !( lines = painting_lines( pl_w, &color ) ) ) return ;
 	nl_painting_face( obj_dm00->obj[FACE_OBJ( no )][9] & 0x1fffff, pl_w->load_type, color, lines,
-		assist_saved_personal[no] >= 0 ? assist_saved_personal[no] : pl_w->pl_personal ) ;
+		assist_saved_personal[no] >= 0 ? assist_saved_personal[no] : pl_w->pl_personal, window ) ;
 }
 
 static void painting_named( PLAYER_WORK *w )
@@ -64,7 +64,7 @@ static void painting_named( PLAYER_WORK *w )
 	if( !obj_dm00 ) return ;
 	for( i = 0 ; i < 6 ; i ++ ){
 		if( w->obj == obj_dm00->obj[FACE_OBJ( i )] ){
-			painting_face( w->master_w ) ;
+			painting_face( w->master_w, 0 ) ;
 			return ;
 		}
 	}
@@ -95,7 +95,7 @@ int hud_replace_named( PLAYER_WORK *w, const FightHud *hud )
 {
 	int n ;
 
-	if( w->obj == obj_dm00->obj[BAR_OBJ( 0 )] || w->obj == obj_dm00->obj[BAR_OBJ( 1 )] ) painting_face( w->master_w ) ;
+	if( w->obj == obj_dm00->obj[BAR_OBJ( 0 )] || w->obj == obj_dm00->obj[BAR_OBJ( 1 )] ) painting_face( w->master_w, 1 ) ;
 	n = gauge_hud_replace( w, hud ) ;
 	nl_painting_done() ;
 	return n ;

@@ -467,9 +467,9 @@ void nl_painting_start(void) {
             __atomic_store_n(&running, 0, __ATOMIC_RELEASE);
         }
     }
-    /* a scripted run (MVC2_FRAMES) goes on when they are made: its frames may take no time at all, and its shots must be
-       the same each run. One at a rate of its own (MVC2_FPS) does not wait, as a player's game: it shows what is late */
-    while (host_scripted_run() && atof(rate != NULL ? rate : "0") <= 0 && __atomic_load_n(&running, __ATOMIC_ACQUIRE)) {
+    /* a scripted run (MVC2_FRAMES) and a measuring one go on when they are made: their frames may take no time at all, and
+       their shots must be the same each run. One at a rate of its own (MVC2_FPS) does not wait, as a player's game: it shows what is late */
+    while ((host_scripted_run() || cli_get_opt("measure-movelist") != NULL) && atof(rate != NULL ? rate : "0") <= 0 && __atomic_load_n(&running, __ATOMIC_ACQUIRE)) {
         SDL_Delay(1);
     }
 }

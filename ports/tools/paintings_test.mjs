@@ -64,8 +64,9 @@ function painting(name, kind, colour, edits, assist) {
 }
 
 // the share of a picture's pixels that are the art's: at is its box on the screen [x, y, width], left: player 1's. fixedOnly:
-// of those in a colour that no palette changes. lean: a life bar's picture leaning by a fifth (Panel Break)
-function share(im, art, frame, kind, at, left, step, { fixedOnly = false, lean = false } = {}) {
+// of those in a colour that no palette changes. reach: how far from its middle a life bar's face is looked at,
+// in its width: the frame's window cuts it (Panel Break's nearest edge is at .34)
+function share(im, art, frame, kind, at, left, step, { fixedOnly = false, reach = .4 } = {}) {
   const [fx, fy, fw, turned] = frame, [x0, y0, w] = at, h = w * shape[kind], d = fw / w
   const m = kind === 'life' ? Math.min(8, Math.max(3, Math.ceil(d))) : 3     // m by m samples a pixel: a small face takes many of the art's
   let n = 0, good = 0
@@ -73,9 +74,9 @@ function share(im, art, frame, kind, at, left, step, { fixedOnly = false, lean =
     if (kind === 'hyper' && w > im.w / 3 && (y < 105 * im.h / 480 || y > 425 * im.h / 480)) continue     // the life bars and the gauges
     const t = (y + .5 - y0) / h
     for (let x = Math.max(0, Math.ceil(x0 - w / 9)); x < Math.min(im.w, x0 + w * 1.1); x += step) {
-      const s = (x + .5 - x0) / w + (lean ? (left ? 1 : -1) * (t - .5) * .2 : 0)
+      const s = (x + .5 - x0) / w
       let u = left ? 1 - s : s      // u 0 is the tip's side
-      if (kind === 'life' ? (u - .5) ** 2 + (t - .5) ** 2 > .16 : u < 0 || u > 1 || kind === 'hyper' ? u < .53 * Math.abs(t - .5) * 2 * .52 + .06 : Math.abs(t - .5) > .44 || Math.min(u, 1 - u) < .06 + .27 * Math.abs(t - .5) * 2) continue
+      if (kind === 'life' ? (u - .5) ** 2 + (t - .5) ** 2 > reach * reach : u < 0 || u > 1 || kind === 'hyper' ? u < .53 * Math.abs(t - .5) * 2 * .52 + .06 : Math.abs(t - .5) > .44 || Math.min(u, 1 - u) < .06 + .27 * Math.abs(t - .5) * 2) continue
       if (turned) u = 1 - u
       let sum = [0, 0, 0], k = 0
       for (let i = 0; i < m * m; i++) {
@@ -125,7 +126,7 @@ const kinds = {
   // that differs most fits far worse (some of them are the same where the picture shows him); with edits, his unedited
   // colours fit far worse too; with mouth, the colours no palette changes are there as well
   shows(c) {
-    const im = bmp(shot(c.a, c.frame)), big = im.w / 640, how = { lean: c.lean }
+    const im = bmp(shot(c.a, c.frame)), big = im.w / 640, how = { reach: c.reach }
     const frame = (c.kind !== 'life' && drawn(c.name) ? loud : calm)[c.kind][c.name]
     const art = (k, edits) => painting(c.name, c.kind, k, edits, c.assist)
     const [own, at] = fit(im, art(c.colour, c.edits), frame, c.kind, c.at.map(v => v * big), c.left, how)

@@ -124,11 +124,11 @@ Test runs show no message boxes and run as fast as they can unless `MVC2_FPS` is
   `paintings` beside the exe; `0` reads none. A fighter's shouting drawing, in the colours he wears, takes the place of
   the game's picture of him in the hyper cut-in, the tag freeze, the team hyper and on the versus screen, and shows in a
   variable counter's stop too, where the game has none; his painting's face takes it in the life bars, in all their
-  styles, over the flat colour of his assist type (`port/nl/nl_painting.c`). His edited palette sections
+  styles, over the flat colour of his assist type (`port/nl/nl_painting.c`, `portrait` in `port/nl/fight_hud.c`). His edited palette sections
   (`MVC2_SECTION_COLOURS`) show in a map that has sections: today's paintings, not the drawings. A fighter without a
   drawing, or whose drawing's file is not valid (the log says so), has his painting everywhere, and one with no file the game's picture. The pictures are made from the character
   select on; the log says when each is made and when one goes up on the screen, and which one was not ready (the game's picture
-  then stays for as long as that one is up). A scripted run (`MVC2_FRAMES`) waits for them unless it has a frame rate (`MVC2_FPS`), and a player's game does not. Only
+  then stays for as long as that one is up; in the life bars of the port's looks only the flat colour shows until the face is made). A scripted run (`MVC2_FRAMES`) waits for them unless it has a frame rate (`MVC2_FPS`), and a player's game does not. Only
   the picture changes: no save state or netplay check knows of it.
   `ports/tools/paintings_test.ps1` is its end-to-end test (`mvc2_test run paintings`);
 - `MVC2_TRAINING_KEYS=tick:name,...` (test runs only) fires training actions (`save`, `load`, `slotprev`,
