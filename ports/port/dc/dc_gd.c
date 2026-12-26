@@ -15,6 +15,7 @@
 
 #include "../env/host_env.h"
 #include "naomi_host.h"
+#include "../nl/nl_painting.h"
 #include "naomi_state.h"
 #include "prof.h"
 #include "shinobi.h"
@@ -835,6 +836,42 @@ const char* dc_gd_path(const char* name) {
     snprintf(path, sizeof path, "%s/%s", root, name);
     return path;
 }
+
+#ifdef NL_PAINTINGS
+/* the palettes of a fighter's PLxx_DAT.BIN, from the place its third word gives: six colours of eight lines. The last
+   eight fighters asked for are kept, the ones without a file too (nl_painting.h) */
+const uint16_t* nl_painting_colours(int id) {
+    static struct {
+        int id;             /* + 1 */
+        int ok;
+        uint16_t lines[6 * 128];
+    } kept[8];
+    static int next;
+    char name[16];
+    uint8_t at[4];
+    DC_FILE* f;
+    long size;
+    int i;
+    for (i = 0; i < 8; i++) {
+        if (kept[i].id == id + 1) {
+            return kept[i].ok ? kept[i].lines : NULL;
+        }
+    }
+    i = next;
+    next = (next + 1) % 8;
+    kept[i].id = id + 1;
+    kept[i].ok = 0;
+    snprintf(name, sizeof name, "PL%02X_DAT.BIN", (unsigned)id);
+    f = dc_file_open(dc_gd_path(name), &size);
+    if (f != NULL) {
+        kept[i].ok = dc_file_read(f, 8, at, 4) == 4 &&
+                     dc_file_read(f, (long)(at[0] | at[1] << 8 | at[2] << 16 | (uint32_t)at[3] << 24), kept[i].lines,
+                                  sizeof kept[i].lines) == sizeof kept[i].lines;
+        dc_file_close(f);
+    }
+    return kept[i].ok ? kept[i].lines : NULL;
+}
+#endif
 
 DC_FILE* dc_file_open(const char* path, long* size) {
     DC_FILE* d = malloc(sizeof *d);

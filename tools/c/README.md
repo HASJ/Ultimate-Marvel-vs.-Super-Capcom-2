@@ -124,7 +124,7 @@ A module's text goes in its page, and this README stays the index: a new module 
 
 - [gen_patch_api](docs/cmd/gen_patch_api.md): Writes `patch_api_gen.h`, `host_api_fill.c`, `dll_thunks.c` and `patch_id.txt` from `dc.o`
 - [gen_unifont](docs/cmd/gen_unifont.md): Writes the overlays' glyph table from GNU Unifont
-- [paint_pack](docs/cmd/paint_pack.md): Packs the fighters' paintings and their glow for the port
+- [paint_pack](docs/cmd/paint_pack.md): Packs the fighters' paintings and shouting drawings, and the glow behind them, for the port
 - [make_filter_sheet](docs/cmd/make_filter_sheet.md): Builds RGB PNG sheets from 24- or 32-bit BMP captures
 - [sprite_export](docs/cmd/sprite_export.md): Exports sprites or an animation from a `PLxx_DAT.BIN`, with an optional rotated polygon
 - [sprite_import](docs/cmd/sprite_import.md): Adds new sprites to a character file from a recipe

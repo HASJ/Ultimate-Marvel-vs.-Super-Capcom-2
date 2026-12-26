@@ -1,15 +1,17 @@
 /*
- * paint_pack.c  The paintings of the hyper cut-in, the tag freeze and the team hyper, packed for the port
+ * paint_pack.c  The fighters' shouting drawings and paintings for the game's pictures of them, packed for the port
  * (ports/port/nl/nl_painting.c)
  *
- *   paint_pack fighter MAPS NAME FRAMES.json OUT.PNT
+ *   paint_pack fighter MAPS NAME FIXED.json FRAMES.json [LIFE.json] OUT.PNT
  *   paint_pack glow HYPER.png TEAM.png OUT.PNT
  *
  * A fighter's file, little-endian:
- *   "PNT1", the fighter's id (32 bits), the painting's box in the original's coordinates (left, top, width, height,
- *   32 bits each), the hyper's frame and the team picture's (left, top, width, height, floats in the same
- *   coordinates), and 256 bytes: the fighter's colour (palette line * 16 + slot) each index of the map has. An index is
- *   a slot, or with palette sections the number the sprites' pixels have (assets/sections/format.md).
+ *   "PNT2", the fighter's id (32 bits), the painting's box in the original's coordinates (left, top, width, height,
+ *   32 bits each); the hyper's frame, the team picture's and the life bar's (left, top, width, height, floats in the
+ *   same coordinates; a mirrored one starts at its right side with a negative width; all 0 without LIFE.json); and 256
+ *   numbers of 16 bits, the colour each index of the map has: the fighter's (palette line * 16 + slot), or with 0x8000
+ *   on it a fixed colour of 4 bits a channel. An index is a slot, or with palette sections the number the sprites' pixels
+ *   have (assets/sections/format.md), 0x4000 on its colour then.
  *   Then the map's four planes (low index, high index, weight, alpha: assets/portraits/maps/format.md, "Reading a
  *   map"), a zlib stream after its size.
  * The glow's: "PNG1", then for the hyper's and the team picture's their width and height, and a zlib stream of RGB
@@ -95,21 +97,21 @@ static const char* member(const char* p, const char* key) {
     return NULL;
 }
 
-/* n numbers of a list; 0 when they are not there */
-static int numbers(const char* p, double* out, int n) {
+/* n numbers of a list, and where they end; NULL when they are not there */
+static const char* numbers(const char* p, double* out, int n) {
     int i;
     if (p == NULL || *p++ != '[') {
-        return 0;
+        return NULL;
     }
     for (i = 0; i < n; i++) {
         char* end;
         out[i] = strtod(p, &end);
         if (end == p) {
-            return 0;
+            return NULL;
         }
         p = end + strspn(end, " \t\r\n,");
     }
-    return *p == ']';
+    return p;
 }
 
 static FILE* out_file;
@@ -151,37 +153,54 @@ static void open_out(const char* name) {
     }
 }
 
-static void frame(const char* json, const char* which, const char* name, const char* file, float shape) {
+/* a frame, [x, y, width], or [x, y, width, true] for one that shows mirrored */
+static void frame(const char* list, const char* name, const char* file, float shape) {
     double v[3];
     char what[96];
-    if (!numbers(member(member(json, which), name), v, 3) || !(v[2] > 0)) {
-        snprintf(what, sizeof what, "no [x, y, width] for %s in \"%s\"", name, which);
+    const char* rest = numbers(list, v, 3);
+    int mirrored = rest != NULL && strncmp(rest, "true", 4) == 0;
+    if (rest == NULL || !(v[2] > 0) || rest[mirrored ? 4 : 0] != ']') {
+        snprintf(what, sizeof what, "no [x, y, width] for %s", name);
         die(what, file);
     }
-    put_float((float)v[0]), put_float((float)v[1]);
-    put_float((float)v[2]), put_float((float)v[2] * shape);
+    put_float((float)(mirrored ? v[0] + v[2] : v[0])), put_float((float)v[1]);
+    put_float((float)(mirrored ? -v[2] : v[2])), put_float((float)v[2] * shape);
 }
 
-static int fighter(const char* maps, const char* name, const char* frames, const char* out) {
+static int fighter(const char* maps, const char* name, const char* fixed, const char* frames, const char* life,
+                   const char* out) {
     char path[1024];
     size_t n, m, i, k;
     double crop[4];
-    uint8_t slot[256], seen[256] = { 0 }, *lut, *own, *planes;
-    const char *json, *where, *id;
+    uint16_t colour[256];
+    uint8_t seen[256] = { 0 }, *lut, *own, *planes;
+    const char *json, *where, *faces, *id;
     snprintf(path, sizeof path, "%s/%s.json", maps, name);
     json = (const char*)must_read(path, &n);
     id = member(json, "id");
-    if (id == NULL || *id != '"' || !numbers(member(json, "crop"), crop, 4)) {
+    if (id == NULL || *id != '"' || (where = numbers(member(json, "crop"), crop, 4)) == NULL || *where != ']') {
         die("no \"id\" or \"crop\"", path);
     }
     where = (const char*)must_read(frames, &m);
+    faces = life != NULL ? (const char*)must_read(life, &m) : NULL;
     snprintf(path, sizeof path, "%s/%s.lut", maps, name);
     lut = must_read(path, &n);
     if (crop[2] < 1 || crop[3] < 1 || n != 4 * (size_t)crop[2] * (size_t)crop[3]) {
         die("its size is not the one its JSON gives", path);
     }
     for (i = 0; i < 256; i++) {
-        slot[i] = (uint8_t)(i & 127);
+        colour[i] = (uint16_t)(i & 127);
+    }
+    /* the numbers with a colour of their own, a mouth's red for one, that no palette changes */
+    json = (const char*)must_read(fixed, &m);
+    for (i = 128; i < 256; i++) {
+        char key[8];
+        const char* v;
+        snprintf(key, sizeof key, "%u", (unsigned)i);
+        v = member(json, key);
+        if (v != NULL) {
+            colour[i] = (uint16_t)(0x8000 | (strtoul(v + (*v == '"'), NULL, 16) & 0xFFF));
+        }
     }
     /* with sections, the same map under the sections' numbers: each number has one slot */
     snprintf(path, sizeof path, "%s/%s.sections.lut", maps, name);
@@ -192,11 +211,15 @@ static int fighter(const char* maps, const char* name, const char* frames, const
         }
         for (i = 0; i < n; i += 4) {
             for (k = 0; k < 2 && lut[i + 3] != 0; k++) {
-                if (seen[own[i + k]] && slot[own[i + k]] != lut[i + k]) {
+                uint16_t c = (uint16_t)(0x4000 | lut[i + k]);
+                if (colour[lut[i + k]] & 0x8000) {
+                    c = colour[lut[i + k]];     /* a fixed one keeps its number */
+                }
+                if (seen[own[i + k]] && colour[own[i + k]] != c) {
                     die("one number stands for two slots of the map", path);
                 }
                 seen[own[i + k]] = 1;
-                slot[own[i + k]] = lut[i + k];
+                colour[own[i + k]] = c;
             }
         }
     } else {
@@ -209,14 +232,24 @@ static int fighter(const char* maps, const char* name, const char* frames, const
         }
     }
     open_out(out);
-    put("PNT1", 4);
+    put("PNT2", 4);
     put32((uint32_t)strtoul(id + 1, NULL, 16));
     for (i = 0; i < 4; i++) {
         put32((uint32_t)(int32_t)crop[i]);
     }
-    frame(where, "hyper", name, frames, HYPER_SHAPE);
-    frame(where, "team", name, frames, TEAM_SHAPE);
-    put(slot, sizeof slot);
+    frame(member(member(where, "hyper"), name), name, frames, HYPER_SHAPE);
+    frame(member(member(where, "team"), name), name, frames, TEAM_SHAPE);
+    if (faces != NULL) {
+        frame(member(faces, name), name, life, 1);
+    } else {
+        for (i = 0; i < 4; i++) {
+            put32(0);
+        }
+    }
+    for (i = 0; i < 256; i++) {
+        uint8_t b[2] = { (uint8_t)colour[i], (uint8_t)(colour[i] >> 8) };
+        put(b, 2);
+    }
     put_packed(planes, n);
     return fclose(out_file) != 0;
 }
@@ -282,8 +315,8 @@ static void put_png(const char* name) {
 }
 
 int main(int argc, char** argv) {
-    if (argc == 6 && strcmp(argv[1], "fighter") == 0) {
-        return fighter(argv[2], argv[3], argv[4], argv[5]);
+    if ((argc == 7 || argc == 8) && strcmp(argv[1], "fighter") == 0) {
+        return fighter(argv[2], argv[3], argv[4], argv[5], argc == 8 ? argv[6] : NULL, argv[argc - 1]);
     }
     if (argc == 5 && strcmp(argv[1], "glow") == 0) {
         open_out(argv[4]);
@@ -292,7 +325,7 @@ int main(int argc, char** argv) {
         put_png(argv[3]);
         return fclose(out_file) != 0;
     }
-    fprintf(stderr, "usage: paint_pack fighter MAPS NAME FRAMES.json OUT.PNT\n"
+    fprintf(stderr, "usage: paint_pack fighter MAPS NAME FIXED.json FRAMES.json [LIFE.json] OUT.PNT\n"
                     "       paint_pack glow HYPER.png TEAM.png OUT.PNT\n");
     return 2;
 }

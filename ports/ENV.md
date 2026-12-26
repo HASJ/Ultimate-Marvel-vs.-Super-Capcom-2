@@ -164,7 +164,7 @@ logged at start-up.
 | `MVC2_OSC` | text | the value | port |  | HOST or HOST:PORT (9000) that OSC messages go to; off or 0: none; wins over mvc2.cfg's osc |
 | `MVC2_OSC_HOST` | text | the value | port |  | OSC's host; with MVC2_OSC_PORT it replaces MVC2_OSC |
 | `MVC2_OSC_PORT` | number | the value | port |  | OSC's port |
-| `MVC2_PAINTINGS` | file or folder | the value | port | tests | the folder of the packed paintings (PL2A.PNT, GLOW.PNT) in place of paintings beside the exe; 0: none, the game's own pictures in the hyper cut-in, the tag freeze and the team hyper |
+| `MVC2_PAINTINGS` | file or folder | the value | port | tests | the folder of the packed paintings and shouting drawings (PL2A.PNT, PL2AS.PNT, GLOW.PNT) in place of paintings beside the exe; 0: none, the game's own pictures of the fighters |
 | `MVC2_PAUSE_TURNS` | number | the value | port |  | how many turns a test run keeps a pause (default 60) |
 | `MVC2_PB_TRACE` | switch | set and not 0 | game |  | logs a PUSHBLOCK line when a pushblock starts (src/pl_pbgc.c) |
 | `MVC2_PDS_TEST` | switch | set and not 0 | game | plays | src/pl_pds.c: flags Ryu's six standing normals, Ken's 5HK and Morrigan's 5LP as PDS moves, for a test |

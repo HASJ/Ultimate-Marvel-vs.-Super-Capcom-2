@@ -12,11 +12,12 @@
  * Not on the PSP and the 3DS: before a fighter's sprite is drawn, the library is told which cell each of its textures
  * holds, and draws it with the fighter's palette sections (nl_section.h); and as the palette is made, whose lines each
  * place's are. Both are read from the game's memory as it is then, and nothing is written to it. In the same place the
- * pictures of the fighters in a fight are asked for (nl_painting.h), so that they are made before a hyper shows one.
+ * pictures of the fighters picked or in a fight are asked for (nl_painting.h), so that they are made before the versus screen shows one.
  */
 
 #include "player.h"
 #include "naomi_state.h"
+#include "select.h"
 #include "../nl/nl_section.h"
 #include "../nl/nl_painting.h"
 
@@ -67,17 +68,47 @@ static void section_lines( void )
 }
 
 #ifdef NL_PAINTINGS
-/* the paintings of the six in the fight, in the colours they wear */
+/* the select, the versus screen and what is between them: the fight has not loaded the palettes */
+#define PLAY_SCENE( no ) ( Sys->r_no_0 == 2 && Sys->r_no_1 == 1 && Sys->r_no_2 == ( no ) )
+static int before_fight( void )
+{
+	return PLAY_SCENE( 1 ) || ( PLAY_SCENE( 2 ) && Sys->r_no_3 < 3 ) ;
+}
+
+/* a fighter's colour and its eight lines: from the fight's memory, or from the disc before they are there. 0 when
+   there are none */
+const Uint16 *painting_lines( PLAYER_WORK *w, int *color )
+{
+	const Uint16 *lines ;
+
+	if( !before_fight() && w->col_adrs ){
+		*color = w->pl_color ;
+		return ( Uint16 * )w->col_adrs + w->pl_color * 128 ;
+	}
+	lines = 0 ;
+#ifdef TARGET_DC
+	*color = w->load_color ;
+	if( w->load_type >= 0 && w->load_color >= 0 && w->load_color < 6 && ( lines = nl_painting_colours( w->load_type ) ) ) lines += w->load_color * 128 ;
+#endif
+	return lines ;
+}
+
+/* the pictures of the six fighters in the colours they wear, from the moment each is picked */
 static void paintings_want( void )
 {
 	PLAYER_WORK *pl_w ;
-	int i ;
+	const Uint16 *lines ;
+	int i, color, picks, fight ;
 
 	if( !board_drawn() ) return ;
-	for( i = 0 ; i < 6 && vs_sys_work.vs_st >= VS_WAIT && vs_sys_work.vs_st <= VS_WIN ; i ++ ){
+	/* by a side's marks while it picks, and while the computer's next team has no colours yet (sel_main_pl_set) */
+	picks = PLAY_SCENE( 1 ) || ( PLAY_SCENE( 2 ) && Sys->r_no_3 == 1 ) ;
+	fight = !before_fight() && vs_sys_work.vs_st >= VS_WAIT && vs_sys_work.vs_st <= VS_WIN ;
+	for( i = 0 ; i < 6 ; i ++ ){
 		pl_w = &pl_work[i] ;
-		if( pl_w->col_adrs == 0 || pl_w->pic_adrs == 0 || pl_w->pl_color >= 6 ) continue ;
-		nl_painting_want( pl_w->load_type, pl_w->pl_color, ( Uint16 * )pl_w->col_adrs + pl_w->pl_color * 128 ) ;
+		if( fight ? !pl_w->col_adrs || !pl_w->pic_adrs
+		 : picks ? !( sel_w.pick_flag[i & 1] >> i / 2 & 1 ) : !( PLAY_SCENE( 2 ) && Sys->r_no_3 < 4 ) ) continue ;
+		if( ( lines = painting_lines( pl_w, &color ) ) ) nl_painting_want( pl_w->load_type, color, lines ) ;
 	}
 	nl_painting_frame() ;
 }

@@ -68,7 +68,8 @@ typedef struct {
     uint16_t palette;       /* the first entry the texels index */
     uint8_t hires;          /* the port's own art, its texels finer than the game's pixels: a back end that draws larger
                                reads it bilinear where it falls, with none of the pixel art's filters; 2: and its shape is
-                               not put on the game's pixels either */
+                               not put on the game's pixels either; 3: but for its corners, which go to whole ones, as
+                               those of the game's own picture in its frame do */
 } RD_STATE;
 
 /* the palette drawn with: the game's own RD_PALETTE_GAME colours, then the port's; the PSP and the 3DS have only the
@@ -206,7 +207,7 @@ static inline int rd_flat_side(const RD_FLAT* p, const RD_FLAT* q) {
 /* The port's own large pictures, which would hold up the frame that first draws them: set before a frame, a back end
    with textures of its own (rd_gpu.c, rd_gl1.c) takes them ahead, about RD_AHEAD_BYTES a frame, and keeps them while
    they are here. 16 bits a texel, drawn bilinear and clamped. A NULL is skipped */
-#define RD_AHEAD 16
+#define RD_AHEAD 36
 #define RD_AHEAD_BYTES (1u << 20)
 extern const RD_TEXTURE* rd_ahead[RD_AHEAD];
 

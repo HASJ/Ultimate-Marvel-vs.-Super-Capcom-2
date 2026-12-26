@@ -6,6 +6,7 @@
 #include "fight_hud.h"
 #include "fight_hud_draw.h"
 #include "naomi_host.h"
+#include "nl_painting.h"
 #include "nl_port.h"
 
 static int looks(FightHud* hud) {
@@ -70,7 +71,7 @@ static void strip(const RD_TEXTURE* tex, int own, int blend, const RD_VTX* v, in
                        .dst = blend == HUD_ADD ? RD_ONE : RD_INV_SRC_ALPHA,
                        .shading = RD_MODULATE_ALPHA, .use_alpha = 1, .tex_alpha = 1, .fog = RD_FOG_NONE,
                        .uv_mode = 3, .origin = RD_FRONT, .tex = tex,
-                       .bilinear = own, .hires = own };
+                       .bilinear = own != 0, .hires = own };
     rd_strip(&state, v, n);
 }
 
@@ -157,14 +158,21 @@ static const RD_TEXTURE* texture(int index) {
 
 /* Both sides read the same bottom-up portrait with their outside edge first. */
 static void identity(HudBrush b, const HudLife* f, float y, int bench) {
+    /* the port's own picture of the fighter, sharp whatever the rest is drawn at, or the game's */
+#ifdef NL_PAINTINGS
+    int painted = f->portrait == nl_painting_index;
+    const RD_TEXTURE *pic = painted ? nl_painting_texture : texture(f->portrait);
+#else
+    int painted = 0;
     const RD_TEXTURE *pic = texture(f->portrait);
+#endif
     int jazz = b.style == HUD_JAZZ, panel = b.style == HUD_PANEL;
     float cx = bench ? (jazz ? 30 : panel ? 31 : 34) : (jazz ? 31 : 30);
     float cy = y + (bench ? (jazz ? 7 : 9) : (jazz ? 32 : 34));
     float r = bench ? 9 : (panel ? 17 : jazz ? 18 : 16);
     if (pic) {
-        int slices = jazz ? 16 : 1;
-        RD_VTX v[34];
+        int slices = jazz ? painted ? 48 : 16 : 1;
+        RD_VTX v[98];
         for (int i = 0; i <= slices; ++i) {
             float t = 2.f * i / slices - 1;
             float edge = jazz ? sqrtf(1 - t * t) : 1;
@@ -174,7 +182,7 @@ static void identity(HudBrush b, const HudLife* f, float y, int bench) {
                     cy + r*t, .02f, .5f - dx * .482f, .5f - t * .482f, hud_shade(b, WHITE), 0};
             }
         }
-        strip(pic, 0, HUD_OVER, v, 2 * (slices + 1));
+        strip(pic, painted ? 2 : 0, HUD_OVER, v, 2 * (slices + 1));
     }
     if ((unsigned)f->fighter < 59) {
         int id = f->fighter;

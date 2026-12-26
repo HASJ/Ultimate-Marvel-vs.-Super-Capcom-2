@@ -1243,11 +1243,14 @@ if(NOT NINTENDO_3DS AND NOT PSP)
     list(APPEND MVC2_EXECUTABLES mvc2dc)
 endif()
 
-# the fighters' paintings for the hyper cut-in, the tag freeze and the team hyper, packed from their colour maps
-# (assets/portraits/maps/v2), the frames and the glow (assets/portraits/cutin) under the names the port reads; one
-# packed again only when its own map, the frames or the packer changed
+# the fighters' paintings (PLxx.PNT) and shouting drawings (PLxxS.PNT) for the game's pictures of them, packed from their
+# colour maps (assets/portraits/maps/v2 and assets/portraits/shout), the frames and the glow (assets/portraits/cutin)
+# under the names the port reads; one packed again only when its own map, the frames or the packer changed. A drawing
+# whose map (its .lut) is not there is left out: the port shows that fighter's painting in its places
 if(NOT NINTENDO_3DS AND NOT PSP AND NOT MVC2_MISTER)
     set(PAINT_MAPS ${GAME}/assets/portraits/maps/v2)
+    set(PAINT_SHOUT ${GAME}/assets/portraits/shout)
+    set(PAINT_FIXED ${GAME}/assets/portraits/maps/fixed.json)
     set(PAINT_CUTIN ${GAME}/assets/portraits/cutin)
     set(PAINT_OUT ${CMAKE_BINARY_DIR}/paintings)
     set(PAINT_FILES ${PAINT_OUT}/GLOW.PNT)
@@ -1258,7 +1261,7 @@ if(NOT NINTENDO_3DS AND NOT PSP AND NOT MVC2_MISTER)
         COMMENT "Packing the pictures' glow" VERBATIM)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${PAINT_MAPS}/roster.json)
     file(READ ${PAINT_MAPS}/roster.json PAINT_ROSTER)
-    file(GLOB PAINT_SECTIONS CONFIGURE_DEPENDS ${PAINT_MAPS}/*.sections.lut)
+    file(GLOB PAINT_LUTS CONFIGURE_DEPENDS ${PAINT_MAPS}/*.sections.lut ${PAINT_SHOUT}/*.lut)
     string(JSON PAINT_LAST LENGTH "${PAINT_ROSTER}")
     math(EXPR PAINT_LAST "${PAINT_LAST} - 1")
     foreach(_I RANGE ${PAINT_LAST})
@@ -1266,15 +1269,28 @@ if(NOT NINTENDO_3DS AND NOT PSP AND NOT MVC2_MISTER)
         file(READ ${PAINT_MAPS}/${_NAME}.json _MAP)
         string(JSON _ID GET "${_MAP}" id)
         string(TOUPPER ${_ID} _ID)
-        set(_IN ${PAINT_MAPS}/${_NAME}.json ${PAINT_MAPS}/${_NAME}.lut)
-        if(${PAINT_MAPS}/${_NAME}.sections.lut IN_LIST PAINT_SECTIONS)
-            list(APPEND _IN ${PAINT_MAPS}/${_NAME}.sections.lut)
-        endif()
-        add_custom_command(OUTPUT ${PAINT_OUT}/PL${_ID}.PNT
-            COMMAND ${PORT_PAINT_PACK_EXE} fighter ${PAINT_MAPS} ${_NAME} ${PAINT_CUTIN}/frames.json ${PAINT_OUT}/PL${_ID}.PNT
-            DEPENDS ${_IN} ${PAINT_CUTIN}/frames.json mvc2_port_generators ${PORT_PAINT_PACK_EXE}
-            COMMENT "Packing the painting of ${_NAME}" VERBATIM)
-        list(APPEND PAINT_FILES ${PAINT_OUT}/PL${_ID}.PNT)
+        foreach(_KIND "" S)
+            if(_KIND STREQUAL S)
+                set(_FROM ${PAINT_SHOUT})
+                set(_FRAMES ${PAINT_CUTIN}/shout.json)
+                if(NOT ${_FROM}/${_NAME}.lut IN_LIST PAINT_LUTS)
+                    continue()
+                endif()
+            else()
+                set(_FROM ${PAINT_MAPS})
+                set(_FRAMES ${PAINT_CUTIN}/frames.json ${PAINT_CUTIN}/life.json)
+            endif()
+            set(_IN ${_FROM}/${_NAME}.json ${_FROM}/${_NAME}.lut)
+            if(${_FROM}/${_NAME}.sections.lut IN_LIST PAINT_LUTS)
+                list(APPEND _IN ${_FROM}/${_NAME}.sections.lut)
+            endif()
+            set(_FILE ${PAINT_OUT}/PL${_ID}${_KIND}.PNT)
+            add_custom_command(OUTPUT ${_FILE}
+                COMMAND ${PORT_PAINT_PACK_EXE} fighter ${_FROM} ${_NAME} ${PAINT_FIXED} ${_FRAMES} ${_FILE}
+                DEPENDS ${_IN} ${PAINT_FIXED} ${_FRAMES} mvc2_port_generators ${PORT_PAINT_PACK_EXE}
+                COMMENT "Packing PL${_ID}${_KIND}.PNT, ${_NAME}" VERBATIM)
+            list(APPEND PAINT_FILES ${_FILE})
+        endforeach()
     endforeach()
     add_custom_target(mvc2_paintings ALL DEPENDS ${PAINT_FILES})
     install(FILES ${PAINT_FILES} DESTINATION paintings)
