@@ -55,3 +55,26 @@ image char_2d/ray_44.png 80,150
 image char_2d/ray_45.png 80,150
 image char_2d/ray_46.png 80,150
 image char_2d/ray_47.png 80,150
+
+# Mystic Sniper in the air (709 to 727), aimed level: the head of 374 turned to level, with six free tentacles. The
+# game turns the whole sprite to the aim, about the point 26 ahead of the origin and 68 up. In order: six frames of
+# waving, drawn in, two of the blink, four of the shot, three of the recovery, three of the hyper's rest.
+image char_2d/sniper_00.png 100,178
+image char_2d/sniper_01.png 100,178
+image char_2d/sniper_02.png 100,178
+image char_2d/sniper_03.png 100,178
+image char_2d/sniper_04.png 100,178
+image char_2d/sniper_05.png 100,178
+image char_2d/sniper_06.png 100,178
+image char_2d/sniper_07.png 100,178
+image char_2d/sniper_08.png 100,178
+image char_2d/sniper_09.png 100,178
+image char_2d/sniper_10.png 100,178
+image char_2d/sniper_11.png 100,178
+image char_2d/sniper_12.png 100,178
+image char_2d/sniper_13.png 100,178
+image char_2d/sniper_14.png 100,178
+image char_2d/sniper_15.png 100,178
+image char_2d/sniper_16.png 100,178
+image char_2d/sniper_17.png 100,178
+image char_2d/sniper_18.png 100,178

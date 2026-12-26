@@ -26,6 +26,7 @@
 #define PL2D_SNIPER_EMBER  2    /* over: only the mark on the floor cools */
 #define PL2D_SNIPER_RADIUS 22.0f
 #define PL2D_HSNIPER_RADIUS 40.0f
+#define PL2D_SPRITES    728 /* his sprites with the Ray's and the Snipers' poses: a disc made before them has fewer */
 #define PL2D_SNIPER_COST   36   /* gauge points to cancel Mystic Smash or Mystic Stare into it */
 #define PL2D_RAY_RADIUS 12.0f
 #define PL2D_HRAY_RADIUS 19.2f
@@ -111,8 +112,8 @@ typedef struct PL2D_LOCAL_W {
 	VEC2	drag_acc;
 	/* Mystic Sniper */
 	Uint8	cancel_to;		/* the move whose command is being read (pl2d_sp_sniper or pl2d_sp_hsniper), while its reader runs: pl2d_sp_cancel_ck lets only it cancel a special move */
-	Sint8	sniper_pose;	/* the aiming pose, 0 (45 degrees down) to 36 (straight up); in the air on to -12 (straight down) */
-	Uint8	sniper_tilt;	/* he is turned (rot) for a shot downwards from the air, in poses (sniper_pose_set) */
+	Sint8	sniper_pose;	/* the aiming pose, 0 (45 degrees down) to 36 (straight up); in the air from -12 (straight down) */
+	Sint8	sniper_tilt;	/* in the air he is turned (rot) to the aim, in poses: down is positive (sniper_tilt_set) */
 	Uint8	sniper_tint;	/* how far the white of his eye is on its way to the iris's colour, 0 to SNIPER_TINT */
 	Sint16	sniper_ang;		/* the aim: 0 straight ahead, 0x4000 straight up */
 	Uint16	sniper_col[2];	/* the two colours the tint wrote last: the restore leaves the line alone when another effect has written it since */
