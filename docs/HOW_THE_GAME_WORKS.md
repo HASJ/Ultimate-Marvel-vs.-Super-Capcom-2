@@ -886,8 +886,10 @@ frames, then forward, then a punch. `com_tame_ck` (`src/pl_com.c`) works in step
   count again.
 - `com_tame_release` waits for the direction to be let go. The fighter must still face the same way, unless the charge
   is up or down. Then `com_tame_lever` gives the direction `com[5]` 15 frames (plus the option's `COM_TIME_ADD` on the
-  Dreamcast, `air_dash_y_tbl`, `src/pl_com.c`), and it is checked in the same frame as the release.
-- `com_tame_sw` gives the button `com[6]` the same time again.
+  Dreamcast, `air_dash_y_tbl`, `src/pl_com.c`), and it is checked in the same frame as the release. Down-forward counts
+  as forward, and neither counts while a button is held.
+- `com_tame_sw` gives the button `com[6]` the same time again. When down-forward was read and the stick rolls on to
+  forward, the time starts over there.
 
 So the charge time is a number in the command, and it differs between moves: Cyclops's Running Neckbreaker needs 50
 frames and his Rapid Punches 60 (`com_neckbreaker`, `src/s_pl06.c`).

@@ -1279,19 +1279,24 @@ static Uint8 com_tame_release( PLAYER_WORK *pl_w, Uint16 *com, COM_WORK *cw )
 static Uint8 com_tame_lever( PLAYER_WORK *pl_w, Uint16 *com, COM_WORK *cw )
 {
 	if( -- cw->timer <= 0 ) return cw->step = 0 ;
-	if( com[5] == 0x0800 ){
-		if( pl_w->pl_sw_new != com[5] ) return 0 ;
+	if( com[5] == KEY_FORWARD ){	/* down-forward is as good as forward */
+		if( ( pl_w->pl_sw_new & ~KEY_DOWN ) != com[5] ) return 0 ;
 	} else {
 		if( !( pl_w->pl_sw_new & com[5] ) ) return 0 ;
 	}
 	cw->step ++ ;
 	cw->timer = 15 + COM_TIME_ADD( pl_w ) ;
+	cw->cnt = pl_w->pl_sw_new != com[5] ;	/* read with down-forward: see com_tame_sw */
 	return com_tame_sw( pl_w, com, cw ) ;
 }
 
 /*==============================================================*/
 static Uint8 com_tame_sw( PLAYER_WORK *pl_w, Uint16 *com, COM_WORK *cw )
 {
+	if( com[5] == KEY_FORWARD && cw->cnt && pl_w->pl_sw_new == com[5] ){	/* rolled on to forward: the button's time counts from there */
+		cw->cnt = 0 ;
+		cw->timer = 15 + COM_TIME_ADD( pl_w ) ;
+	}
 	if( -- cw->timer <= 0 ) return cw->step = 0 ;
 	if( pl_w->pl_sw_new & com[6] ) return com_ok( pl_w, com, cw, pl_w->pl_sw_new & com[6] ) ;
 	return 0 ;
