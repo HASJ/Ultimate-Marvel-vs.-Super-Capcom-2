@@ -167,6 +167,21 @@ static void test_eval_and_ints(void)
     check_eval("END_OF_DATA|1", NULL, 1, 129);
     check_eval("0xFFFFFFFF", NULL, 1, 4294967295LL);
     check_eval("-0x20", NULL, 1, -32);
+    /* a lone number, read without the general code, and the ones next to it that only the general code decides */
+    check_eval("  12", NULL, 1, 12);
+    check_eval("\t-3 ", NULL, 1, -3);
+    check_eval("0", NULL, 1, 0);
+    check_eval("-0", NULL, 1, 0);
+    check_eval("000", NULL, 1, 0);
+    check_eval("007", NULL, 0, 0);
+    check_eval("+7", NULL, 1, 7);
+    check_eval("0XfF", NULL, 1, 255);
+    check_eval("0x0123456789abcdef", NULL, 1, 0x0123456789ABCDEFLL);
+    check_eval("999999999999999999", NULL, 1, 999999999999999999LL);
+    check_eval("9223372036854775807", NULL, 1, INT64_MAX);
+    check_eval("-", NULL, 0, 0);
+    check_eval("--1", NULL, 0, 0);
+    check_eval("- 1", NULL, 0, 0);
     check_eval("FOO", NULL, 0, 0);
     check_eval("FOO | 4", NULL, 0, 0);
     check_eval("0x", NULL, 0, 0);

@@ -123,49 +123,50 @@ static int sat_sum(const int *sat, int w, int h, int x0, int y0, int size)
     return sat[y1 * (w + 1) + x1] - sat[y0 * (w + 1) + x1] - sat[y1 * (w + 1) + x0] + sat[y0 * (w + 1) + x0];
 }
 
-/* Covers the 1s of mask with squares whose corners are on the grid (8k - ax, 8m - ay). */
-static void cover_layer(const uint8_t *mask, int w, int h, int ax, int ay, SquareList *out)
+/* Covers the 1s of an image, given as its summed-area table, with squares whose corners are on the grid (8k - ax, 8m - ay).
+ * Every square is made of whole 8 by 8 fields of that grid, so the greedy choice works on the counts of the fields alone. */
+static void cover_layer(const int *image, int w, int h, int ax, int ay, SquareList *out)
 {
-    uint8_t *left = util_xmalloc((size_t)w * (size_t)h);
-    int *sat = util_xmalloc((size_t)(w + 1) * (size_t)(h + 1) * sizeof *sat);
+    enum { MARGIN = 32, OVER = 3 }; /* corners start this far outside the image; a square reaches 3 fields past its own */
+    int cols = (w + ax + MARGIN + 7) / 8, rows = (h + ay + MARGIN + 7) / 8, wide = cols + OVER, high = rows + OVER;
+    int *left = util_xcalloc((size_t)wide * (size_t)high, sizeof *left);                /* the 1s still uncovered in each field */
+    int *sat = util_xcalloc((size_t)(wide + 1) * (size_t)(high + 1), sizeof *sat);      /* their summed-area table */
     int remaining = 0;
-    memcpy(left, mask, (size_t)w * (size_t)h);
-    for (int i = 0; i < w * h; i++) remaining += left[i];
+    for (int y = 0; y < rows; y++)
+        for (int x = 0; x < cols; x++)
+            remaining += left[y * wide + x] = sat_sum(image, w, h, x * 8 - ax - MARGIN, y * 8 - ay - MARGIN, 8);
     while (remaining > 0) {
-        Square best = {0, 0, 0};
-        int best_count = 0;
-        for (int x = 0; x <= w; x++) sat[x] = 0;
-        for (int y = 0; y < h; y++) {
+        int best_x = 0, best_y = 0, best_fields = 0, best_count = 0;
+        Square sq;
+        for (int y = 0; y < high; y++) {
             int run = 0;
-            sat[(y + 1) * (w + 1)] = 0;
-            for (int x = 0; x < w; x++) {
-                run += left[y * w + x];
-                sat[(y + 1) * (w + 1) + x + 1] = sat[y * (w + 1) + x + 1] + run;
+            for (int x = 0; x < wide; x++) {
+                run += left[y * wide + x];
+                sat[(y + 1) * (wide + 1) + x + 1] = sat[y * (wide + 1) + x + 1] + run;
             }
         }
         for (int si = 0; si < 3; si++) {
-            int size = sizes[si];
-            for (int y0 = -ay - 32; y0 < h; y0 += 8) {
-                if (y0 + size <= 0) continue;
-                for (int x0 = -ax - 32; x0 < w; x0 += 8) {
-                    int c;
-                    if (x0 + size <= 0) continue;
-                    c = sat_sum(sat, w, h, x0, y0, size);
+            int fields = sizes[si] / 8;
+            for (int y = 0; y < rows; y++) {
+                const int *top = sat + y * (wide + 1), *bottom = top + fields * (wide + 1);
+                for (int x = 0; x < cols; x++) {
+                    int c = bottom[x + fields] - top[x + fields] - bottom[x] + top[x];
                     if (c > best_count) { /* strictly more: on a tie the smaller square, tried first, stays */
                         best_count = c;
-                        best.x = x0;
-                        best.y = y0;
-                        best.size = size;
+                        best_x = x;
+                        best_y = y;
+                        best_fields = fields;
                     }
                 }
             }
         }
-        for (int y = best.y < 0 ? 0 : best.y; y < best.y + best.size && y < h; y++)
-            for (int x = best.x < 0 ? 0 : best.x; x < best.x + best.size && x < w; x++) {
-                remaining -= left[y * w + x];
-                left[y * w + x] = 0;
-            }
-        VEC_PUSH(out, best);
+        for (int y = best_y; y < best_y + best_fields; y++)
+            for (int x = best_x; x < best_x + best_fields; x++) left[y * wide + x] = 0;
+        remaining -= best_count;
+        sq.x = best_x * 8 - ax - MARGIN;
+        sq.y = best_y * 8 - ay - MARGIN;
+        sq.size = best_fields * 8;
+        VEC_PUSH(out, sq);
     }
     free(left);
     free(sat);
@@ -175,11 +176,19 @@ static void cover_layer(const uint8_t *mask, int w, int h, int ax, int ay, Squar
 static void best_cover(const uint8_t *mask, int w, int h, SquareList *best)
 {
     long best_area = -1;
+    int *sat = util_xcalloc((size_t)(w + 1) * (size_t)(h + 1), sizeof *sat);
+    for (int y = 0; y < h; y++) {
+        int run = 0;
+        for (int x = 0; x < w; x++) {
+            run += mask[y * w + x];
+            sat[(y + 1) * (w + 1) + x + 1] = sat[y * (w + 1) + x + 1] + run;
+        }
+    }
     for (int ay = 0; ay < 8; ay++)
         for (int ax = 0; ax < 8; ax++) {
             SquareList sq = {0};
             long area = 0;
-            cover_layer(mask, w, h, ax, ay, &sq);
+            cover_layer(sat, w, h, ax, ay, &sq);
             for (size_t i = 0; i < sq.n; i++) area += (long)sq.v[i].size * sq.v[i].size;
             if (best_area < 0 || sq.n < best->n || (sq.n == best->n && area < best_area)) {
                 VEC_FREE(best);
@@ -189,6 +198,7 @@ static void best_cover(const uint8_t *mask, int w, int h, SquareList *best)
                 VEC_FREE(&sq);
             }
         }
+    free(sat);
 }
 
 static void make_cell(const uint32_t *code, int w, int h, int bank, const Square *sq, PlNewCell *cell)
@@ -229,15 +239,14 @@ void pl_spr_cut_cells(const uint32_t *code, int w, int h, PlCellSet *out)
 {
     uint8_t *mask = util_xmalloc((size_t)w * (size_t)h + 1);
     VEC(PlNewCell) cells = {0};
+    bool used[64] = {false};
     memset(out, 0, sizeof *out);
+    for (size_t i = 0; i < (size_t)w * (size_t)h; i++)
+        if (code[i] && code[i] >> 4 < 64) used[code[i] >> 4] = true;
     for (int bank = 0; bank < 64; bank++) {
         SquareList sq = {0};
-        size_t any = 0;
-        for (size_t i = 0; i < (size_t)w * (size_t)h; i++) {
-            mask[i] = code[i] && (int)(code[i] >> 4) == bank;
-            any += mask[i];
-        }
-        if (!any) continue;
+        if (!used[bank]) continue;
+        for (size_t i = 0; i < (size_t)w * (size_t)h; i++) mask[i] = code[i] && (int)(code[i] >> 4) == bank;
         best_cover(mask, w, h, &sq);
         for (size_t i = 0; i < sq.n; i++) {
             PlNewCell c;

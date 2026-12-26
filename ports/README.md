@@ -115,7 +115,7 @@ The game's C, symbols and pointer tables come from the folder above. To use a se
 `-DMVC2_ARCADE=ON`), SDL's DLL, the signed patch folder, the movelists, `PLAYING.md` and a sample `mvc2.cfg` (kept if
 the folder has one), from `port/dist`, and `licenses/unifont/`. On Windows the install signs the patch folder with
 `tools/c/build/sign_patch_manifest.exe`: build `tools/c` first (`tools/c/README.md`), or the install stops and names the
-missing program. When the prefix has a `disc` folder, the install also runs `tools/c/build/char_dat_build.exe` for every
+missing program. When the prefix has a `disc` folder, the install also runs `tools/c/build/char_dat_build.exe` once, with every
 character outside Abyss (every `data/char_XX.c` but ids 18, 19 and 1a): it rebuilds that character's `PLxx_DAT.BIN` from `data/`
 (and the sprite recipe `data/sprites/char_XX.txt`, where there is one) and writes it only when it differs, so a disc folder
 the move editor has not saved into gets the mod's data of every character. A character whose data the tool cannot read stops
