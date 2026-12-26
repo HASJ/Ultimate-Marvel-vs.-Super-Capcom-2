@@ -35,7 +35,7 @@ MOVE	SPEC	Ricochet Slash (LK)	214+LK	40	21	16	-	-	M
 MOVE	SPEC	Ricochet Slash (HK)	214+HK	48	4	-	KD	-35	M	Calc:Act
 MOVE	SPEC	Ride and Slash	63214+P	30	15	16	KD	-30	M	
 MOVE	SPEC	Ride and Slash (air)	air 63214+P	30	24	16	KD	-28	M	Projectile
-MOVE	HYPER	Stinger Bones	236+PP	28	-	80	KD	-37	M	Projectile,Calc:Rec
+MOVE	HYPER	Stinger Bones	236+PP	28	-	80	HKD	-37	M	Projectile,Calc:Rec
 MOVE	HYPER	Bone Burst	214+PP	29	1	50	Launch	-6	M	
 MOVE	HYPER	Bone Burst (air)	air 214+PP	29	1	60	Launch	-15	M	
 NOTE	Ricochet Slash (HK): recovery continues in a later state, so it is not listed

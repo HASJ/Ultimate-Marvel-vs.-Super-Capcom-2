@@ -25,11 +25,13 @@ RES	0c	sp_swing:LK	OK	11	24	24	32	KD	-24	far_whiff,keep_rec	KD	-
 RES	0c	sp_swing:HK	OK	15	26	26	32	KD	-19	far_whiff,keep_rec	KD	-
 RES	0c	sp_webthrow:LP	OK	25	1	1	103	KD	-8	st_from_hit	KD	-
 RES	0c	sp_webthrow:HP	OK	20	1	1	40	KD	-	unblocked	KD	-
-RES	0c	sp_maximum:*	OK	45	62	42	36	KD	-44	st_from_hit,contact_cut,keep_act,keep_rec	KD	OTG
+STAMP	umvsc2-20000529-9a807bed	0569188f72c08388	b9b0b1044ffdf7d4
+RES	0c	sp_maximum:*	OK	45	62	42	36	HKD	-44	st_from_hit,contact_cut,keep_act,keep_rec	HKD	OTG
 RES	0c	sp_crawler:*	OK	32	61	20	37	KD	-23	far_clock,keep_rec	KD	DM0
 RES	0c	sp_hwebthrow:*	OK	49	1	1	71	KD	-54		KD	OTG
 RES	0c	sp_webball_air:LP	OK	19	1	1	19	-	-	whiffed,unblocked,not_air	-	-
 RES	0c	sp_webball_air:HP	OK	29	1	1	22	+54	+4	keep_rec,air_low	-	-
 RES	0c	sp_swing_air:LK	OK	11	24	24	61	KD	-32	air_low	-	-
 RES	0c	sp_swing_air:HK	OK	15	26	26	61	KD	-33	air_low	-	-
-RES	0c	sp_maximum_air:*	OK	45	53	33	36	KD	-54	st_from_hit,contact_cut,keep_act,keep_rec	KD	OTG
+STAMP	umvsc2-20000529-9a807bed	0569188f72c08388	cfe26825ec873165
+RES	0c	sp_maximum_air:*	OK	45	53	33	36	HKD	-54	st_from_hit,contact_cut,keep_act,keep_rec	HKD	OTG

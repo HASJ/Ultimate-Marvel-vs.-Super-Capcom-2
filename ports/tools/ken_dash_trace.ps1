@@ -26,6 +26,8 @@
   free-off line shows it after the cancel that line follows); hchain and hchain_g (last) the Hadouken-into-Hadouken
   cancels in the combo and in the guard string, a chain line's own counted (the lines' leading fields are unchanged).
     paid         a dash cancel went through and took cost
+    dash         a paid ground dash's first frame ran: the dash came out
+    no-button    refused: both punches or a double tap asked for the dash, not the dash button; nothing is paid
     no-touch     refused: the special or hyper has not touched yet (contact=0), so a whiff can't be cancelled; the
                  Hadouken is exempt once its shot is out
     no-window    refused: it has touched, but a Shouryuuken is outside its window (623LP once he has left the

@@ -2,6 +2,8 @@
 
 Paths in this page are written as in `ports/README.md`: `port/` is under `ports/`; `src/`, `tools/` and `docs/` are under the repository root.
 
+Start a check with `mvc2_test run game-checks/<flag without its dashes>`, for example `mvc2_test run game-checks/text-check` ([docs/TESTING.md](../../docs/TESTING.md)): it is hidden, and its result is kept until something it depends on changes.
+
 The self-checks are flags of `mvc2dc.exe`, and each is a row of `port/sdl/check_flags.h`, which also says which flags make a run a
 test run and which words after a flag are its own (a `--` flag that has no row is logged as unknown). A check runs once the game has
 started and ends the program with its exit code. Every check and `--headless` (or `MVC2_HEADLESS`, which `0`, `off`, `no` or `false` leave off; it used to be on whenever it was set) is a test run: a hidden window on

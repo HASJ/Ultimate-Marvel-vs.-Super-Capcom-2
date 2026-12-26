@@ -5,6 +5,8 @@
   - Directions: 4, 1, 2, 3, 6, 9
   - Neutral dashes forward; 7 and 8 don't dash
 - [x] Can cancel specials and hypers into dashes and air dashes
+  - [x] Only with the Dash button (`F`, or the pad button given to Dash; `pl_dash_button_ck`, `src/pl_com.c`, asked by `sp_dash_cancel_ck` and `air_dash_ck`, `src/s_pl27.c`). LP+HP and a double tap never cancel a special or hyper into a dash and cost nothing, so 236PP during a hyper is the delayed hyper combo. Outside specials and hypers LP+HP and the double tap dash as always. A fighter the game's own CPU plays keeps its own dash requests
+  - [x] What is paid for comes out: on the ground, a punch, a kick, an up or a down pressed on the same frame as the Dash button no longer takes the dash's place after the gauge was paid (`pl27_dash_first`, `src/s_pl27.c`, asked by `act_dash` and `act_back_dash`, `src/pl_main.c`)
   - Only after the move has touched (hit or blocked)
     - A move that whiffs can't be cancelled, and a move cancelled into from a normal that hit counts as whiffing until it touches itself (the Hadouken is the one exception, see below)
   - Shouryuuken has its own window:
@@ -41,7 +43,12 @@
 - [x] 2HP
   - Startup reduced from 9 to 5 frames (`pl27_crouch_p_02` and `pl27_extra_08`, `data/char_27.c`) and hit boxes 20 and 40 widened (`data/hit_27.c`) so it is a more reliable combo starter and connects reliably after `2LK`, `2HK`.
 - [x] 214P (Zenpou Tenshin)
-  - Recovery animation (`pl27_dash_03`, `data/char_27.c`) shortened from 5/4/4 (13f) to 3/2/2 (7f).
+  - Recovers faster: the slide after the landing lasts 4 frames instead of 8 with LP and 6 instead of 11 with HP, so the whole roll lasts 25 frames instead of 29 with LP and 27 instead of 32 with HP. The hop lasts as long as before, and so does the pass through the opponent during it
+  - The roll's deceleration from the landing is doubled, `DOT_X( 0.5f )` to `DOT_X( 1.0f )` (`zenpou_move`, `src/s_pl27.c`); the recovery ends when that has used up the speed (`zenpou_stop`, `src/s_pl27.c`), not with an animation
+  - The roll travels as far as before, 234 units with LP and 276 with HP: the hop is faster to make up for the shorter slide. It starts at `DOT_X( 10.29f )` with LP and `DOT_X( 10.96f )` with HP, up from `DOT_X( 9.5f )` for both, and slows by 0.594 (LP) and 0.5258 (HP) a frame, up from 0.5208333 and 0.390625, so it lands at the same speed (`zenpou_start`, `src/s_pl27.c`)
+- [x] Back dash
+  - The stopping animation (`pl27_dash_03`, `data/char_27.c`, started by `noki_move`, `src/s_pl27.c`) is shortened from 5/4/4 (13 frames) to 3/2/2 (7 frames), and its last pose is held for the rest of the stop
+  - Only the look changes: the stop still lasts 13 frames of the dash's 33, because it ends when the speed has run out (`noki_stop`, `src/s_pl27.c`) and not with the animation
 - [x] 214K (Tatsumaki Senpuukyaku)
   - Hit boxes 60, 74, 114, 115 and 117 widened (`data/hit_27.c`) so it hits all opponents after `2LK`, `2MK`.
 - [x] j214K (air Tatsumaki Senpuukyaku)
@@ -50,7 +57,15 @@
   - First uppercut hit row (`0x49`, `pl27_at_reppa`, `data/hit_dt27.c`) launches steeper (`0x1e`, power `9`, up from `0x18`, power `4`) so it does not drop against airborne opponents.
 - [x] 236KK (Shinryuuken)
   - Finishing hit (`pl27_at_shinryuu_top`, `0x4e`) causes a wall splat regardless of how close Ken is to the corner, still obeying `WALL_SPLAT_PER_COMBO` (`splat_side_get`, `src/pl_bounce.c`).
+  - [x] The flame draws in an opponent it has hit and carries them up with Ken, so later hits no longer drop them to the side and the finishing hit lands (`shinryuu_draw`, `src/s_pl27.c`)
+    - Each frame of the startup hits and the rise, an opponent whose last hit was the start (`pl27_at_shinryuu`, `0x4c`) or a rising hit (`pl27_at_shinryuu_rise`, `0x4d`) moves toward a point 10 dots ahead of Ken and 20 dots above his feet, at most 12 dots sideways and 26 dots up or down a frame. The finishing hit (`0x4e`) lets go
+    - Any of the three opponents it has hit is drawn, an assist too. One who guarded or was not touched is not, nor one held by a throw or knocked out
+    - The damage of its hits and the reach of the first hit are unchanged. Mashed on Sentinel it now does 27 hits and 36 damage, 28 and 39 before: one of two finishing hits is lost
+  - [x] Lifts an opponent lying down: its hits before the finish carry `ATR_DOWN_LIFT` (`shinryuu_hit`, `src/s_pl27.c`), so the first one launches them into the flame and the rest carry them. When a lying opponent can be hit at all is unchanged
 - [x] 214KK (Shippuu Jinraikyaku)
+  - [x] Starts up in 14 frames instead of 28 (hyper flash not counted): the three poses before the flash last 2, 2 and 4 frames instead of 6, 6 and 10 (`pl27_super_05`, `data/char_27.c`). It is invulnerable from frame 1 to 11 instead of 1 to 25, so that still ends 3 frames before the first hit
+    - He only moves after the flash, so the reach, the hits and the damage are as before. Out of a combo the hyper now connects earlier and is scaled as part of it: 35 from 2LK, 37 before
+  - [ ] The last hit misses a standing Ryu or Servbot, as it did before the faster startup; it lands on Sentinel at close range
   - Last hit (`0x5a`) causes a wall bounce (`bounce_rules[]`, `src/rules/bounce_rules.h`, and `launch_rules[]`, `src/rules/launch_rules.h`).
   - Rising/rush hit rows (`0x58`, `0x59`, `data/hit_dt27.c`) lowered knockback power to `3` (from `7` and `5`) so it does not drop against airborne opponents.
   - What the other projectile does is its own routine's: a Ryu Hadouken or a spark ends at the clash. A shot that also takes collisions (Morrigan's Soul Fist, another Ken's Hadouken) takes the Hadouken as one of its own, and both fly on

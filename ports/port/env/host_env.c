@@ -196,7 +196,7 @@ const HOST_ENV_ROW host_env_rows[] = {
     ROW("MVC2_SECTIONS", PATH, VALUE, HOST, TS, "the folder of the palette section files (PL2A.SEC) in place of sections beside the exe; 0: none, every sprite in the game's own colours"),
     ROW("MVC2_SECTION_COLOURS", PATH, VALUE, HOST, TS, "a file that colours palette sections, a line each: <id hex> <colour 0-5 or *> <section> <slot>=<ARGB4444 hex> ..."),
     ROW("MVC2_PAINTINGS", PATH, VALUE, HOST, TS, "the folder of the packed paintings (PL2A.PNT, GLOW.PNT) in place of paintings beside the exe; 0: none, the game's own pictures in the hyper cut-in, the tag freeze and the team hyper"),
-    ROW("MVC2_SELECT_LAYOUT", LIST, VALUE, HOST, TS, "how the cursors move over the select screen: n, or n,n for the two players; 0 the game's grid, 1 Ribbon, 2 Globe, 3 Spread, 4 Reels. The screen drawn is player 1's (2's where his is 0), or mvc2.cfg's select_screen where that is set. Unset: mvc2.cfg's select_screen, and in a test run the game's grid"),
+    ROW("MVC2_SELECT_LAYOUT", LIST, VALUE, HOST, TS, "how the cursors move over the select screen: n, or n,n for the two players; 0 the game's grid, 1 Ribbon, 2 Globe, 3 Spread, 4 Reels. In netplay each machine sends its own side's. The screen drawn is player 1's (2's where his is 0), or mvc2.cfg's select_screen where that is set. Unset: mvc2.cfg's select_screen, and in a test run the game's grid"),
     ROW("MVC2_SELECT_THEME", STR, VALUE, HOST, TS, "the new select screens' theme, over mvc2.cfg's select_theme: auto (as the life bars), chrome, panel or jazz"),
     ROW("MVC2_TEX_SKIP", BOOL, NUMON, HOST, 0, "textures not wanted are skipped; the word 0 turns it off"),
     ROW("MVC2_TEX_KEEP_FREED", BOOL, NOT0, HOST, 0, "freed textures kept; on when set and not 0"),
@@ -271,6 +271,7 @@ const HOST_ENV_ROW host_env_rows[] = {
 
     /* ---- the measuring run (training_measure.c) ---- */
     ROW("MVC2_MEASURE_SHOT", STR, VALUE, HOST, 0, "n[,limit]: a measurement draws every n-th tick to be shot with MVC2_SHOT"),
+    ROW("MVC2_MEASURE_FULL_RESET", BOOL, NOT0, HOST, 0, "every reset of a measurement runs the game's own restart instead of loading the state kept after the first one of its kind (ports/docs/measuring.md)"),
     ROW("MVC2_MEASURE_NO_AIR", BOOL, SET, HOST, 0, "leaves the air pass out; set at all"),
     ROW("MVC2_MEASURE_NO_DOWN", BOOL, SET, HOST, 0, "leaves the down pass out; set at all"),
     ROW("MVC2_MEASURE_REFIRE", BOOL, SET, HOST, 0, "has a job fire again; set at all"),
@@ -286,6 +287,8 @@ const HOST_ENV_ROW host_env_rows[] = {
     /* ---- the tools' own: read by programs of tools/c and by the scripts of ports/tools ---- */
     ROW("MVC2_GEN_JOBS", NUM, VALUE, TOOL, 0, "gen_movelists: child processes when --jobs is not given (1 to 64)"),
     ROW("MVC2_GEN_TEST_FAIL_CHAR", STR, VALUE, TOOL, 0, "gen_movelists, for its test: the children of that character fail on purpose"),
+    ROW("MVC2_TEST_STORE", PATH, VALUE, TOOL, 0, "mvc2_test: the folder of the recorded results; unset: test-store beside the main checkout"),
+    ROW("MVC2_TEST_RUN", BOOL, SET, TOOL, 0, "mvc2_test sets it for the commands it starts, and takes every other MVC2_ variable of the caller away; the game's sockets then listen on 127.0.0.1 only"),
     ROW("MVC2_TEST_NO_TIMES", BOOL, SET, TOOL, 0, "the test runners write no times file; the runners set it for their children"),
     ROW("MVC2_TIMING", PATH, VALUE, TOOL, 0, "timing spans (lib/span.c): the file they are written to"),
     ROW("MVC2_EDITOR_KEEP", NUM, VALUE, TOOL, 0, "the move editor keeps that many characters in memory (0 to 255)"),

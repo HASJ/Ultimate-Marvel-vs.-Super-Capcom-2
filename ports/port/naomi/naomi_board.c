@@ -64,7 +64,6 @@ int mister_log_line(const char* fmt, va_list ap);   /* port/mister/mister_log.c:
 #endif
 
 void (*host_crumb)(const char* what);
-FILE* host_log_file;    /* a copy of the log, written as it goes (the PC's mvc2.log) */
 
 /* a line in one write, so that two threads' lines don't mix; with_frame puts the frame's number before it */
 static void put_line(FILE* f, int with_frame, const char* fmt, va_list ap) {
@@ -78,14 +77,12 @@ static void put_line(FILE* f, int with_frame, const char* fmt, va_list ap) {
     fflush(f);
 }
 
-static int log_init;
-
 /* The fork's mvc2.log is opened by the first line of any run, a test run's too (its checks read the file), where
    upstream opens it after the settings are read and never in a test run. The log before it is kept as mvc2.old.log,
    as upstream does. MVC2_LOG=0 or off: no file. log = off in mvc2.cfg: main_sdl.c reads the settings before its
    first line and calls host_log_off. */
 static void log_open(void) {
-    log_init = 1;
+    host_log_opened = 1;
 #if !defined(__3DS__) && !defined(__PSP__)
     {
         const char* env = host_env_str("MVC2_LOG");
@@ -103,7 +100,7 @@ static void log_open(void) {
 
 /* no log file from here on (log = off): one that an early line opened is closed and removed */
 void host_log_off(void) {
-    log_init = 1;
+    host_log_opened = 1;
     if (host_log_file != NULL) {
         fclose(host_log_file);
         host_log_file = NULL;
@@ -114,7 +111,7 @@ void host_log_off(void) {
 void host_log(const char* fmt, ...) {
     va_list ap;
     va_start(ap, fmt);
-    if (!log_init) {
+    if (!host_log_opened) {
         log_open();
     }
     if (host_log_file != NULL) {
@@ -350,22 +347,11 @@ void board_stop(void) {
     arcade = 0;
 }
 
-void board_preserve_restart(int restore, void** out_log, int* out_log_init, int* out_ww) {
+void board_preserve_restart(int restore, int* ww) {
     if (!restore) {
-#ifndef __3DS__
-        *out_log = host_log_file;
-        *out_log_init = log_init;
-#else
-        *out_log = NULL;
-        *out_log_init = 0;
-#endif
-        *out_ww = ram_write_watch;
+        *ww = ram_write_watch;
     } else {
-#ifndef __3DS__
-        host_log_file = (FILE*)(*out_log);
-        log_init = *out_log_init;
-#endif
-        ram_write_watch = *out_ww;
+        ram_write_watch = *ww;
     }
 }
 

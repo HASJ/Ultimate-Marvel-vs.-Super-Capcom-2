@@ -111,9 +111,9 @@ Input `236+PP`, status OK.
 | st | 28 | 28 |  |
 | act | - | - |  |
 | rec | 80 | 80 |  |
-| hit | -56 | KD |  |
+| hit | -56 | HKD |  |
 | blk | -63 | -37 | +26 |
-| vs air | Launch | KD |  |
+| vs air | Launch | HKD |  |
 
 Harness note: st_from_hit,contact_cut,keep_act,keep_rec
 - code timer: `shl16_03_init:72 timer0 {'LP': 0, 'HP': 0}`

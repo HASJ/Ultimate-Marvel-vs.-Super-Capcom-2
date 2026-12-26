@@ -160,9 +160,9 @@ Input `236+KK`, status OK.
 | st | 8 | 8 |  |
 | act | 3 | 3 |  |
 | rec | 138 | 138 |  |
-| hit | -116 | KD |  |
+| hit | -116 | HKD |  |
 | blk | -123 | -49 | +74 |
-| vs air | Launch | KD |  |
+| vs air | Launch | HKD |  |
 | vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit

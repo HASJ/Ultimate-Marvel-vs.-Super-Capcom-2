@@ -57,8 +57,8 @@ Hypers
 ------
   Move       | Input  | St | Act    | Rec | Hit | Blk | Src | Properties
   -----------+--------+----+--------+-----+-----+-----+-----+--------------
-  Venom Web  | 236+PP | 72 | 59(34) | -   | KD  | -36 | [M] |
-  Death Bite | 236+KK | 18 | 2      | 84  | KD  | -44 | [M] | Invuln:43-44F
+  Venom Web  | 236+PP | 72 | 59(34) | -   | HKD | -36 | [M] |
+  Death Bite | 236+KK | 18 | 2      | 84  | HKD | -44 | [M] | Invuln:43-44F
 
 [M] = measured in game, [C] = computed from the character data, [-] = no frame data
 

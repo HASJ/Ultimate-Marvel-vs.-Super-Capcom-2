@@ -1,0 +1,11 @@
+name     sections
+asks     Are a character's palette sections coloured as asked, and nothing else, on every renderer?
+kind     check
+parts    soft discs glow colours burn gpu gl training xbr   # each starts its games side by side; the longest first, as in super-tag
+run      pwsh -NoProfile -NonInteractive -File ports/tools/sections_test.ps1 -Game {dist} -Part {part} -Out {out}
+# Storm and Ken play, with partners and rivals that the menus' route takes.
+reads    game:shared game:all
+reads    file:ports/tools/sections_test.mjs file:assets/sections/**
+reads    dist:sections/** dist:paintings/** dist:movelists/**
+when     release                   # the software renderer draws every frame of its long fights: 6854 s of processor time on 2026-12-25, about 25 min
+limit    30 min

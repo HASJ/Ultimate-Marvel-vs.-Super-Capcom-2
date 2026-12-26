@@ -243,14 +243,14 @@ void training_note_held(int reset_held) {
     }
 }
 
-void training_run_pending_reset(void) {
+int training_run_pending_reset(void) {
     const MVC2_TRAINING_API* api = training_api();
     HOST_INPUT saved_in, zero_in;
     int saved_discard, n;
 
     if (api == NULL || api->reset_pending == NULL || !api->reset_pending() ||
         netplay_session_active() || replay_session_is_active()) {
-        return;
+        return 0;
     }
     saved_in = *host_input();
     memset(&zero_in, 0, sizeof zero_in);
@@ -268,6 +268,7 @@ void training_run_pending_reset(void) {
     host_set_input(&saved_in);
     sdl_audio_notify_rollback();
     training_dummy_reset_runtime(0);
+    return n + 1;
 }
 
 void training_tick(void) {

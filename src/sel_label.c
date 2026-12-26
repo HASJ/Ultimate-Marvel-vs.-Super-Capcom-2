@@ -92,7 +92,10 @@ static void ( *const sel_tbl_set[59] )( PLAYER_WORK *pl_w ) = {
 } ;
 #undef TS
 
-/* a work of its own: the assist routines only set the move, its level and the act, all in the work */
+/* A work of its own: the assist routines only set the move, its level and the act, all in the work. The act's start is told
+   to the mod (pl_mod_move_start) by the work's number, so the work has none: 0 would step the first fighter's counts, and
+   the labels are made as the scene is drawn, which a frame run again after a rollback is not */
+#define SEL_ASK_WORK_NO	0xff
 static PLAYER_WORK sel_ask_w ;
 static void ( *sel_ask_tbl[28] )( PLAYER_WORK *pl_w ) ;
 
@@ -106,6 +109,7 @@ static Sint32 sel_assist_move( Sint32 type, Sint32 personal )
 	w->pl_tbl = sel_ask_tbl ;
 	w->pl_type = type ;
 	w->load_type = type ;
+	w->work_no = SEL_ASK_WORK_NO ;
 	sel_tbl_set[type]( w ) ;
 	if( !w->pl_tbl[TBL_SP_ASSIST] ) return -1 ;
 	w->pl_personal = personal ;

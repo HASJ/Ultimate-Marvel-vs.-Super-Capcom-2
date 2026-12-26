@@ -239,6 +239,18 @@ Uint8 pl_dash_sw_ck( PLAYER_WORK *pl_w )
 }
 
 /****************************************************************/
+/*			The dash button alone (HOST_DASH: the port's F key	*/
+/*			or the pad's dash button), pressed this frame:		*/
+/*			both punches and the double tap don't count. The	*/
+/*			game's own CPU presses no buttons: its dash request	*/
+/****************************************************************/
+Uint8 pl_dash_button_ck( PLAYER_WORK *pl_w )
+{
+	if( pl_w->cpu_flag ) return pl_dash_sw_ck( pl_w ) ;
+	return ( Uint8 )host_dash_now( pl_w ) ;
+}
+
+/****************************************************************/
 Uint8 pl_air_dash_sw_ck( PLAYER_WORK *pl_w )
 {
 	Float y ;

@@ -661,9 +661,9 @@
       "st": "16",
       "act": "54(28)",
       "rec": "47",
-      "hit": "KD",
+      "hit": "HKD",
       "blk": "-83",
-      "air": "KD"
+      "air": "HKD"
     },
     "deltas": {
       "hit": null,

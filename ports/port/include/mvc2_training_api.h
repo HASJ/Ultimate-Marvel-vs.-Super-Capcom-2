@@ -111,6 +111,14 @@ typedef struct MVC2_TR_FIGHTER {
 #define MVC2_TR_PDS_EXEMPT     0x40  /* past its free uses, but an exempt install kept its properties */
 #define MVC2_TR_PDS_END        0x80  /* it no longer combos */
 
+/* MVC2_TR_SIDE.point_air_used: the game's own counts of the jump under way, kept as they are after the landing until the next
+   jump or flight clears them, so read it with the point in the air. A count of more than 3 is given as 3 */
+#define MVC2_TR_AIR_DASHES(u)   ((u) & 3)         /* air dashes made (jump_dash_cnt; none is counted in flight). Everyone has 1, Morrigan 3 */
+#define MVC2_TR_AIR_JUMPS(u)    (((u) >> 2) & 3)  /* double and triple jumps made (air_jump_cnt) */
+#define MVC2_TR_AIR_SPECIALS(u) (((u) >> 4) & 3)  /* air specials made (jump_com_cnt) */
+#define MVC2_TR_AIR_NO_PUNCH    0x40              /* no punch left in this jump (jump_atk_cnt) */
+#define MVC2_TR_AIR_NO_KICK     0x80              /* no kick left in this jump */
+
 typedef struct MVC2_TR_SIDE {
     unsigned char point_work_no;     /* team_w[side][0]->work_no */
     unsigned char assist1_work_no;   /* team_w[side][1]->work_no */
@@ -119,7 +127,7 @@ typedef struct MVC2_TR_SIDE {
     unsigned char active_tag_pending;/* active-tag transition pending */
     unsigned char hyper_chain_cnt;
     unsigned char last_hit_chip;     /* 1 if last_hit_damage was chip */
-    unsigned char reserved;
+    unsigned char point_air_used;    /* what the point has used of this jump, MVC2_TR_AIR_* (a spare byte before: 0 from an older patch) */
     short         combo_count;       /* vs_sys_work.combo_total[side] */
     short         combo_damage;      /* accumulated actual damage in current/last combo */
     short         last_hit_damage;   /* last single hit damage dealt */
@@ -148,6 +156,7 @@ _Static_assert(sizeof(MVC2_TR_FIGHTER) == 88, "MVC2_TR_FIGHTER never changes");
 _Static_assert(offsetof(MVC2_TR_FIGHTER, nml_chained) == 86 && offsetof(MVC2_TR_FIGHTER, hop_active) == 87,
                "nml_chained and hop_active are the last two bytes of the 88");
 _Static_assert(sizeof(MVC2_TR_SIDE) == 20, "MVC2_TR_SIDE never changes");
+_Static_assert(offsetof(MVC2_TR_SIDE, point_air_used) == 7, "point_air_used is the byte that was spare");
 _Static_assert(sizeof(MVC2_TRAINING_SNAPSHOT) == 4420, "MVC2_TRAINING_SNAPSHOT never changes");
 
 typedef struct MVC2_TRAINING_POINTS {
@@ -214,8 +223,22 @@ typedef struct MVC2_TR_PUNISH_FIGHTER {
     unsigned short recovery_elapsed;/* frames the recovery has lasted, this one included (not counting hit stop); 0 outside it */
     unsigned short recovery_left;   /* consecutive ATE frames left in the animation including this one. An unmarked tail gives 1, outside recovery 0 */
     unsigned short recovery_total;  /* larger of the animation's ATE count and elapsed + left counting this frame once. 0 in no phase */
-    unsigned short reserved;
+    /* The PBGC, the pushblock's guard cancel (src/pl_pbgc.c), in the two bytes that were spare (0 from an older patch). Both
+       count the fighter's own updates: a hit stop holds them */
+    unsigned char  pbgc_left;       /* updates left, from the next one on, in which the first attack, throw, jump or dash started gets the PBGC's
+                                       invulnerable frames (PBGC_INV); 0 when the window is shut. 9 on the frame the push ends, then down to 0 */
+    unsigned char  pbgc_wait;       /* during a pushblock whose push will cut a guard stun short: updates until the one that ends the push and
+                                       opens the window (1: the next one; at most 28); 0 otherwise. Never set together with pbgc_left */
 } MVC2_TR_PUNISH_FIGHTER;
+
+enum {                              /* MVC2_TR_PUNISH_SIDE.point_buffs */
+    MVC2_TR_BUFF_ARMOR = 1,         /* armour until something clears it (armor_flag) */
+    MVC2_TR_BUFF_HEAVY = 2,         /* the heavy armoured form: Mecha Zangief, giant SonSon, King Servbot, Rogue with Sentinel's power */
+    MVC2_TR_BUFF_ARMOR_TIMED = 4,   /* timed armour (armor_timer_flag); Sentinel's own is always on */
+    MVC2_TR_BUFF_SPEED = 8,         /* a timed speed-up (speed_up_flag) */
+    MVC2_TR_BUFF_ATTACK = 16,       /* a timed attack power-up (atck_plus_timer) */
+    MVC2_TR_BUFF_DEFENCE = 32       /* a timed defence power-up (def_plus_timer) */
+};
 
 typedef struct MVC2_TR_PUNISH_SIDE {
     unsigned short punish_count;        /* punishes this side has landed since the round (or the training restart) started */
@@ -227,9 +250,9 @@ typedef struct MVC2_TR_PUNISH_SIDE {
     unsigned char  last_risky;
     unsigned char  last_victim;
     unsigned char  last_act_st;
-    unsigned char  reserved0;
+    unsigned char  point_buffs;         /* the timed and lasting power-ups the side's point has now, MVC2_TR_BUFF_* (spare before: 0 from an older patch) */
     unsigned short last_anim_no;
-    unsigned short reserved1;
+    unsigned short point_fly_left;      /* frames of flight the point has left, 0 when it is not flying (spare before). At most 900 */
 } MVC2_TR_PUNISH_SIDE;
 
 typedef struct MVC2_TR_PUNISH_INFO {
@@ -242,6 +265,9 @@ typedef struct MVC2_TR_PUNISH_INFO {
 _Static_assert(sizeof(MVC2_TR_PUNISH_FIGHTER) == 12, "MVC2_TR_PUNISH_FIGHTER never changes");
 _Static_assert(sizeof(MVC2_TR_PUNISH_SIDE) == 24, "MVC2_TR_PUNISH_SIDE never changes");
 _Static_assert(sizeof(MVC2_TR_PUNISH_INFO) == 128, "MVC2_TR_PUNISH_INFO never changes");
+_Static_assert(offsetof(MVC2_TR_PUNISH_FIGHTER, pbgc_left) == 10 && offsetof(MVC2_TR_PUNISH_FIGHTER, pbgc_wait) == 11 &&
+               offsetof(MVC2_TR_PUNISH_SIDE, point_buffs) == 19 && offsetof(MVC2_TR_PUNISH_SIDE, point_fly_left) == 22,
+               "the bytes that were spare");
 
 typedef enum MVC2_TR_CHAR_STATE {
     MVC2_CS_RUBY_BUFF = 1,             /* a = 0 none / 1..4 buff type; b = timer/level */
@@ -324,7 +350,8 @@ typedef enum MVC2_TR_CHAR_STATE {
     MVC2_CS_READY_SNAPSHOT = 43,       /* set only, side ignored: a = 1 lets get_snapshot also succeed during VS_READY (the 250 frames before the fight,
                                           the snapshot's vs_st says which: 3 or 4) of a live fight; a = 0 (the default) puts the fight-only rule back, so no
                                           other caller sees a change. Not tied to the training: it works in a versus fight too. With it on,
-                                          MVC2_CS_GAUGE also works in VS_READY. Returns 1 when set. For the trainer's pre-fight positioning. */
+                                          MVC2_CS_GAUGE also works in VS_READY, and get_dummy_info and get_char_state answer in a live versus fight
+                                          (else only in the training). Returns 1 when set. For the trainer's pre-fight positioning and its eyes. */
     MVC2_CS_HOLD_AIR = 12            /* set only, any character: a = height above the floor (stage units). Holds the fighter there
 
                                           for this frame if it is in a jump of its own (not hit, caught or attacking) and has risen to
@@ -390,7 +417,8 @@ typedef struct MVC2_TRAINING_API {
 
     /* ABI 5: dummy bypass & state inspection, plus character-specific state setters/getters. */
     void (*set_dummy_bypass)(int on);
-    int  (*get_dummy_info)(MVC2_TR_DUMMY_INFO* out);
+    int  (*get_dummy_info)(MVC2_TR_DUMMY_INFO* out);    /* 1 in a training fight, and in a versus fight as get_snapshot once MVC2_CS_READY_SNAPSHOT
+                                                           is set (there is no dummy then: read fighters[] and leave the first four bytes) */
     int  (*set_char_state)(int side, int kind, int a, int b);
     int  (*get_char_state)(int side, int kind, int* out_a, int* out_b);
 

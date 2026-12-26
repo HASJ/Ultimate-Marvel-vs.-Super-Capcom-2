@@ -109,8 +109,8 @@ Input `63214+P`, status OK.
 - code timer: `shl26_00_field_head_wait:261 timer0 {'LP': 20, 'HP': 80}`
 - code timer: `shl26_00_field_head_fly:283 timer0 {'LP': 50, 'HP': 50}`
 - code timer: `shl26_00_field_head_fly:286 timer1 {'LP': 2, 'HP': 2}`
-- code timer: `shl26_00_field_spark_init:389 timer0 {'LP': 50, 'HP': 50}`
-- code timer: `shl26_00_field_spark_init:390 timer1 {'LP': 2, 'HP': 2}`
+- code timer: `shl26_00_field_spark_init:390 timer0 {'LP': 50, 'HP': 50}`
+- code timer: `shl26_00_field_spark_init:391 timer1 {'LP': 2, 'HP': 2}`
 - code timer: `shl26_00_field_spark2_init:501 timer0 {'LP': 50, 'HP': 50}`
 - code timer: `shl26_00_field_spark2_init:502 timer1 {'LP': 2, 'HP': 2}`
 

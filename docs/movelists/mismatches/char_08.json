@@ -387,13 +387,15 @@
       "st": "12",
       "act": "53(38)",
       "rec": "58",
-      "hit": "KD",
+      "hit": "HKD",
       "blk": "-93",
-      "air": "KD",
+      "air": "HKD",
       "down": "OTG"
     },
     "deltas": {
-      "blk": -45
+      "hit": null,
+      "blk": -45,
+      "air": null
     },
     "note": "",
     "code_timers": []

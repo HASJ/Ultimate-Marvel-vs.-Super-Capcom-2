@@ -336,12 +336,14 @@
       "st": "27",
       "act": "65(31)",
       "rec": "40",
-      "hit": "KD",
+      "hit": "HKD",
       "blk": "-26",
-      "air": "KD",
+      "air": "HKD",
       "down": "DM0"
     },
     "deltas": {
+      "hit": null,
+      "air": null,
       "down": null
     },
     "note": "st_from_hit,contact_cut,keep_act,keep_rec",

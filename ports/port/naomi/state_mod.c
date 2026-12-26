@@ -36,10 +36,11 @@ const char state_mod_text[] =
 
     /* the mod's gameplay statics, which play decides and the peers must agree on. pds_victims holds a token made from
        a pointer (pl_pds.c): it is equal on both peers only because the checksum makes the pointers alike (same_word).
-       Not pds_act_seq and splat_act_seq (the count of actions each fighter has started): a stress run through the
-       select screen finds them differing when a frame is run again (3 the first time, 0 the second, index 0, from frame
-       1001 on), which would stop every match at its select screen; the cause was not found (B19's report) */
+       pds_act_seq and splat_act_seq count the actions each fighter has started. The select screen's assist labels used to
+       step them (sel_assist_move, sel_label.c: its question of a character's code starts an act) as the labels were drawn,
+       and a frame run again is not drawn (state_resim_nodraw); its work has no fighter's number now */
     "mod sum b:pl_pds:pds_victims#0\n"
+    "mod sum b:pl_pds:pds_act_seq#0\n"
     "mod sum b:pl_pds:pds_pool_seq#0\n"
     "mod sum b:pl_pds:pds_pool_sp#0\n"
     "mod sum b:pl_pds:pds_pool_owner#0\n"
@@ -48,6 +49,7 @@ const char state_mod_text[] =
     "mod sum b:pl_pds:pds_ctx_kind#0\n"
     "mod sum b:pl_pds:pds_ctx_work_idx#0\n"
     "mod sum b:pl_bounce:bounce_state#0\n"
+    "mod sum b:pl_bounce:splat_act_seq#0\n"
     /* the counter tag, the tag and the assist (pl_tag.c) */
     "mod sum b:pl_tag:counter_tag_req#0\n"
     "mod sum b:pl_tag:counter_tag_pos_req#0\n"

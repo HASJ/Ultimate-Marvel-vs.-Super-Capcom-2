@@ -13,6 +13,7 @@ extern void guard_back_start( PLAYER_WORK *pl_w );
 extern void guard_back_tick( PLAYER_WORK *pl_w, Uint8 end );
 extern void guard_back_push( PLAYER_WORK *pl_w, Float x );
 extern int pbgc_action_ck( const PLAYER_WORK *pl_w );
+extern Uint8 pl_pbgc_frames_get( const PLAYER_WORK *pl_w, Uint8 *wait );
 extern int pl_pbgc_bar_get( const PLAYER_WORK *pl_w, Float *fill );
 #ifdef HOST_PORT
 extern int pl_pb_trace_on( void );

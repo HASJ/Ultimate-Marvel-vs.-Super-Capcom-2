@@ -213,6 +213,15 @@ typedef struct TM_SWEEP {
 #define TM_RULES 16
 #define TM_TROPTS 4
 
+/* The states kept after a reset (tm_reset_fight, training_measure_setup.c): the key and the save. */
+#define TM_RESETS 8 /* kept at once, the least recently used goes first (the process is 32-bit) */
+typedef struct TM_RESET {
+    SAVESTATE* st;               /* NULL: the entry is free */
+    int        place, swap, gauge, turbo;
+    int        auto_gauge;       /* g_tm.auto_gauge as the reset left it */
+    unsigned   used;             /* g_tm.reset_clock of its last use */
+} TM_RESET;
+
 /* ---- per-run state ---- */
 typedef struct TM_CTX {
     int air_dummy; /* tm_air_dummy_chain is running (2: its second try, where the chained normal need not touch P2): P2 is held up in the air, so "P1 is in the air" is its own height above the floor, not its height above P2 */
@@ -349,6 +358,11 @@ typedef struct TM_CTX {
     int fill_held;   /* the pass took works from the pool (fillworks:), to give back at its end */
 
     SAVESTATE* clean; /* the game's whole state as tm_boot left it, before the run's first reset: every job starts from it (tm_job_clean) */
+    TM_RESET resets[TM_RESETS]; /* the states after a reset from `clean`, one for each kind of reset the run has met since the boot */
+    unsigned reset_clock;
+    int      reset_full;     /* MVC2_MEASURE_FULL_RESET: every reset is the game's own restart */
+    int      turbo;          /* the game's turbo bypass is on (tm_tick sets it; the state kept at the boot has it off): training_host_frame reseeds on a reset only then */
+    unsigned long n_cached, n_filled, n_full, f_reset, f_tick; /* for the log: the resets by the way they went, the frames of the restarts and of the ticks */
     int sweep_quiet;  /* a sweep's search pass is running (tm_sweep_job): no trace and no shots, only the win test */
     const TM_SWEEP* until_sw; /* the sweep whose until: conditions tm_until_tick tests; NULL when no job is a sweep */
     int until_run;    /* the ticks in a row all the conditions have held, up to this one */
@@ -375,6 +389,7 @@ extern TM_CTX g_tm;
 void tm_log_fail(const char* what, const char* why); /* a FAIL line in the log and on stderr */
 void tm_tick(uint32_t p1_bits); /* one frame: the pad bits of P1, then the observation */
 FILE* tm_trace_out(void);       /* where the trace goes: MVC2_MEASURE_TRACE=<path>, else stderr */
+void tm_traces_arm(int drain);  /* hands the patch the watch and the effect trace (a state load drops them); drain: empties its list of failed work allocations */
 void tm_close_in(void);         /* P1 walks forward until the two fighters are pushed together */
 int tm_job_is_air(const TM_JOB* job);
 
@@ -396,6 +411,7 @@ int tm_setup_has(const char* setup, const char* key);           /* whether the s
 int tm_setup_int(const char* setup, const char* key, int dflt); /* the number after a value token, dflt when it is not there */
 int tm_range_tag(const char* setup);                            /* TM_RANGE_NONE, TM_RANGE_NEAR or TM_RANGE_FAR */
 int tm_range_expect(const TM_JOB* job);                         /* the animation a range tag must produce; -1 when none */
+void tm_resets_drop(void);                                      /* frees the states kept after the resets (a boot, the run's end) */
 int tm_reset_and_setup(const TM_JOB* job, int far);             /* the reset and the job's setup; 0 when the fight did not start */
 void tm_f5_err(const TM_JOB* job, const char* what);            /* an F5ERR line (trace, results file, mvc2.log) */
 int tm_f5_int(const char* s, long lo, long hi, long* out);      /* the whole of s as a whole number lo..hi */

@@ -72,6 +72,6 @@ Hypers
   ------------------------+------------+----+--------+-----+-----+-----+-----+-------------
   Somersault Strike       | 214+KK     | 9  | 77(55) | 49  | HKD | -61 | [M] | Invuln:6-15F
   Sonic Hurricane         | 236+PP     | 11 | 1      | 150 | KD  | -18 | [M] | Projectile
-  Crossfire Assault (air) | air 236+KK | 24 | 10     | 24  | KD  | -20 | [M] |
+  Crossfire Assault (air) | air 236+KK | 24 | 10     | 24  | HKD | -20 | [M] |
 
 [M] = measured in game, [C] = computed from the character data, [-] = no frame data

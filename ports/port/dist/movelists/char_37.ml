@@ -34,7 +34,7 @@ MOVE	SPEC	Saotome Dynamite (LP)	[2]8+LP	9	1	65	Launch	-42	M	Projectile,Invuln:1-
 MOVE	SPEC	Saotome Dynamite (HP)	[2]8+HP	9	1	65	Launch	-42	M	Projectile,Invuln:1-13F
 MOVE	SPEC	Saotome Crash	63214+K	24	10	28	KD	-20	M	
 MOVE	HYPER	Blodia Vulcan	214+PP	31	-	162	KD	-54	M	Projectile,Invuln:39-108F,Calc:Rec
-MOVE	HYPER	Blodia Punch	236+PP	19	11(6)	75	KD	-43	M	
+MOVE	HYPER	Blodia Punch	236+PP	19	11(6)	75	HKD	-43	M	
 MOVE	HYPER	Saotome Cyclone	236+KK	26	49	28	KD	-26	M	Invuln:30F
 NOTE	Stand HK: recovery continues in a later state, so it is not listed
 NOTE	Dive Kick: recovery continues in a later state, so it is not listed

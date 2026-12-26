@@ -1985,9 +1985,9 @@ const Sint32 pl27_super_04[] = {
 
 /* Char_Super 5: shippu_init (Shippuu Jinraikyaku (hyper)) */
 const Sint32 pl27_super_05[] = {
-	CG_FRAME(    0,    0,    6,           0,    49, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,   0 ),
-	CG_FRAME(    0,    0,    6,           0,   151, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,   0 ),
-	CG_FRAME(    0,    0,   10,           0,   152, 0x80,   0x00,          ATK | 4,  0x00,       0x1b,    0,   0,     0,      0,   0 ),
+	CG_FRAME(    0,    0,    2,           0,    49, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,   0 ),
+	CG_FRAME(    0,    0,    2,           0,   151, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,   0 ),
+	CG_FRAME(    0,    0,    4,           0,   152, 0x80,   0x00,          ATK | 4,  0x00,       0x1b,    0,   0,     0,      0,   0 ),
 	CG_FRAME(    0,    1,    3,           0,   152, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,   0 ),
 	CG_FRAME(    4,    0,    3,           0,   159, 0x80,   0x00,       ATK | 0x15,  0x00,       0x1a,    0,   0,     0,      0,  46 ),
 	CG_FRAME(    0,    0,    3,           0,   160, 0x80,   0x00,              ATK,  0x52, 0x4b | CSE,    0,   0,     0,      0,  18 ),

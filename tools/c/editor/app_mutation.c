@@ -6,6 +6,8 @@
 #include <string.h>
 #include <windows.h>
 
+#include "input_log.h"
+
 static HANDLE lock_root(const char *root)
 {
     HANDLE dir = CreateFileA(root, FILE_READ_ATTRIBUTES,
@@ -108,6 +110,7 @@ static bool safe_marker_parent(const App *app)
     const char *dirs[] = {"backups", "backups/move_editor"};
     for (size_t i = 0; i < 2; i++) {
         char *p = util_path_join(root, dirs[i]);
+        input_log_note_read(p);
         DWORD a = GetFileAttributesA(p), e = GetLastError();
         free(p);
         if (a == INVALID_FILE_ATTRIBUTES) {
@@ -122,6 +125,7 @@ bool app_rebuild_needed(const App *app)
     if (app->source_generation != app->built_generation) return true;
     if (!safe_marker_parent(app)) return true;
     char *p = rebuild_marker(app);
+    input_log_note_read(p);
     DWORD a = GetFileAttributesA(p), e = GetLastError();
     free(p);
     return a != INVALID_FILE_ATTRIBUTES || (e != ERROR_FILE_NOT_FOUND && e != ERROR_PATH_NOT_FOUND);

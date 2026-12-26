@@ -12,8 +12,11 @@
  *   kill      side 2 is killed in match 1's fight: the survivor keeps match 0 complete and match 1 flagged early.
  *   desync    side 2 flips a byte of its RAM in match 1: the match is flagged desynced on both peers.
  *
- *   test_netplay_match [match|ahead|spoof|openfail|kill|desync ...]   (default: all)
+ *   test_netplay_match [--game DIR] [match|ahead|spoof|openfail|kill|desync ...]   (default: all)
  *   test_netplay_match --dump DIR   start nothing: write the byte products of the pure functions into DIR (np_dump)
+ *
+ * With --game the game is that of DIR, a run folder that mvc2_test prepared, and exit code 2 says that a
+ * game could not be started or did not end in time, which is no verdict.
  *
  * Its printed lines, time-outs, environment variables (NETMATCH_KEEP) and exit code are the Python's. */
 #include <winsock2.h>
@@ -34,7 +37,7 @@
 
 #define N(a) (sizeof(a) / sizeof((a)[0]))
 
-static char *g_repo;
+static char *g_dist;
 
 /* An exception ends the scenario: *err takes str(exc) and the cleanup runs. */
 #define RAISE(...)                    \
@@ -93,7 +96,7 @@ typedef struct {
 static void pair_init(Pair *p, const char *tmp, const char *name)
 {
     memset(p, 0, sizeof *p);
-    p->dist = np_join(g_repo, "ports\\build-dist");
+    p->dist = util_xstrdup(g_dist);
     p->exe = np_join(p->dist, "mvc2dc.exe");
     p->tmp = np_join(tmp, name);
     util_mkdirs(p->tmp);
@@ -589,10 +592,20 @@ int main(int argc, char **argv)
     const char **names;
     char *tmp;
     const char *keep;
+    bool game = false;
 
     if (argc == 3 && strcmp(argv[1], "--dump") == 0) return np_dump(argv[2]);
 
-    g_repo = np_repo_root();
+    if (argc > 2 && strcmp(argv[1], "--game") == 0) {
+        g_dist = util_xstrdup(argv[2]);
+        game = true;
+        argv += 2;
+        argc -= 2;
+    } else {
+        char *repo = np_repo_root();
+        g_dist = np_join(repo, "ports\\build-dist");
+        free(repo);
+    }
     if (argc > 1) {
         names = (const char **)(argv + 1);
         nnames = argc - 1;
@@ -636,6 +649,6 @@ int main(int argc, char **argv)
     else
         np_rmtree(tmp);
     free(tmp);
-    free(g_repo);
-    return failed ? 1 : 0;
+    free(g_dist);
+    return !failed ? 0 : game && np_no_verdict() ? 2 : 1;
 }

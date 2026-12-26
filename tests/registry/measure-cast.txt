@@ -1,0 +1,20 @@
+name     measure-cast
+asks     Does every move of every character still measure the same?
+kind     measurement
+parts    char                      # every character outside Abyss
+# --timeout is measure_movelists' own limit, by the clock. mvc2_test limits a run by its processor time, so that a loaded
+# PC does not cut it; the hour here only keeps the shorter limit it has by itself out of the way.
+run      measure_movelists --repo-root {root} --chars {part} --dist {dist} --out-dir {out} --timeout 3600
+accepted tools/movelist_measured/char_{part}.txt
+# Who stands in the match. Characters 00 and 27 are partners of the others, so as the one measured they get someone else.
+team     {part} with 00,27 against 00,05,27
+team     00: 00 with 05,27 against 00,05,27
+team     27: 27 with 00,06 against 00,05,27
+reads    game:shared game:team tool:measure_movelists
+reads    file:tools/movelist_measure_jobs/char_{part}.txt
+# What the game draws the cut-ins and palettes with, in case one ever takes a frame. The move lists (movelists/) are left out:
+# they are pages for the player that a measuring run never opens, and they are made from the accepted rows.
+reads    dist:sections/** dist:paintings/**
+when     change
+limit    180 s for all parts
+pc       4 at once, alone

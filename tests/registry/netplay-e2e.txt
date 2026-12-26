@@ -1,0 +1,10 @@
+name     netplay-e2e
+asks     Do the lobby server, its relay, the replay store, the patch fetch and a direct match work with two games?
+kind     check
+run      test_netplay_e2e --game {dist}
+reads    game:shared game:all
+reads    dist:sections/** dist:paintings/** dist:movelists/**
+reads    beside:netplay-server/bin/netplay-server.exe
+when     merge
+limit    3 min
+needs    sound: it plays a replay again and compares the game's state, the sound CPU's too

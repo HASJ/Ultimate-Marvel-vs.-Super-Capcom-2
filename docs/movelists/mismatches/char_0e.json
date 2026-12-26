@@ -218,9 +218,9 @@
       "st": "72",
       "act": "59(34)",
       "rec": "-",
-      "hit": "KD",
+      "hit": "HKD",
       "blk": "-36",
-      "air": "KD",
+      "air": "HKD",
       "down": "OTG"
     },
     "deltas": {
@@ -262,15 +262,17 @@
       "st": "18",
       "act": "2",
       "rec": "84",
-      "hit": "KD",
+      "hit": "HKD",
       "blk": "-44",
-      "air": "KD",
+      "air": "HKD",
       "down": "OTG"
     },
     "deltas": {
       "st": -24,
       "rec": 63,
-      "blk": -39
+      "hit": null,
+      "blk": -39,
+      "air": null
     },
     "note": "st_from_hit",
     "code_timers": [

@@ -11,8 +11,10 @@
  *     name nobody reads is stale), and every row of the tools is used by the tools' sources.
  * A new name in a tool or a script, or a name that a row outlives, fails this test: add the row, or take it out.
  *
- *   test_env_list [--report FILE]
+ *   test_env_list [--game DIR] [--report FILE]
  *
+ * --game takes the game from DIR, a run folder that mvc2_test prepared, and not from ports/build-dist; exit code 2 then
+ * says that it did not run, which is no verdict.
  * It ends with a report of two sections: results (the same every run) and run metadata (times, folders). It starts the
  * game's program, so it is not part of tools_c_tests; it needs the port built and installed in ports/build-dist.
  * Windows only. */
@@ -205,7 +207,8 @@ static void utc(char *out, size_t n)
 
 int main(int argc, char **argv)
 {
-    const char *report = NULL;
+    const char *report = NULL, *game = NULL;
+    bool lost = false;
     char *repo, *dist, *exe, *tmp, *page_path, *doc_path, start[32], end[32];
     Checks c = {0};
     double t0 = np_time();
@@ -218,8 +221,9 @@ int main(int argc, char **argv)
 
     for (int i = 1; i < argc; i++)
         if (strcmp(argv[i], "--report") == 0 && i + 1 < argc) report = argv[++i];
+        else if (strcmp(argv[i], "--game") == 0 && i + 1 < argc) game = argv[++i];
     repo = np_repo_root();
-    dist = np_join(repo, "ports\\build-dist");
+    dist = game ? util_xstrdup(game) : np_join(repo, "ports\\build-dist");
     exe = np_join(dist, "mvc2dc.exe");
     doc_path = np_join(repo, "ports\\ENV.md");
     tmp = np_mkdtemp("umvsc2_envlist_");
@@ -227,6 +231,7 @@ int main(int argc, char **argv)
     utc(start, sizeof start);
 
     if (!util_file_exists(exe)) {
+        lost = true;
         check(&c, false, exe, "the port is installed (ports/build-dist/mvc2dc.exe)");
     } else {
         ProcOptions opt = {0};
@@ -237,6 +242,7 @@ int main(int argc, char **argv)
         opt.cwd = dist;
         opt.timeout_ms = 60000;
         ran = proc_run(av, 2, &opt, &res, &err, NULL);
+        lost = !ran || res.timed_out;
         check(&c, ran && res.code == 0 && !res.timed_out, err, "mvc2dc.exe --env-list=FILE exits 0 (no window, no log)");
         proc_result_free(&res);
         free(err);
@@ -339,5 +345,5 @@ int main(int argc, char **argv)
     if (report) fclose(f);
     if (failed) fprintf(stderr, "test_env_list: %d check(s) failed\n", failed);
     np_rmtree(tmp);
-    return failed ? 1 : 0;
+    return !failed ? 0 : game && lost ? 2 : 1;
 }

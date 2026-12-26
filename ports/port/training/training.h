@@ -27,7 +27,7 @@ void training_tick(void);
 void training_filter_input(HOST_INPUT* in);
 void training_note_state(int state);
 void training_note_held(int reset_held);
-void training_run_pending_reset(void);
+int training_run_pending_reset(void); /* the game frames it ran, 0 when no reset was pending */
 void training_request_reset(int place, int swap);
 void training_clear_slots(void);
 void training_data_reloaded(void);     /* the slots emptied and the fight reset (training_reload.c) */

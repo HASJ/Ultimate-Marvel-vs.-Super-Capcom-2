@@ -2,7 +2,7 @@ MVC2ML 1
 CHAR	38	Captain Commando	full
 ASSIST	alpha	Captain Fire (H)	Ground	Captain Sword	Pos:+96,Dmg:16,Mid,KD
 ASSIST	beta	Captain Corridor (H)	Anti-air	Captain Sword	Pos:-48,Dmg:22,Mid,Launch,Invuln:1-9F
-ASSIST	gamma	Captain Kick (H)	Expansion	Captain Sword	Pos:+80,Dmg:6,Mid,Launch
+ASSIST	gamma	Hoover Missile (H)	Projectile	Captain Sword	Pos:-48,Dmg:22; Projectile; one homing missile; Hoover can be hit until it ends
 TRAIT	Captain Fire is a flame shot; the air version is a separate shot, and he cannot throw another until a short timer runs out.
 TRAIT	Captain Corridor is invulnerable at the start: 1-7F with the light punch, 1-9F with the heavy one. Once it hits (not on guard) a super jump input cancels it into a super jump, and up alone into a jump.
 TRAIT	Commando Strike calls a helper as an assist is called: Sho with 236LK, Genity with 236HK, and Hoover, who fires a homing missile, with 22K: slow with LK, fast with HK.
@@ -13,6 +13,8 @@ TRAIT	Sho's slash causes a high ground bounce, which each of its three hits keep
 TRAIT	In the air, 6+HP aims his heavy electric punch forward and 8+HP or 9+HP aims it diagonally up; both share jumping HP's startup.
 TRAIT	In the air, 214P is Captain Fire aimed down: 25 degrees with LP and 35 with HP, his body turned with the flame. It shares the air Captain Fire's one use a jump.
 TRAIT	Captain Kick leaves him free in the air when it ends: after HK, which goes higher, he can attack on the way down; after LK he can only guard until he lands. In the air, 214K is a diving Captain Kick, once a jump and never after the ground one: with LK he is free as soon as its last hit lands; with HK the last hit bounces the opponent off the wall and he lands in a longer recovery.
+TRAIT	The second hit of ground 214HK passes over a grounded opponent the first hit has not touched if he crouches, or if he stands and is not large (Zangief, Hulk, Juggernaut, Colossus, Sentinel, Blackheart, Thanos). In the air anyone is hit.
+TRAIT	His gamma assist calls Hoover, who lands behind him and fires the fast homing missile; Commando stays until it is out. Hitting Hoover, before or after he fires, stops the missile.
 TRAIT	5HP steps forward and 5HK hops forward.
 MOVE	NORM	Stand LP	5LP	3	4	6	+2	+1	M	
 MOVE	NORM	Stand MP	5MP	6	2	21	-4	-9	M	Calc:Act
@@ -22,7 +24,7 @@ MOVE	NORM	Stand MK	5MK	7	6	21	-2	-7	M	Calc:Act/Rec
 MOVE	NORM	Stand HK	5HK	11	4	39	Launch	-25	M	
 MOVE	NORM	Crouch LP	2LP	4	3	9	+0	-1	M	
 MOVE	NORM	Crouch MP	2MP	7	4	23	Launch	-11	M	Launcher,Calc:Act
-MOVE	NORM	Crouch HP	2HP	9	8	25	-8	-15	M	
+MOVE	NORM	Crouch HP	2HP	9	8	13	+4	-3	M	
 MOVE	NORM	Crouch LK	2LK	6	2	12	-2	-3	M	Low
 MOVE	NORM	Crouch MK	2MK	8	6	12	+3	-2	M	Low,Calc:Act
 MOVE	NORM	Crouch HK	2HK	10	4	22	KD	-4	M	Low

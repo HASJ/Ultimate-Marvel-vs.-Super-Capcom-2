@@ -1,0 +1,11 @@
+name     fight-hud
+asks     Is the fight HUD drawn right in each of its looks: life bars, meter, fire, aura, smoke and clock?
+kind     check
+parts    smoke meter fire looks    # each plays four games side by side
+run      python ports/tools/fight_hud_check.py --game {dist} --part {part} --out {out}
+team     00 with 39,1b against 00,05,27
+reads    game:shared game:team
+reads    file:ports/port/nl/fight_hud.deflate
+reads    dist:sections/** dist:paintings/**
+when     merge
+limit    15 min
