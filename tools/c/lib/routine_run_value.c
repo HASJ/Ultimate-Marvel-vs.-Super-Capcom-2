@@ -550,6 +550,13 @@ RrStatus routine_run_work_base_engine_read(RrMachine *m, RrWork *w, CalcSym name
             *out = routine_run_val_work(m->preview_hop_target);
             return RS_OK;
         }
+        if (m->preview && m->data->char_id == 0x03 && m->cur_func && !strcmp(m->cur_func, "silhouette_keep")) {
+            /* Silhouette Blade asks whether a pillar has hit the opponent; in this preview none ever does (src/s_pl03.c) */
+            RrWork *r = routine_run_work_new(m->arena, calc_sym("unhit_rival"), NULL);
+            calc_map_set(r->fields, calc_sym("routine_1"), calc_int(0)); /* PL_NORM */
+            *out = routine_run_val_work(r);
+            return RS_OK;
+        }
         if (m->preview && m->preview_cam_x_ok && m->fx && m->fx->cur_file && !m->preview_throw_target && !m->grav &&
             !m->bee) {
             /* A shot reads its fighter's opponent (src/pls36_01.c:133-135 em_w = ...->target_w, em_w->pos.x and
