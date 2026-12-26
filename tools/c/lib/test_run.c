@@ -438,7 +438,7 @@ static int need(Run *r, bool merge)
     StrList failed = {0}, flaky = {0}, over = {0};
     char *time;
     for (size_t i = 0; i < r->ndefs; i++)
-        if (r->defs[i].when != TEST_WHEN_RELEASE) add_test(&l, &r->defs[i]);
+        if (r->defs[i].when < TEST_WHEN_RELEASE) add_test(&l, &r->defs[i]);
     for (size_t i = 0; i < l.n; i++) test_run_look(r, &l.v[i]);
     for (size_t i = 0; i < l.n;) { /* a test at a time */
         const TestDef *t = l.v[i].t;
@@ -738,7 +738,7 @@ static int run(Run *r, const TestRunOptions *o, bool *alone)
             return TEST_EXIT_USAGE;
         }
     for (size_t i = 0; i < r->ndefs; i++)
-        if (o->all || (o->needed && (r->defs[i].when == TEST_WHEN_CHANGE || (o->merge && r->defs[i].when == TEST_WHEN_MERGE))))
+        if ((o->all && r->defs[i].when != TEST_WHEN_ASKED) || (o->needed && (r->defs[i].when == TEST_WHEN_CHANGE || (o->merge && r->defs[i].when == TEST_WHEN_MERGE))))
             add_test(&l, &r->defs[i]);
     for (size_t i = 0; i < l.n; i++) test_run_look(r, &l.v[i]);
     groups = groups_of(r, &l);

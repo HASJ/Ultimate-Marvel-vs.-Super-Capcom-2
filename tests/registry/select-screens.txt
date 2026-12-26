@@ -7,6 +7,6 @@ run      pwsh -NoProfile -NonInteractive -File ports/tools/select_test.ps1 -Exe 
 reads    game:shared game:all
 reads    file:include/sel_look_tbl.h
 reads    dist:selects/** dist:sections/** dist:paintings/** dist:movelists/**
-when     merge
+when     asked                     # the user, 2026-12-26: only when asked for
 limit    10 min                    # 8 games a screen, one after another: three walks, two for the state, one that runs each frame 9 times, two for the replay
 pc       2 at once

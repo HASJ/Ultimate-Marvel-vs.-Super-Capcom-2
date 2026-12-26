@@ -18,7 +18,7 @@ Paths in this page are relative to `tools/c`.
 | `accepted` | The file with a measurement's accepted rows |
 | `team` | `A with B,C against X,Y,Z`, who stands in the run; `team XX: ...` is for part `XX` alone |
 | `reads` | What the result depends on ([test_inputs](test_inputs.md)); may repeat |
-| `when` | `change` (needed after a change that reaches it), `merge` (before a merge) or `release` (once per roadmap version) |
+| `when` | `change` (needed after a change that reaches it), `merge` (before a merge), `release` (once per roadmap version, and by `run --all`) or `asked` (only when it is named: `--all` leaves it out) |
 | `limit` | `N s` or `N min` for all parts together; 5 minutes when left out |
 | `pc` | `N at once`, `alone`, or both with a comma |
 | `needs` | `sound: ` and the reason |
