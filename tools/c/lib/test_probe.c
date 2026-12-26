@@ -550,7 +550,6 @@ int test_probe_main(const TestProbeOptions *o)
     StrList ids = {0};
     char *why, *path = test_files_join(o->root, "VERSION"), *version = test_files_read_text(path);
     int code = TEST_EXIT_NO_RESULT;
-    SetPriorityClass(GetCurrentProcess(), BELOW_NORMAL_PRIORITY_CLASS); /* what it starts inherits this */
     test_run_asked(p.asked);
     free(path);
     if (version) version[strcspn(version, "\r\n")] = '\0';

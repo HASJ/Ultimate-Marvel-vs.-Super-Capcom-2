@@ -21,18 +21,20 @@ Before a merge: 101 more parts, time not known yet (need --merge)
 
 **2. Run just that.**
 `mvc2_test run --needed`, or one test or part by its name.
-A run of 10 s or more goes through the PC's queue by itself and waits there for its turn: do not put `mvc2_test` in the queue yourself.
+A test of 10 s or more goes through the PC's queue by itself and waits there for its turn: do not put `mvc2_test` in the queue yourself.
+The short tests of the same command do not wait with it: they run at once, and their answers come first.
 
 ```
 > mvc2_test run --needed
-Through the PC's queue, as this takes about 80 s. Waiting for its turn.
 STANDS: measure-cast/02 FAILED, and nothing it read has changed.
 ...
 56 of 58 parts stand.
+running tools-fast
+PASS tools-fast in 5 s
+Left: front-door.
+Through the PC's queue, as this takes about 75 s. Waiting for its turn.
 running front-door
 PASS front-door in 2 min
-running tools-fast
-PASS tools-fast in 10 s
 ```
 
 **3. Read a result.**
@@ -107,6 +109,8 @@ They are tools for looking, started by hand; for a look at the game itself use a
 
 1. See where the time goes: the refusal has the slowest parts and, for a game run, the frames a second and the share of round restarts.
 2. Take out what does not serve the question: sound, restarts, drawing, repeated set-up.
+   A run started with `MVC2_PRESS=1:minimize,...` draws only the frames of `MVC2_SHOT` and plays all of them as before; drawing and showing the others is most of such a run's time.
+   A run that needs no picture at all starts with `0:nodraw`: the game's drawing is dropped as it is asked for, which saves the work before the picture too (it is ignored in a run with `MVC2_SHOT`).
 3. Run its parts side by side (`pc 4 at once` in its file).
 4. Cut the cases that answer nothing new.
 5. Show with `mvc2_test compare` that the rows are those of the slow way.

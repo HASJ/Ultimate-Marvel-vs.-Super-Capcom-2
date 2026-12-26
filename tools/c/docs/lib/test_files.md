@@ -9,4 +9,6 @@ Paths in this page are relative to `tools/c`.
 - A folder that cannot be listed whole is an error, and a file whose state Windows does not tell is `TEST_FILES_UNKNOWN`: neither looks like nothing.
 - `test_files_stamp` tells one state of a file from another without reading it.
   Its last field is the time of the last change of any kind, which copying a file with its old time does not set back.
+  `test_files_look` gives the state and the stamp at once.
+  Both ask Windows by the name alone (`GetFileInformationByName`, Windows 11 24H2), which takes a tenth of the processor time of opening the file; on an older Windows, for a link and for a file that this says nothing certain of, they open it.
 - `test_files_match` knows `*` and `?` inside one folder and `**` across folders; `**/` may also stand for no folder.

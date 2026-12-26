@@ -61,7 +61,8 @@ or `.bin` of track 3), or its files already extracted.
   (`mvc2.exe`; `mvc2dc.exe` holds the Dreamcast's alone).
 - `port/tools/gen_host.py` finds what a program uses that nothing defines: its data left in place (filled
   from the user's program image at start-up and relocated), fixed buffers, and a stub for each library
-  routine the port lacks yet. It reads the objects of the link (the response files `gen_host_game.rsp` and
+  routine the port lacks yet. It writes a file only when its text changed, so an edit that adds no such name compiles none of them again.
+  It reads the objects of the link (the response files `gen_host_game.rsp` and
   `gen_host_host.rsp` that the build writes under `gen/<program>/`), never the build folder, so one commit gives
   one stub list and one patch id in every folder. The Dreamcast program's stubs and image-bound names are
   pinned in `port/data/stubs_dc.tsv` and `port/data/bound_dc.tsv`, each with its reason: a routine or an
@@ -108,6 +109,11 @@ In a new git worktree one command does all of it, from nothing to an installed `
 
     pwsh -NoProfile -NonInteractive -File ports/tools/worktree_build.ps1
 
+When `ccache` is on the PATH at the first configure, both builds compile through it (`-DMVC2_CCACHE=OFF` turns it off): an
+object that any checkout on this PC has made from the same text and options is taken from its cache, so a new worktree, a
+merge or a branch switch compiles only what no checkout has compiled yet. The debug information of such an object names the
+folder that compiled it first. `ccache -s` shows how much came from the cache.
+
 The game's C, symbols and pointer tables come from the folder above. To use a separate checkout of the decomp, pass
 `-DMVC2_DECOMP=FOLDER` and make its tables with `tools/pointers.py` (and `PROGRAM=dc`).
 
@@ -115,7 +121,7 @@ The game's C, symbols and pointer tables come from the folder above. To use a se
 `-DMVC2_ARCADE=ON`), SDL's DLL, the signed patch folder, the movelists, `PLAYING.md` and a sample `mvc2.cfg` (kept if
 the folder has one), from `port/dist`, and `licenses/unifont/`. On Windows the install signs the patch folder with
 `tools/c/build/sign_patch_manifest.exe`: build `tools/c` first (`tools/c/README.md`), or the install stops and names the
-missing program. When the prefix has a `disc` folder, the install also runs `tools/c/build/char_dat_build.exe` for every
+missing program. When the prefix has a `disc` folder, the install also runs `tools/c/build/char_dat_build.exe` once, with every
 character outside Abyss (every `data/char_XX.c` but ids 18, 19 and 1a): it rebuilds that character's `PLxx_DAT.BIN` from `data/`
 (and the sprite recipe `data/sprites/char_XX.txt`, where there is one) and writes it only when it differs, so a disc folder
 the move editor has not saved into gets the mod's data of every character. A character whose data the tool cannot read stops

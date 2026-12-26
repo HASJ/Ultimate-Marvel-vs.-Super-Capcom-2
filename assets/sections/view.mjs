@@ -158,7 +158,7 @@ function main(args) {
   noMore(more, named ? 2 : 1);
   if (mode === 'colour' && !(looks[0].set >= 0 && looks[0].set < 6)) throw Error('colour 0 to 5');
   if (!(zoom >= 1 && zoom <= 32)) throw Error('ZOOM is 1 to 32');
-  const from = name + ' ' + o.dir + ' ' + o.disc, F = loaded.get(from) ?? load(name, o), list = o.only ?? picturesOf(F, groupOf(F, group));
+  const from = name + ' ' + o.dir + ' ' + o.disc, F = loaded.get(from) ?? load(name, o, true), list = o.only ?? picturesOf(F, groupOf(F, group));
   loaded.set(from, F);
   for (const k of list) if (!F.picture.has(k)) throw Error('Sprite ' + k + ' does not show the body');
   for (const k of list) {

@@ -60,6 +60,9 @@ bool test_inputs_add_list(TestInputs *in, const char *file, char **err);
 /* The inputs of a part taken now, known (test_inputs_of), with the files and folders that the inputs of a result say it read, as those
  * are now. The key is the result's as long as it stands: a program that gets the same content reads the same files again. */
 void test_inputs_again(TestTree *tree, const TestInputs *known, const TestInput *then, size_t n, TestInputs *out);
+/* Can that key be the one of a result whose inputs are this text? False at the first input that is not as it was, so most results
+ * of other states cost no more than a few looks. True settles nothing: only test_inputs_again tells. */
+bool test_inputs_may_fit(TestTree *tree, const TestInputs *known, const char *text);
 bool test_inputs_declared(const TestInput *v, size_t n); /* does one of them come from a reads line for files? */
 /* "name<TAB>hash<LF>" for each input: what the key is the hash of. Malloc'ed. */
 char *test_inputs_text(const TestInput *v, size_t n);

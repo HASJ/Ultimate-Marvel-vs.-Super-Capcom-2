@@ -63,6 +63,8 @@ Only what the part reads can make it stale.
 - What it hashed is kept in the store for the next program (`.hashes`), under the same rule: a file is read again when its size, a time or its identity is another one.
   The time of the last change of any kind is part of that, so a file put in place with its old time is seen.
   The comparison of `PLXX_DAT.BIN` with `data/` is kept with the hash of every file it read (`lib/input_log`), and only for the program that made it.
+  So is the answer of `char_reach`, with the hash of all that it was read from.
+- What many parts ask for is found once in a round: the listing of a folder, the comparison of a `PLXX_DAT.BIN`, the new sources that a build does not know.
 - After a run only what the run used counts: a source edited meanwhile is not in the installed build, so it does not spoil the result.
   The programs are compared too, although their hashes are not in the key: two builds of one source differ in their bytes.
 - An input that cannot be read is an error, never a hash.

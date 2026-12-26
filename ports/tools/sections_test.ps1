@@ -310,9 +310,10 @@ try {
         $dir = Join-Path $runs $c.name
         New-Item -ItemType Directory -Force (Join-Path $dir 'cfg') | Out-Null
         foreach ($k in $given) { Remove-Item "Env:$k" -ErrorAction SilentlyContinue }
+        # 1:minimize: only the frames of MVC2_SHOT are drawn; the game runs, and makes its lists, in all of them
         $set = @{
             MVC2_FRAMES = "$($scene.frames)"; MVC2_FPS = '0'; MVC2_CLOCK = '1766000000'; MVC2_UNLOCK = '1'; MVC2_RDTHREADS = '2'
-            MVC2_PRESS = ($scene.rival ? (Get-Route $scene.rival $c.pick[0] $c.pick[1]) + ',' : '') + $scene.play; MVC2_SHOT = $scene.shots -join ','
+            MVC2_PRESS = '1:minimize,' + ($scene.rival ? (Get-Route $scene.rival $c.pick[0] $c.pick[1]) + ',' : '') + $scene.play; MVC2_SHOT = $scene.shots -join ','
             MVC2_CONFIG = (Join-Path $dir 'cfg'); MVC2_DC_DISC = $c.disc; SDL_WINDOW_ACTIVATE_WHEN_SHOWN = '0'
         }
         if (-not $scene.shots) { $set.Remove('MVC2_PRESS'); $set.Remove('MVC2_SHOT') }

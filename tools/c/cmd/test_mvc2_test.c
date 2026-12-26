@@ -316,6 +316,20 @@ typedef struct World World;
 static void set_times(const World *w, const char *test_part, double seconds, double cpu);
 static size_t logged(const World *w, const char *test, const char *kind, const char *reason, bool *whole);
 
+/* The program as ccache: it runs the command behind the settings (NAME=VALUE). */
+static int ccache_stand_in(int argc, char **argv)
+{
+    ProcResult r = {0};
+    char *err = NULL;
+    int i = 1, code;
+    while (i < argc && strchr(argv[i], '=')) i++;
+    if (i == argc || !proc_run((const char *const *)argv + i, (size_t)(argc - i), NULL, &r, &err, NULL)) return 1;
+    fputs(r.err, stderr);
+    code = r.code;
+    proc_result_free(&r);
+    return code;
+}
+
 /* The program as one of the commands of a small build. Its folders are relative, so main's arguments do. */
 static int stand_in(int argc, char **argv)
 {
@@ -397,7 +411,7 @@ static bool put_manifest(const Project *p, const char *cc, const char *gen_folde
     WideCharToMultiByte(CP_UTF8, 0, self, -1, exe, n, NULL, NULL);
     text = np_fmt("# a small build\n"
                   "self = \"%s\"\ncompiler = gcc\n"
-                  "rule cc\n  command = $compiler $FLAGS -MD -MF $out.d -c $in -o $out\n  depfile = $out.d\n  deps = gcc\n"
+                  "rule cc\n  command = $LAUNCHER$compiler $FLAGS -MD -MF $out.d -c $in -o $out\n  depfile = $out.d\n  deps = gcc\n"
                   "rule gen\n  command = $self --gen $in gen.c %s\n  restat = 1\n"
                   "rule link\n  command = gcc $in -o $out\n"
                   "rule configure\n  command = $self --configure %s\n  generator = 1\n"
@@ -776,6 +790,43 @@ static void build_library(Test *t)
     project_free(&p);
 }
 
+static char *cpu_self(void);
+
+/* Compiles that go through ccache, for which a copy of this program stands in: the list is that of the plain build. */
+static void build_ccache(Test *t, const BuildInputs *plain)
+{
+    Project p = project(t, "through ccache", "", "", "");
+    char *self = cpu_self(), *copy = np_join(p.dir, "ccache.exe"), *slashes = util_xstrdup(copy), *more, *why = NULL;
+    wchar_t *from = wide(self), *to = wide(copy);
+    BuildInputs in = {0};
+    const char *which = "";
+    bool ok;
+    for (char *c = slashes; *c; c++)
+        if (*c == '\\') *c = '/';
+    CopyFileW(from, to, FALSE);
+    more = np_fmt("LAUNCHER = \"%s\" base_dir=J:/x hash_dir=false $\n\n", slashes);
+    put_manifest(&p, "", "", "", more);
+    why = build_it(&p, NULL, NULL);
+    ok = !why && list_it(&p, &in, &why);
+    check(t, ok && differences(plain, &in, &which) == 0 && strcmp(plain->options, in.options) == 0, why ? why : which,
+          "compiles that go through ccache: the same files, hashes and options");
+    free(why);
+    free(more);
+    more = np_fmt("LAUNCHER = \"%s\" gcc $\n\n", slashes);
+    put_manifest(&p, "", "", "", more);
+    refused(t, &p, "through another program", "ccache with more than settings before the compiler");
+    put_manifest(&p, "", "", "", "LAUNCHER = distcc $\n\n");
+    refused(t, &p, "through another program", "a compiler started through a program that is not ccache");
+    build_inputs_free(&in);
+    project_free(&p);
+    free(self);
+    free(copy);
+    free(slashes);
+    free(more);
+    free(from);
+    free(to);
+}
+
 static void section_build(Test *t)
 {
     Project a = project(t, "one build", "", "", ""), b = project(t, "caf\xC3\xA9 menu", "", "", "");
@@ -964,6 +1015,7 @@ static void section_build(Test *t)
         put(&b, "build\\main.o", "x");
         refused(t, &b, "another build", "a record of another build of the object");
     }
+    build_ccache(t, &first);
     build_change_times(t);
     build_library(t);
     build_inputs_free(&first);
@@ -1153,6 +1205,16 @@ static void section_reach(Test *t)
                   USES[i].want ? "uses" : "does not use", USES[i].uses);
         }
         for (size_t i = 0; (path = char_reach_shared_file(r, i, &why)); i++) note(t, path, why);
+        {
+            char *text = char_reach_text(r), *again;
+            CharReach *back = text ? char_reach_parse(text) : NULL;
+            again = back ? char_reach_text(back) : NULL;
+            check(t, again && strcmp(text, again) == 0 && char_reach_shared(back, SHARED[0]) && !char_reach_shared(back, OWN[0]), NULL,
+                  "the answer written as text is read back as it was");
+            char_reach_free(back);
+            free(text);
+            free(again);
+        }
         for (int c = 0; c < CHAR_REACH_CHARS; c++) {
             bool out[CHAR_REACH_CHARS];
             char_reach_chars(r, c, out);
@@ -1460,7 +1522,9 @@ static int ask_words(const World *w, const char *root, const StrList *words, cha
 {
     StrList env = world_env(w);
     const char *argv[16] = {w->exe, "--root", root};
-    ProcOptions opt = {.env = (const char *const *)env.v, .nenv = env.n, .timeout_ms = 120000, .kill_tree_on_close = true};
+    /* only against a hang: a game inside may have to use 6 s of processor time at Below Normal, which took over two minutes
+       on a PC whose processors were all in use */
+    ProcOptions opt = {.env = (const char *const *)env.v, .nenv = env.n, .timeout_ms = 900000, .kill_tree_on_close = true};
     ProcResult r = {0};
     char *err = NULL;
     int code = -1;
@@ -3334,6 +3398,49 @@ static void refuse_times(const World *w)
     put_settings(w, "");
 }
 
+/* Of several tests only the long ones wait: the short ones and the refusals are answered before that. */
+static void queue_long_ones_only(const World *w)
+{
+    Turn t = {.w = w, .slot = *w, .other = "run\nside", .folder = np_join(w->base, "turn"), .code = -1};
+    StrList words = util_py_split("run\nside\nslow/p,q\nsolo\nfirst\n--again\nboth", "\n");
+    size_t slow = count_of(w, "slow"), solo = count_of(w, "solo"), side = count_of(w, "side_p");
+    size_t calls = count_of(w, "queue"), alone = count_of(w, "queue_all");
+    char *out = NULL, *turn;
+    wchar_t *folder = wide(t.folder);
+    int code;
+    t.slot.in_slot = true;
+    set_times(w, "side", 2, 0.1);
+    set_times(w, "slow", 12, 0.1);
+    set_times(w, "solo", 2, 0.1);
+    set_times(w, "first", 30, 30);
+    np_rmtree(t.folder);
+    make_dir(t.folder);
+    sb_init(&t.seen);
+    SetEnvironmentVariableW(L"UMVSC2_TURN", folder);
+    code = ask_words(w, w->root, &words, &out, turn_said, &t); /* side is asked for by another session while slow waits */
+    SetEnvironmentVariableA("UMVSC2_TURN", NULL);
+    turn = strstr(out, "Through the PC's queue");
+    check(w->t, strstr(t.seen.s, "PASS side/r") && strstr(t.seen.s, "FAILED solo") && strstr(t.seen.s, "REFUSED first") &&
+                    strstr(t.seen.s, "Left: slow.") && !strstr(t.seen.s, "PASS slow"), out,
+          "queue: the short tests and the refusals are answered before the wait for the long one");
+    check(w->t, t.done && t.code == 0 && t.said && strstr(t.said, "STANDS: 3 of 3"), t.said, "queue: they stand for others while the long one waits");
+    check(w->t, turn && strstr(turn, "PASS slow/p") && strstr(turn, "PASS slow/q") && !strstr(turn, "side") && !strstr(turn, "solo"), out,
+          "queue: its turn is for the long one alone");
+    check(w->t, code == 3, out, "queue: the worst of both is the exit code");
+    check(w->t, count_of(w, "slow") == slow + 2 && count_of(w, "solo") == solo + 1 && count_of(w, "side_p") == side + 1, out,
+          "queue: each ran once, --again or not");
+    check(w->t, count_of(w, "queue") == calls + 1 && count_of(w, "queue_all") == alone, out,
+          "queue: one turn, and not the whole PC for a short test that is marked alone");
+    check(w->t, logged(w, "slow/p", "again", "both", NULL) == 1 && logged(w, NULL, "again", "both", NULL) == 1, NULL,
+          "queue: one line in the log for the reason, about the part that stood");
+    free(folder);
+    free(out);
+    free(t.said);
+    free(t.folder);
+    sb_free(&t.seen);
+    strlist_free(&words);
+}
+
 static void refuse_queue(const World *w)
 {
     char *line = np_fmt("queue = \"%s\" --queue\n", w->self);
@@ -3366,6 +3473,8 @@ static void refuse_queue(const World *w)
     put_settings(w, "queue = umvsc2_no_such_queue\n");
     set_times(w, "slow/q", 12, 11);
     expect_words(w, "queue: one that cannot be started is said, and nothing ran", "run\nslow/q", 4, "the queue (umvsc2_no_such_queue) could not be started", "slow", 15);
+    put_settings(w, line);
+    queue_long_ones_only(w);
     put_settings(w, "");
     free(line);
 }
@@ -4000,12 +4109,13 @@ int main(int argc, char **argv)
     {
         char *self = cpu_self(), *name = np_name(self);
         bool game = strcmp(name, "mvc2dc.exe") == 0, suites = strcmp(name, "fake_suites.exe") == 0,
-             lists = strcmp(name, "fake_lists.exe") == 0;
+             lists = strcmp(name, "fake_lists.exe") == 0, ccache = strcmp(name, "ccache.exe") == 0;
         free(self);
         free(name);
         if (game) return game_stand_in(argc, argv);
         if (suites) return suites_stand_in(argc, argv);
         if (lists) return lists_stand_in(argc, argv);
+        if (ccache) return ccache_stand_in(argc, argv);
     }
     if (argc > 1 && (strcmp(argv[1], "--gen") == 0 || strcmp(argv[1], "--cc") == 0 || strcmp(argv[1], "--configure") == 0 ||
                      strcmp(argv[1], "--hold") == 0 || strcmp(argv[1], "--cpu") == 0 ||

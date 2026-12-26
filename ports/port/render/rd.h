@@ -92,6 +92,9 @@ void rd_fog_density(uint32_t reg);
 void rd_begin_frame(void);
 /* set by a front end for a frame it won't show: its strips are dropped, and the library's models not made */
 extern int rd_discard;
+/* rd_discard's value in a test run that draws nothing (MVC2_PRESS's nodraw): its frames are still frames of the run, which the
+   front end counts; with 1 (a frame run again, a check's own steps) they are not */
+#define RD_DISCARD_COUNTED 2
 /* with rd_discard: the frames lead to a fight that is shown next (a replay's select and loading), so that what takes long
    to make for it is begun */
 extern int rd_lead_in;

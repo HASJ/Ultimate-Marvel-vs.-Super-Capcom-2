@@ -1497,6 +1497,53 @@ const char *char_reach_shared_file(const CharReach *r, size_t i, const char **wh
     return NULL;
 }
 
+/* A line for each character, '1' for each one whose files its files use; then one for each character's file: "1" when it is shared,
+ * its path and why. */
+char *char_reach_text(const CharReach *r)
+{
+    StrBuf sb;
+    sb_init(&sb);
+    for (int c = 0; c < CHAR_REACH_CHARS; c++) {
+        for (int to = 0; to < CHAR_REACH_CHARS; to++) sb_putn(&sb, r->reach[c][to] ? "1" : "0", 1);
+        sb_putn(&sb, "\n", 1);
+    }
+    for (size_t i = 0; i < r->own.n; i++) {
+        const char *path = r->own.v[i].path, *why = r->own.v[i].why;
+        if (strpbrk(path, "\t\r\n") || (why && strpbrk(why, "\t\r\n"))) {
+            sb_free(&sb);
+            return NULL;
+        }
+        sb_printf(&sb, "%c\t%s\t%s\n", why ? '1' : '0', path, why ? why : "");
+    }
+    return sb_take(&sb);
+}
+
+CharReach *char_reach_parse(const char *text)
+{
+    CharReach *out = util_xcalloc(1, sizeof *out);
+    StrList lines = util_py_splitlines(text, false);
+    bool ok = lines.n >= CHAR_REACH_CHARS;
+    smap_init(&out->index);
+    for (size_t i = 0; ok && i < CHAR_REACH_CHARS; i++) {
+        ok = strlen(lines.v[i]) == CHAR_REACH_CHARS && strspn(lines.v[i], "01") == CHAR_REACH_CHARS;
+        for (size_t to = 0; ok && to < CHAR_REACH_CHARS; to++) out->reach[i][to] = lines.v[i][to] == '1';
+    }
+    for (size_t i = CHAR_REACH_CHARS; ok && i < lines.n; i++) {
+        StrList f = util_py_split(lines.v[i], "\t");
+        ok = f.n == 3 && (strcmp(f.v[0], "0") == 0 || strcmp(f.v[0], "1") == 0) && *f.v[1] && char_reach_family(f.v[1]) >= 0;
+        if (ok) {
+            Own own = {util_xstrdup(f.v[1]), f.v[0][0] == '1' ? util_xstrdup(f.v[2]) : NULL};
+            smap_set(&out->index, own.path, smap_val_i((int64_t)out->own.n));
+            VEC_PUSH(&out->own, own);
+        }
+        strlist_free(&f);
+    }
+    strlist_free(&lines);
+    if (ok) return out;
+    char_reach_free(out);
+    return NULL;
+}
+
 void char_reach_free(CharReach *r)
 {
     if (!r) return;

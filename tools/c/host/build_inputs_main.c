@@ -1,11 +1,14 @@
 /* gen_build_inputs: lists what the programs of a finished Ninja build were made from (lib/build_inputs.h).
  *
  *   gen_build_inputs --root REPO --build DIR --out FILE [--patch-id FILE] PROGRAM...   one list for all the programs
- *   gen_build_inputs --root REPO --build DIR --each DIR PROGRAM...                     DIR/<program>.txt for each
+ *   gen_build_inputs --root REPO --build DIR --each DIR [--sure FILE] PROGRAM...       DIR/<program>.txt for each
  *
  * The port's build runs it on itself as its last step (the target mvc2_build_inputs), and so does the build of tools/c
  * (tools_c_build_inputs). A list is written only when it changes. When one cannot be made, the old one is deleted, so
- * that none stands for another build, and the exit code is 1; 2 is a usage error. */
+ * that none stands for another build, and the exit code is 1; 2 is a usage error.
+ *
+ * --sure FILE is for a build that runs this only after a program was linked again: FILE is written when every list was
+ * made and is sure of every file, and deleted otherwise, so that ninja, which has FILE as an output, runs this again. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -40,10 +43,17 @@ static char **utf8_args(int *argc)
     return v;
 }
 
+static void delete_file(const char *path)
+{
+    wchar_t *w = wide(path);
+    DeleteFileW(w);
+    free(w);
+}
+
 static int usage(const char *problem)
 {
     fprintf(stderr,
-            "gen_build_inputs: %s\nusage: gen_build_inputs --root REPO --build DIR (--out FILE [--patch-id FILE] | --each DIR) "
+            "gen_build_inputs: %s\nusage: gen_build_inputs --root REPO --build DIR (--out FILE [--patch-id FILE] | --each DIR [--sure FILE]) "
             "PROGRAM...\n",
             problem);
     return 2;
@@ -64,8 +74,8 @@ static bool read_patch_id(const char *path, char out[64])
     return true;
 }
 
-/* Writes one list and names the files it is not sure of. */
-static bool make_list(BuildGraph *g, const char *const *programs, size_t n, const char *patch_id, const char *path)
+/* Writes one list and names the files it is not sure of; *sure becomes false when there are any. */
+static bool make_list(BuildGraph *g, const char *const *programs, size_t n, const char *patch_id, const char *path, bool *sure)
 {
     BuildInputs in;
     char *err = NULL;
@@ -81,6 +91,7 @@ static bool make_list(BuildGraph *g, const char *const *programs, size_t n, cons
     if (!ok) fprintf(stderr, "gen_build_inputs: %s cannot be written\n", path);
     for (size_t i = 0; i < in.n; i++) {
         if (!in.v[i].unsure) continue;
+        *sure = false;
         if (unsure++ == 0) printf("%s: changed after the build read it, so this build proves nothing about it:\n", programs[0]);
         if (unsure <= 10) printf("  %s\n", in.v[i].path);
     }
@@ -92,13 +103,13 @@ static bool make_list(BuildGraph *g, const char *const *programs, size_t n, cons
 
 int main(void)
 {
-    const char *root = NULL, *build = NULL, *out = NULL, *patch = NULL, *each = NULL;
+    const char *root = NULL, *build = NULL, *out = NULL, *patch = NULL, *each = NULL, *mark = NULL;
     char patch_id[64] = "", *err = NULL;
     int argc = 0, first;
     char **argv = utf8_args(&argc);
     BuildGraph *g;
     size_t n;
-    bool ok = true, failed = false;
+    bool ok = true, failed = false, sure = true;
     for (first = 1; first + 1 < argc && strncmp(argv[first], "--", 2) == 0; first += 2) {
         const char *name = argv[first], *value = argv[first + 1];
         if (strcmp(name, "--root") == 0) root = value;
@@ -106,9 +117,11 @@ int main(void)
         else if (strcmp(name, "--out") == 0) out = value;
         else if (strcmp(name, "--patch-id") == 0) patch = value;
         else if (strcmp(name, "--each") == 0) each = value;
+        else if (strcmp(name, "--sure") == 0) mark = value;
         else return usage("an unknown option");
     }
-    if (!root || !build || !out == !each || (patch && !out)) return usage("--root, --build and one of --out and --each");
+    if (!root || !build || !out == !each || (patch && !out) || (mark && !each))
+        return usage("--root, --build and one of --out and --each");
     if (first >= argc) return usage("no program");
     n = (size_t)(argc - first);
 
@@ -135,10 +148,8 @@ int main(void)
         } else {
             sb_puts(&path, out);
         }
-        if (!g || !ok || !make_list(g, programs, each ? 1 : n, patch_id, path.s)) {
-            wchar_t *w = wide(path.s);
-            DeleteFileW(w);
-            free(w);
+        if (!g || !ok || !make_list(g, programs, each ? 1 : n, patch_id, path.s, &sure)) {
+            delete_file(path.s);
             failed = true;
         }
         sb_free(&path);
@@ -146,6 +157,7 @@ int main(void)
     if (!failed && !build_graph_save(g))
         fprintf(stderr, "gen_build_inputs: what this build read cannot be kept in %s\n", build); /* the lists are right */
     build_graph_close(g);
+    if (mark && (failed || !sure || !util_write_bytes(mark, "", 0))) delete_file(mark);
     free(err);
     for (int i = 0; i < argc; i++) free(argv[i]);
     free(argv);

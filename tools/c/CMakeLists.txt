@@ -4,6 +4,10 @@ cmake_minimum_required(VERSION 3.20)
 file(TOUCH ${CMAKE_BINARY_DIR}/CMakeFiles/configure_started)
 project(mvc2tools C)
 
+# compile through ccache, when there is one
+get_filename_component(MVC2_CCACHE_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../.. ABSOLUTE)
+include(${MVC2_CCACHE_ROOT}/ports/port/cmake/ccache.cmake)
+
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
@@ -107,8 +111,10 @@ get_filename_component(MVC2_REPO_ROOT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../.. ABSO
 add_executable(tools_c_tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/runner.c ${CMAKE_CURRENT_SOURCE_DIR}/tests/runner_shares.c
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/runner_reads.c ${MVC2TOOLS_TESTS} ${MVC2TOOLS_TEST_FIXTURES})
 target_include_directories(tools_c_tests PRIVATE ${CMAKE_CURRENT_BINARY_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/tests)
-target_compile_definitions(tools_c_tests PRIVATE MVC2_REPO_ROOT="${MVC2_REPO_ROOT_DIR}"
-  MVC2_TEST_TMP="${CMAKE_CURRENT_BINARY_DIR}/test_tmp")
+# the paths of this checkout, for the two files that use them alone (the others call test_root and test_tmp): ccache would
+# take a file compiled with them for another one in every checkout. The runner of the editor's tests is the same file.
+set_source_files_properties(tests/runner.c tests/test_runner_shares.c PROPERTIES COMPILE_DEFINITIONS
+  "MVC2_REPO_ROOT=\"${MVC2_REPO_ROOT_DIR}\";MVC2_TEST_TMP=\"${CMAKE_CURRENT_BINARY_DIR}/test_tmp\"")
 target_link_libraries(tools_c_tests PRIVATE mvc2tools)
 # the pages store runs the built gen_movelists (tests/test_pages_generated.c), so a build of the tests builds it too
 add_dependencies(tools_c_tests gen_movelists)
@@ -166,15 +172,22 @@ if(MVC2_EDITOR)
   target_link_libraries(mvc2editor PUBLIC mvc2tools mvc2sound ${MVC2_TCL_LIBRARY} ${MVC2_TK_LIBRARY} dwmapi winmm)
 
   # The editor runs without MSYS2 on the PATH: Tcl, Tk and the DLLs they need go beside the programs, and the script
-  # folders under tcl/ (Tk loads msgcat from tcl8). Every target that links mvc2editor gets them.
+  # folders under tcl/ (Tk loads msgcat from tcl8). Every target that links mvc2editor gets them. They are copied when
+  # one of the DLLs is another (a new Tcl/Tk brings its scripts and its DLLs together) or a copy is gone, not in every
+  # build: eight programs to start and a thousand files to compare, for nothing. A single script changed or gone is not noticed:
+  # delete tcl/ in the build folder, and the next build copies everything again.
   get_filename_component(MVC2_COMPILER_ROOT ${MVC2_COMPILER_DIR}/.. ABSOLUTE)
   set(MVC2EDITOR_COPY "")
+  set(MVC2EDITOR_DLLS "")
+  set(MVC2EDITOR_DLL_COPIES "")
   foreach(dll tcl86.dll tk86.dll zlib1.dll libgcc_s_dw2-1.dll libwinpthread-1.dll)
     if(NOT EXISTS ${MVC2_COMPILER_DIR}/${dll})
       message(FATAL_ERROR "${dll} not found next to ${CMAKE_C_COMPILER}")
     endif()
     list(APPEND MVC2EDITOR_COPY COMMAND ${CMAKE_COMMAND} -E copy_if_different ${MVC2_COMPILER_DIR}/${dll}
       ${CMAKE_CURRENT_BINARY_DIR})
+    list(APPEND MVC2EDITOR_DLLS ${MVC2_COMPILER_DIR}/${dll})
+    list(APPEND MVC2EDITOR_DLL_COPIES ${CMAKE_CURRENT_BINARY_DIR}/${dll})
   endforeach()
   foreach(dir tcl8.6 tk8.6 tcl8)
     if(NOT IS_DIRECTORY ${MVC2_COMPILER_ROOT}/lib/${dir})
@@ -184,8 +197,12 @@ if(MVC2_EDITOR)
     list(APPEND MVC2EDITOR_COPY COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different
       ${MVC2_COMPILER_ROOT}/lib/${dir} ${CMAKE_CURRENT_BINARY_DIR}/tcl/${dir})
   endforeach()
-  add_custom_target(mvc2editor_runtime ${MVC2EDITOR_COPY}
+  # the stamp lies in tcl/, so that it goes when the folder does
+  add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/tcl/copied ${MVC2EDITOR_DLL_COPIES}
+    ${MVC2EDITOR_COPY} COMMAND ${CMAKE_COMMAND} -E touch ${CMAKE_CURRENT_BINARY_DIR}/tcl/copied
+    DEPENDS ${MVC2EDITOR_DLLS}
     COMMENT "Copying Tcl/Tk beside the editor's programs" VERBATIM)
+  add_custom_target(mvc2editor_runtime DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/tcl/copied ${MVC2EDITOR_DLL_COPIES})
   add_dependencies(mvc2editor mvc2editor_runtime)
 
   # The editor's tests: tests/runner.c plus every editor/tests/test_*.c, with their own test_suites.inc.
@@ -217,8 +234,6 @@ if(MVC2_EDITOR)
     ${MVC2EDITOR_TESTS})
   target_include_directories(move_editor_tests PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/editor_tests
     ${CMAKE_CURRENT_SOURCE_DIR}/tests)
-  target_compile_definitions(move_editor_tests PRIVATE MVC2_REPO_ROOT="${MVC2_REPO_ROOT_DIR}"
-    MVC2_TEST_TMP="${CMAKE_CURRENT_BINARY_DIR}/test_tmp")
   target_include_directories(move_editor_tests SYSTEM PRIVATE ${MVC2_TCL_INCLUDE_DIR})
   target_link_libraries(move_editor_tests PRIVATE mvc2editor)
   add_test(NAME move_editor_tests COMMAND move_editor_tests)
@@ -241,8 +256,10 @@ if(MVC2_EDITOR)
   target_link_libraries(move_editor_bench PRIVATE mvc2editor psapi)
 endif()
 
-# What each program was made from: <build>/build_inputs/<program>.txt (lib/build_inputs.h), written at the end of every
-# full build and only when it changed. The program that writes them is the one the port's build uses.
+# What each program was made from: <build>/build_inputs/<program>.txt (lib/build_inputs.h), written at the end of a
+# full build that linked a program or configured again, and only when it changed. A build that did neither leaves every
+# list as it is: whatever a program was made from makes it link again. While a list names a file it is not sure of, the
+# output "sure" is missing and each build lists again. The program that writes them is the one the port's build uses.
 set(BUILD_INPUTS_PROGRAMS)
 foreach(cmd_src IN LISTS MVC2TOOLS_CMDS)
   get_filename_component(cmd_name ${cmd_src} NAME_WE)
@@ -253,14 +270,17 @@ if(MVC2_EDITOR)
   list(APPEND BUILD_INPUTS_PROGRAMS move_editor move_editor_bench move_editor_tests)
 endif()
 set(BUILD_INPUTS_FILES)
+set(BUILD_INPUTS_LISTS)
 foreach(program IN LISTS BUILD_INPUTS_PROGRAMS)
   mvc2_link_map(${program})
   list(APPEND BUILD_INPUTS_FILES $<TARGET_FILE_NAME:${program}>)
+  list(APPEND BUILD_INPUTS_LISTS ${CMAKE_CURRENT_BINARY_DIR}/build_inputs/${program}.txt)
 endforeach()
 add_executable(gen_build_inputs ${CMAKE_CURRENT_SOURCE_DIR}/host/build_inputs_main.c)
 target_link_libraries(gen_build_inputs PRIVATE mvc2tools)
-add_custom_target(tools_c_build_inputs ALL
+add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/build_inputs/sure ${BUILD_INPUTS_LISTS}
   COMMAND gen_build_inputs --root ${MVC2_REPO_ROOT_DIR} --build ${CMAKE_CURRENT_BINARY_DIR}
-    --each ${CMAKE_CURRENT_BINARY_DIR}/build_inputs ${BUILD_INPUTS_FILES}
+    --each ${CMAKE_CURRENT_BINARY_DIR}/build_inputs --sure ${CMAKE_CURRENT_BINARY_DIR}/build_inputs/sure ${BUILD_INPUTS_FILES}
+  DEPENDS gen_build_inputs ${BUILD_INPUTS_PROGRAMS} ${CMAKE_BINARY_DIR}/CMakeFiles/configure_started ${CMAKE_C_COMPILER}
   COMMENT "Listing what the programs were made from" VERBATIM)
-add_dependencies(tools_c_build_inputs ${BUILD_INPUTS_PROGRAMS})
+add_custom_target(tools_c_build_inputs ALL DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/build_inputs/sure ${BUILD_INPUTS_LISTS})

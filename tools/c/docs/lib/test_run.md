@@ -8,6 +8,7 @@ Paths in this page are relative to `tools/c`.
   - its inputs are taken; a build that lacks a change is refused, and a result that stands is the answer;
   - otherwise it takes the lock of the part and its key, waits if another run has it, and looks at everything again: the other run may have answered it;
   - the command runs in a job of its own, which ends with `mvc2_test`, at Below Normal priority;
+    `mvc2_test` itself keeps the priority it was started with, so `need` and `show` typed by hand work at Normal, and a run in the queue's slot stays at Below Normal: at Below Normal a loaded PC gave the looks no processor time for minutes;
   - the inputs are taken again, and the result is recorded only when they are the same.
 - Exit code 0 of the command is a pass and 1 a failure; both are recorded and stand.
   Any other code, a command that cannot be started, and a file `not-run` in `{out}` (its first line is the reason) are no verdict: nothing is recorded.
@@ -54,8 +55,10 @@ Paths in this page are relative to `tools/c`.
   For a measurement two runs with the same rows count, whatever the accepted ones are.
   Only the part is marked, not the whole test: a part has its own command, inputs and record, and one flaky suite or character would otherwise make all the others run again each time.
   A run without a verdict changes no mark.
-- **The queue**: a `run` whose parts take 10 s or more by the clock, or whose time is not known, runs `mvc2_test` again with the same arguments through the command of the line `queue = ...` in `settings.txt`, with `--all` when one of the tests is `alone`.
-  The caller answers nothing itself, holds no lock while it waits, and passes output and exit code on; in its slot the new process looks at everything again, so what another session did meanwhile is the answer.
+- **The queue**: the tests of a `run` whose due parts take 10 s or more by the clock, or whose time is not known, wait for a turn, all of them for the same one.
+  The caller first answers the rest itself: what stands, what is refused, and the shorter tests, which run at once.
+  Then it runs `mvc2_test` again with the due parts of the others through the command of the line `queue = ...` in `settings.txt`, with `--all` when one of these is `alone`.
+  It holds no lock while it waits, passes the output on, and ends with the worse of the two exit codes; in its slot the new process looks at those parts again, so what another session did meanwhile is the answer.
   The moment of asking goes along in the variable `UMVSC2_TEST_ASKED`, not as an argument, because the queue knows a repeated command by its words.
   Without that line, or with `HEAVY_SLOT` set, it runs at once.
 - `test_run_new.c` is `mvc2_test new`: it lists the tests that read some of the same inputs, then writes the file.

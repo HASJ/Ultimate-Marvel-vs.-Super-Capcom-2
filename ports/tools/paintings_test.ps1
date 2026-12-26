@@ -296,9 +296,11 @@ try {
         New-Item -ItemType Directory -Force (Join-Path $dir 'cfg') | Out-Null
         if ($c.cfg) { $c.cfg | Set-Content (Join-Path $dir 'cfg\mvc2.cfg') }
         foreach ($k in $given) { Remove-Item "Env:$k" -ErrorAction SilentlyContinue }
+        # only the frames of MVC2_SHOT are drawn, but in the runs whose drawing is itself timed or compared
+        $undrawn = ($c.how.MVC2_GPUSTATS -or $c.scene.plays) ? '' : '1:minimize,'
         $set = @{
             MVC2_FRAMES = "$($c.scene.frames)"; MVC2_FPS = '0'; MVC2_CLOCK = '1766000000'; MVC2_UNLOCK = '1'; MVC2_KEN_DASH_GAUGE = '1'
-            MVC2_RDTHREADS = '2'; MVC2_PRESS = $c.scene.press; MVC2_SHOT = $c.scene.shots -join ','; MVC2_CONFIG = (Join-Path $dir 'cfg')
+            MVC2_RDTHREADS = '2'; MVC2_PRESS = $undrawn + $c.scene.press; MVC2_SHOT = $c.scene.shots -join ','; MVC2_CONFIG = (Join-Path $dir 'cfg')
             MVC2_DC_DISC = $Disc; SDL_WINDOW_ACTIVATE_WHEN_SHOWN = '0'
         }
         foreach ($from in $set, $c.how) { foreach ($k in $from.Keys) { Set-Item "Env:$k" $from[$k] } }

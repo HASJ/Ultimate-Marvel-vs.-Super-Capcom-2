@@ -13,6 +13,10 @@ cmake_minimum_required(VERSION 3.21)
 file(TOUCH ${CMAKE_BINARY_DIR}/CMakeFiles/configure_started)
 project(mvc2_ports C)
 
+# compile through ccache, when there is one
+get_filename_component(MVC2_CCACHE_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/.. ABSOLUTE)
+include(${CMAKE_CURRENT_SOURCE_DIR}/port/cmake/ccache.cmake)
+
 # the mod's training mode, netplay and measurement harness are built and tested on Windows only, so the 3DS, the PSP
 # and the Linux ARM ports are switched off: their sources and conditions stay, and this option builds them again
 option(MVC2_OTHER_PORTS "build the 3DS, PSP or Linux ARM port anyway (unsupported: the mod is built and tested on Windows only)" OFF)
@@ -708,8 +712,11 @@ function(mvc2_program NAME)
                 if(module IN_LIST FMAC_STEMS)
                     set(HDRS ${FMAC_HEADERS})
                 endif()
+                # the copy names its source in its first line, from the build folder: the same text in every checkout, so
+                # that ccache knows it
+                file(RELATIVE_PATH from_here ${CMAKE_CURRENT_BINARY_DIR} ${from})
                 add_custom_command(OUTPUT ${OUT}/fmac/${module}.c
-                    COMMAND Python3::Interpreter ${PORT}/tools/fmac.py rewrite ${SITES} ${from} ${OUT}/fmac/${module}.c
+                    COMMAND Python3::Interpreter ${PORT}/tools/fmac.py rewrite ${SITES} ${from_here} ${OUT}/fmac/${module}.c
                             --symbols=${MAP} ${EDITS}
                     DEPENDS ${from} ${HDRS} ${SITES} ${EDITS} ${MAP} ${PORT}/tools/fmac.py)
                 if(NOT module STREQUAL stem)
@@ -1262,10 +1269,10 @@ endif()
 # end of every full build and only when it changed. It lists files of one repository, by one clock: not for a
 # decompilation or a build folder elsewhere
 cmake_path(IS_PREFIX GAME ${CMAKE_BINARY_DIR} NORMALIZE BUILD_IN_GAME)
-# nor with a compiler launcher (CI's ccache), which the list cannot see
-# through: such a build has no list, and mvc2_test records nothing about it
+# nor with a compiler launcher given from outside (CI's): such a build has no list, and mvc2_test records nothing about it.
+# The ccache of port/cmake/ccache.cmake is known to the list, which leaves it out
 if(PORT_BUILD_INPUTS_EXE AND TARGET mvc2_dc_patch AND GAME STREQUAL DEFAULT_DECOMP AND BUILD_IN_GAME
-        AND NOT CMAKE_C_COMPILER_LAUNCHER)
+        AND (NOT CMAKE_C_COMPILER_LAUNCHER OR MVC2_CCACHE_PROGRAM))
     add_custom_target(mvc2_build_inputs ALL
         COMMAND ${PORT_BUILD_INPUTS_EXE} --root ${GAME} --build ${CMAKE_BINARY_DIR}
                 --patch-id ${GEN}/patch_api/patch_id.txt --out ${CMAKE_BINARY_DIR}/build_inputs.txt
@@ -1470,7 +1477,7 @@ if(WIN32 AND NOT NINTENDO_3DS AND NOT PSP)
             file(GLOB _DAT_CHARS \"${GAME}/data/char_??.c\")
             list(SORT _DAT_CHARS)
             set(_DAT_SEEN 0)
-            set(_DAT_WRITTEN 0)
+            set(_DAT_ARGS)
             foreach(_DAT_CHAR IN LISTS _DAT_CHARS)
                 get_filename_component(_DAT_NAME \"\${_DAT_CHAR}\" NAME_WE)
                 string(REGEX REPLACE \"^char_\" \"\" _DAT_ID \"\${_DAT_NAME}\")
@@ -1478,20 +1485,34 @@ if(WIN32 AND NOT NINTENDO_3DS AND NOT PSP)
                 if(_DAT_ID STREQUAL \"18\" OR _DAT_ID STREQUAL \"19\" OR _DAT_ID STREQUAL \"1a\")
                     continue()
                 endif()
-                execute_process(
-                    COMMAND \"\${_DAT_EXE}\" --char \"\${_DAT_ID}\" --root \"${GAME}\" --disc \"\${CMAKE_INSTALL_PREFIX}/disc\"
-                    RESULT_VARIABLE _DAT_RC OUTPUT_VARIABLE _DAT_OUT)
-                if(NOT _DAT_RC EQUAL 0)
-                    message(FATAL_ERROR \"char_dat_build --char \${_DAT_ID} failed with \${_DAT_RC}\")
-                endif()
+                list(APPEND _DAT_ARGS --char \"\${_DAT_ID}\")
                 math(EXPR _DAT_SEEN \"\${_DAT_SEEN} + 1\")
-                string(FIND \"\${_DAT_OUT}\" \"(written)\" _DAT_POS)
-                if(NOT _DAT_POS EQUAL -1)
-                    math(EXPR _DAT_WRITTEN \"\${_DAT_WRITTEN} + 1\")
-                    string(STRIP \"\${_DAT_OUT}\" _DAT_OUT)
-                    message(STATUS \"\${_DAT_OUT}\")
-                endif()
             endforeach()
+            # all of them in one run: a start of the program for each is most of the install on a busy PC
+            set(_DAT_OUT)
+            if(_DAT_SEEN)
+                execute_process(
+                    COMMAND \"\${_DAT_EXE}\" \${_DAT_ARGS} --root \"${GAME}\" --disc \"\${CMAKE_INSTALL_PREFIX}/disc\"
+                    RESULT_VARIABLE _DAT_RC OUTPUT_VARIABLE _DAT_OUT)
+            else()
+                set(_DAT_RC 0)
+            endif()
+            string(REPLACE \";\" \"<semicolon>\" _DAT_OUT \"\${_DAT_OUT}\")      # a line may hold them, and a list splits there
+            string(REGEX MATCHALL \"[^\\r\\n]*\\\\(written\\\\)\" _DAT_LINES \"\${_DAT_OUT}\")
+            list(LENGTH _DAT_LINES _DAT_WRITTEN)
+            foreach(_DAT_LINE IN LISTS _DAT_LINES)
+                string(REPLACE \"<semicolon>\" \";\" _DAT_LINE \"\${_DAT_LINE}\")
+                message(STATUS \"\${_DAT_LINE}\")
+            endforeach()
+            if(NOT _DAT_RC EQUAL 0)
+                message(FATAL_ERROR \"char_dat_build failed with \${_DAT_RC}: its message above says why\")
+            endif()
+            # a line for each: an older program takes the last character alone
+            string(REGEX MATCHALL \"PL[0-9A-F][0-9A-F]_DAT[.]BIN: \" _DAT_LINES \"\${_DAT_OUT}\")
+            list(LENGTH _DAT_LINES _DAT_SAID)
+            if(NOT _DAT_SAID EQUAL _DAT_SEEN)
+                message(FATAL_ERROR \"char_dat_build checked \${_DAT_SAID} of \${_DAT_SEEN} characters: build tools/c first, it is older than this checkout\")
+            endif()
             message(STATUS \"character data: \${_DAT_SEEN} characters checked, \${_DAT_WRITTEN} rebuilt\")
         endif()
     ")

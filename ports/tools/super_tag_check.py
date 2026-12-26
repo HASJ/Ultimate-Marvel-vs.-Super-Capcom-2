@@ -189,7 +189,7 @@ def turbo_golds(home, out, env_base, waits):
     """A training fight with infinite gauge at its own (turbo) speed, in one run: for each place of the hyper combo among turbo's steps,
     1 for each wait if the assist press that many frames after the hyper combo's buttons made a Gold Tag, 0 for an ordinary super tag.
     Each trial loads the same saved fight, so turbo's extra steps fall alike in all of them. None if a trial made no tag, or two."""
-    keys, actions, starts = ["0:minimize"], [f"{TURBO_SAVE}:save"], []
+    keys, actions, starts = ["0:nodraw"], [f"{TURBO_SAVE}:save"], []
     for shift in range(TURBO_STEPS):
         for wait in waits:
             start = TURBO_FIRST + len(starts) * TURBO_TRIAL
