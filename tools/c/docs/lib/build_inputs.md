@@ -6,6 +6,7 @@ Paths in this page are relative to `tools/c`.
   It walks a finished Ninja build back from the program and lists every file of the repository the build read, with its content hash (`lib/code_hash`), one hash for the compiler and its options, and the hash of the finished program.
 - Two builds write such lists at the end of every full build, through `gen_build_inputs` ([its page](../cmd/gen_build_inputs.md)):
   the port's writes `ports/build/build_inputs.txt` for `mvc2dc.exe` and `dc_game.dll`, which the install copies beside `mvc2dc.exe` as its last step, and this one writes `build/build_inputs/<program>.txt` for each program.
+  This one runs it only when a program was linked, the configure ran, or the last lists were unsure of a file (`build_inputs/sure` is missing then): in any other build each list is right as it stands, and the build ends at once.
   A build of one target alone does not write them.
 - The list holds the hash of the programs (`X` lines).
   A list beside another program does not match it, such as after an install that could not replace a running game or after a build of one target alone: then nothing is known about that program.
