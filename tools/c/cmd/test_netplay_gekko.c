@@ -270,7 +270,7 @@ static size_t build_env(const Scenario *s, int i, const Run *r, const char *fram
     out[n++] = "MVC2_PRESS";
     /* nobody looks, so no frame is drawn, but in stress: its frames run again are not drawn and their sums must still be those
        of the drawn ones, which finds a drawing that changes the state */
-    out[n++] = s->stress ? PRESS : "1:minimize," PRESS;
+    out[n++] = s->stress ? PRESS : "0:nodraw," PRESS;
     out[n++] = "MVC2_NET_LOG";
     out[n++] = r->net[i];
     for (int k = 0; k < 2; k++)
