@@ -63,13 +63,13 @@ The PC is shared: at most 3 agents at a time over all the workflows (the queue t
 - [x] SonSon: the user, 2026-12-24: rebuild her; done
 - [x] akuma
 - [ ] amingo
-- [ ] anakaris
+- [x] anakaris
 - [x] bb_hood
 - [x] blackheart
 - [x] cable
 - [x] cammy
 - [x] captain_america
-- [ ] captain_commando
+- [x] captain_commando
 - [x] chun_li
 - [x] colossus
 - [x] cyclops
@@ -84,11 +84,11 @@ The PC is shared: at most 3 agents at a time over all the workflows (the queue t
 - [x] hulk
 - [x] iceman
 - [x] ironman
-- [ ] jill
-- [ ] jin
+- [x] jill
+- [x] jin
 - [x] juggernaut
 - [x] ken
-- [ ] kobun
+- [x] kobun
 - [x] m_bison
 - [x] magneto
 - [x] marrow
@@ -99,7 +99,7 @@ The PC is shared: at most 3 agents at a time over all the workflows (the queue t
 - [x] psylocke
 - [x] rogue
 - [ ] roll
-- [ ] ruby_heart
+- [x] ruby_heart
 - [x] ryu
 - [x] sabretooth
 - [x] sakura
@@ -110,7 +110,7 @@ The PC is shared: at most 3 agents at a time over all the workflows (the queue t
 - [x] spiral
 - [x] storm
 - [x] thanos
-- [ ] tron
+- [x] tron
 - [x] venom
 - [x] war_machine
 - [x] wolverine_bone
