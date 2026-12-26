@@ -383,9 +383,6 @@ static void scenario_run(const Scenario *s, const char *tmp, const char *frames,
             double left = deadline - np_time();
             char *werr = NULL;
             if (left < 1) left = 1;
-            if (!np_child_wait(&r.proc[i], (int)left, &werr)) {
-                timed_out = true;
-                free(werr);
             if (i == 0 && s->refusal == REFUSE_PLAY) {
                 /* the joining side is refused and ends within seconds; the host waits a minute for somebody else, which patch_mix
                    sits out, so this one is stopped once its log has the refusal */
@@ -404,6 +401,9 @@ static void scenario_run(const Scenario *s, const char *tmp, const char *frames,
                 left = deadline - np_time();
                 if (left < 1) left = 1;
             }
+            if (!np_child_wait(&r.proc[i], (int)left, &werr)) {
+                timed_out = true;
+                free(werr);
                 np_child_kill_wait(&r.proc[i]);
             }
         }
