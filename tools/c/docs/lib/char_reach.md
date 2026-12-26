@@ -5,7 +5,8 @@ Paths in this page are relative to `tools/c`.
 - `char_reach`: which source files are one character's own, and which can run in anybody's match.
   An edit of a character's own file can only change the results of that character and of those that use its files.
 - `char_reach_new` reads the sources a build of the game read (`lib/build_inputs`), as they are now.
-  It takes under a second, reads nothing of the installed game and keeps nothing between calls.
+  It takes about a second of processor time, reads nothing of the installed game and keeps nothing between calls.
+  `char_reach_text` and `char_reach_parse` write its answer as lines and read it back: `test_inputs` keeps it so with the hash of the sources that it was read from.
 - A file is a character's by its name: `src/s_plXX.c`, `src/plsXX_*`, `src/shlXX_*`, `include/plXX_*`, `include/shlXX_*` and `ports/port/game/shlXX_*` in the repository, XX from `00` to `3a`.
   Any other name is shared, those of `data/` too: a character's data is checked by building it.
 - `char_reach_chars` gives the characters whose own files a character uses, also through one another, such as Roll with Mega Man's.

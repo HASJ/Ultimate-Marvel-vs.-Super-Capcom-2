@@ -44,7 +44,7 @@ export function nibble(w, h, x, y) {
 
 export function open(id, disc) {
   const path = (disc ?? discFolder()).replace(/[\\/]*$/, '/') + 'PL' + id.toUpperCase() + '_DAT.BIN';
-  const b = readFileSync(path), cache = new Map(), orders = new Map();
+  const b = readFileSync(path), cache = new Map(), orders = new Map(), lists = new Map();
   const CELLS = b.readUInt32LE(0), SPRITES = b.readUInt32LE(4), COLOURS = b.readUInt32LE(8);
   // nibble()'s places for a size, row by row
   const order = (w, h) => {
@@ -69,6 +69,10 @@ export function open(id, disc) {
   // a sprite's cells, the front one first: {x, y, w, h, attr, no, place}, w and h the part of the cell
   // drawn, place where it is in the file's list (an empty one is left out here)
   const parts = k => {
+    if (!lists.has(k)) lists.set(k, readParts(k));
+    return lists.get(k);
+  };
+  const readParts = k => {
     const p = SPRITES + b.readUInt32LE(SPRITES + 4 * k), n = b.readUInt16LE(p), out = [];
     let x = 0, y = 0;
     if (n > 512) return out;

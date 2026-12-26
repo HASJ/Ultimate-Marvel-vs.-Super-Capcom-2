@@ -38,7 +38,7 @@
 #define TEST_ONE_PART "all" /* the part of a test without a parts line */
 
 enum { TEST_KIND_CHECK, TEST_KIND_MEASUREMENT };
-enum { TEST_WHEN_CHANGE, TEST_WHEN_MERGE, TEST_WHEN_RELEASE };
+enum { TEST_WHEN_CHANGE, TEST_WHEN_MERGE, TEST_WHEN_RELEASE, TEST_WHEN_ASKED };
 
 typedef struct {
     char *name, *asks, *run, *accepted, *needs; /* accepted and needs may be NULL */

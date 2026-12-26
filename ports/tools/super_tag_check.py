@@ -1,8 +1,9 @@
 """Replay the super tag cases (Magneto with Akuma and Ken, and with Strider and Akuma) and the counter tag's timing with the Windows port.
 
 A super tag is an assist button pressed in the middle of the point's hyper combo while that partner is off the
-screen. Every case is one measurement job run by its own game process with `MVC2_GRAV_TRACE`, whose log lines
-(`CTAG`, `TAGFREEZE`, `TAGPORTRAIT`, `TAGCTRL`; src/pl_tag.c) say the frame of each step."""
+screen. Every case is one measurement job or more, and the cases with the same partners are played by one run of the game,
+with `MVC2_GRAV_TRACE`, whose log lines (`CTAG`, `TAGFREEZE`, `TAGPORTRAIT`, `TAGCTRL`; src/pl_tag.c) say the frame of
+each step. A case reads the trace and the log lines of its own jobs only."""
 
 import argparse
 from datetime import datetime, timezone
@@ -21,7 +22,7 @@ TEMPEST = "236+KK"
 SUPER_TAG_FREEZE, SUPER_TAG_RUN = 6, 20
 COUNTER_TAG_FREEZE, COUNTER_TAG_TOTAL = 13, 50
 BAR = 144
-GOLD_COST, GOLD_FRAMES = BAR // 2, 2  # a Gold Tag: the assist button pressed in the first two frames after the hyper combo's flash
+GOLD_COST, GOLD_FRAMES = BAR // 2, 3  # a Gold Tag: the assist button pressed in the first three frames after the hyper combo's flash
 # Level 3 in the gauge: the hyper costs a bar, and the super tag the bar after it.
 SETUP = "probe,mid,gauge_off,noheal,cs:37:{level},seed:1,tail:{tail}"
 WATCH = "p1.act_st,p1.team_no,p1.dm_flag,p1.atck_flag,p1a.be_flag,p1a.act_st,p1a.team_type,p1b.be_flag,p1b.act_st,p1b.team_type,p1.routine_1,p1.vital_new,p1.w+4e0:2,p1.hyper_stop_flag,p1a.hyper_stop_flag,p1b.hyper_stop_flag,p2.combo_dm_cnt,p1.combo_cnt"
@@ -30,12 +31,8 @@ ASSIST_KEYS = 0x90
 FLASH = 45  # the ticks a hyper combo's flash or a snapback's stops the fight
 DELAYED_FLASH = 48  # the same for Akuma's delayed 236+PP after Magneto's hyper combo, his coming in included
 SHOCKWAVE = "236+PP"  # its flash comes 17 ticks into the move; Tempest's comes after 4, the snapback's after 8
-# The menus of a versus fight from the boot, both sides taking the first fighters they are offered, and P1 filling his gauge
-VERSUS = ("300:start,500:start,700:start,900:start,1000:b1,1100:right,1200:b1,1300:right,1400:b1,1600:b1,1700:start,1800:p2:start,2000:p2:b1,"
-          "2100:p2:right,2200:p2:b1,2300:p2:right,2400:p2:b1,2600:p2:b1,2700:p2:start,"
-          + ",".join(f"{t}:b1,{t}:p2:b1" for t in range(2900, 3801, 150)) + ",4000+2600:right," + ",".join(f"{t}+3:b1" for t in range(4020, 6600, 14)))
-VERSUS_HYPER = 6757  # the frame of the hyper combo's buttons
-TURBO_STEPS = 6  # turbo runs a second game step in every sixth frame (speed_rate, src/vs_sys.c)
+TURBO_STEPS = 4  # at the default speed, turbo, every fourth frame runs a second game step (vs_rule_set, src/vs_sys.c)
+TURBO_SAVE, TURBO_FIRST, TURBO_TRIAL = 60, 70, 90  # frames of the turbo run: the fight is saved, the first trial loads it, a trial's length
 
 
 def read_traces(text):
@@ -64,6 +61,61 @@ def read_log(text):
                 fields["what"] = m[2].split()[1] if len(m[2].split()) > 1 else ""
             log.append((m[1], fields))
     return log
+
+
+def split_log(text):
+    """The lines of the game's log by the job that wrote them, by the job's name: the `MEASURE_MOVELIST job` line ends a job's own. A refused job has none."""
+    jobs, own = {}, []
+    for line in text.splitlines():
+        if m := re.search(r"MEASURE_MOVELIST job \w+ (\S+) ", line):
+            jobs[m[1]], own = own, []
+        else:
+            own.append(line)
+    return jobs
+
+
+def jobs_of(name, inputs, setup, expect):
+    """A case's CHAR line and its JOB lines by the job's name: one named as the case, or for a list of inputs `<case>_<number>` each."""
+    section = "NORM" if name.startswith("counter_tag") else "HYPER"
+    char = "CHAR\t" + "\t".join(expect.get("char", (MAGNETO, "Magneto")))
+    if not isinstance(inputs, list):
+        return char, {name: f"JOB\t{name}\t{section}\t{inputs}\tauto\t{setup}"}
+    tags = expect.get("tags", [""] * len(inputs))
+    return char, {f"{name}_{i}": f"JOB\t{name}_{i}\t{section}\t{one}\tauto\t{setup}" + (f",{tag}" if tag else "") for i, (one, tag) in enumerate(zip(inputs, tags))}
+
+
+def play(home, out, env, run, cases):
+    """Plays the jobs of the cases ({name: jobs_of}) in one run of the game, character by character. Returns each job's trace rows and log lines by the
+    job's name, and by the case's name what kept its jobs from being played: a run that crashed says nothing sure about any of its cases, so it fails them all."""
+    manifest = ["MVC2MJOB 1"]
+    for char in dict.fromkeys(char for char, _ in cases.values()):
+        manifest += [char] + [line for own, jobs in cases.values() if own == char for line in jobs.values()]
+    names = [line.split("\t")[1] for line in manifest if line.startswith("JOB\t")]
+    (home / "jobs.txt").write_text("\n".join(manifest) + "\n", encoding="ascii")
+    trace = out / f"{run}.trace"
+    (home / "mvc2.log").unlink(missing_ok=True)
+    code = subprocess.run([home / "mvc2dc.exe", "--measure-movelist=jobs.txt", "--measure-out=results.txt"], cwd=home,
+                          env={**env, "MVC2_MEASURE_TRACE": str(trace)}, creationflags=subprocess.CREATE_NO_WINDOW, timeout=300).returncode
+    text = ""
+    if not code or (home / "mvc2.log").exists():
+        text = shutil.copy2(home / "mvc2.log", out / f"{run}.log").read_text(encoding="utf-8", errors="replace")
+    logs = split_log(text)
+    # a job the game refuses plays nothing, and one that could not start clean plays on from the job before it; the game still ends with 0
+    errors = []
+    for m in re.finditer(r"MEASURE_MOVELIST FAIL (.+?): (.*)|\bF5ERR (\S+) (.*)", text):
+        who = m[1] or m[3]
+        if line := re.fullmatch(r"line (\d+)", who):
+            who = manifest[int(line[1]) - 1].split("\t")[1]
+        errors.append((who, f"refused: {who}: {m[2]}" if m[1] else f"error: {who}: {m[4]}"))
+    if code:
+        at = next((name for name in names if name not in logs and name not in dict(errors)), None)
+        crash = f"the game ended with exit code {code} in the run {run}, which plays this case too, " + (f"at the job {at}" if at else "after its last job")
+        return {}, {}, {case: [crash] for case in cases}
+    traces, faults = read_traces(trace.read_text(encoding="utf-8")), {}
+    for case, (_, jobs) in cases.items():
+        # an error that names none of the jobs (a character's boot) is every case's
+        faults[case] = [error for who, error in errors if who in jobs or who not in names] or [f"not played: {name}" for name in jobs if name not in logs or name not in traces]
+    return traces, logs, faults
 
 
 def costs_of(rows):
@@ -133,21 +185,30 @@ def flash_end(rows):
     return next((t for t in sorted(rows) if t - 1 in rows and int(rows[t - 1]["p1.hyper_stop_flag"]) and not int(rows[t]["p1.hyper_stop_flag"])), None)
 
 
-def turbo_golds(home, out, env_base, shift, waits):
-    """A versus fight at its own (turbo) speed, a run for each wait: 1 if the assist press that many frames after the hyper combo's
-    buttons made a Gold Tag, 0 for an ordinary super tag, None for none. shift moves the hyper combo against turbo's extra steps."""
-    golds = []
-    for wait in waits:
-        at = VERSUS_HYPER + shift
-        keys = f"{VERSUS},{at - 7}+4:down,{at - 4}+6:right,{at}+3:b1,{at}+3:b2,{at + wait}+3:b3"
-        config = out / f"turbo_{shift}_{wait}"
-        config.mkdir()
-        env = {**env_base, "MVC2_FRAMES": str(at + wait + 20), "MVC2_PRESS": keys, "MVC2_CLOCK": "1700000000", "MVC2_RENDERER": "soft", "MVC2_CONFIG": str(config)}
-        env.pop("MVC2_MEASURE_WATCH")
-        subprocess.run([home / "mvc2dc.exe"], cwd=home, env=env, creationflags=subprocess.CREATE_NO_WINDOW, check=True, timeout=300)
-        tags = golds_of(read_log((config / "mvc2.log").read_text(encoding="utf-8", errors="replace")))
-        golds.append(tags[0][0] if len(tags) == 1 and tags[0] in ((0, BAR), (1, GOLD_COST)) else None)
-    return golds
+def turbo_golds(home, out, env_base, waits):
+    """A training fight with infinite gauge at its own (turbo) speed, in one run: for each place of the hyper combo among turbo's steps,
+    1 for each wait if the assist press that many frames after the hyper combo's buttons made a Gold Tag, 0 for an ordinary super tag.
+    Each trial loads the same saved fight, so turbo's extra steps fall alike in all of them. None if a trial made no tag, or two."""
+    keys, actions, starts = ["0:nodraw"], [f"{TURBO_SAVE}:save"], []
+    for shift in range(TURBO_STEPS):
+        for wait in waits:
+            start = TURBO_FIRST + len(starts) * TURBO_TRIAL
+            at = start + 20 + shift
+            starts.append(start)
+            actions.append(f"{start}:load")
+            keys.append(f"{at - 7}+4:down,{at - 4}+6:right,{at}+3:b1,{at}+3:b2,{at + wait}+3:b3")
+    config = out / "turbo"
+    config.mkdir()
+    (config / "mvc2.cfg").write_text("training_gauge=infinite\n", encoding="ascii")
+    env = {**env_base, "MVC2_FRAMES": str(TURBO_FIRST + len(starts) * TURBO_TRIAL), "MVC2_PRESS": ",".join(keys), "MVC2_TRAINING_KEYS": ",".join(actions),
+           "MVC2_TRAINING_PERSIST": "1", "MVC2_PAINTINGS": "0", "MVC2_CLOCK": "1700000000", "MVC2_RENDERER": "soft", "MVC2_CONFIG": str(config)}
+    env.pop("MVC2_MEASURE_WATCH")
+    subprocess.run([home / "mvc2dc.exe", "--training-char=13"], cwd=home, env=env, creationflags=subprocess.CREATE_NO_WINDOW, check=True, timeout=300)
+    tags = golds_of(read_log((config / "mvc2.log").read_text(encoding="utf-8", errors="replace")))
+    if len(tags) != len(starts) or any(tag not in ((0, BAR), (1, GOLD_COST)) for tag in tags):
+        return None
+    golds = [gold for gold, _ in tags]
+    return {shift: golds[shift * len(waits):(shift + 1) * len(waits)] for shift in range(TURBO_STEPS)}
 
 
 def super_tag_facts(rows, log):
@@ -207,7 +268,7 @@ def main():
         "dat_back_hyper": (after + ",w:40,236+PP,w:30,A1,w:120", SETUP.format(level=4, tail=520), "1e,27", "dat", {"points": [MAGNETO, AKUMA, MAGNETO], "costs": [BAR, BAR, BAR, BAR // 2]}),
         # a counter tag opens no DAT: Magneto's button after it does not bring him back
         "counter_no_dat": ("w:300", "probe,mid,gauge_off,noheal,cs:37:3,set:60:p2.pos_x:-100,p2at:60:HP:3,on:hit1:2:h:4:3:LP+LK|w:60|A1|w:20|A1,seed:1,tail:260", "1e,27", "dat", {"points": [MAGNETO, AKUMA]}),
-        "counter_tag": ("w:65,close_in,HP,w:200", "probe,close_in,gauge_off,gauge2:3,p2tag:2:8,seed:1,tail:260", "1e,27", "counter", {}),
+        "counter_tag": ("w:65,HP,w:200", "probe,close_in,gauge_off,gauge2:3,p2tag:2:8,seed:1,tail:260", "1e,27", "counter", {}),
         # P2's super tag: Ryu jumps, lands and throws Shinku Hadoken, then presses his first partner's assist button
         "super_tag_p2": ("w:400", "probe,mid,gauge_off,noheal,gauge2:3,p2at:5:8:3,p2on:land:0:236+PP|w:70|A1,seed:1,tail:400", "1e,27", "super_p2", {}),
         # P1's counter tag: P2 is put next to Magneto and hits him, and he tags out of the hit (back + LP+LK)
@@ -244,21 +305,21 @@ def main():
         # the button is down before the hyper combo begins, is let go in its flash and pressed again on the first frame after it
         "gold_again": ("w:65,h:2:2:A1,h:3:2:A1,h:6:1:A1,h:6:20:A1+LK+HK,w:30,A1,w:100", SETUP.format(level=3, tail=400), "1e,27", "early", {"points": [MAGNETO, AKUMA], "costs": [BAR, GOLD_COST], "stops": [FLASH], "golds": [(1, GOLD_COST)]}),
         # P2 (Ryu, in his Shinku Hadoken, which Magneto jumps over) super tags on the first frame after the flash of P1's Tempest,
-        # so the second to the seventh frame are P2's tag freeze: a press in the second is still gold, one in the others is not
+        # so the second to the seventh frame are P2's tag freeze: a press in the second or third is still gold, one in the others is not
         "gold_freeze_steps": ([f"w:62,8,w:66,236+KK,w:{k},A1,w:60" for k in range(48, 58)], SETUP.format(level=3, tail=260).replace("tail:", "gauge2:3,p2at:5:8:3,p2on:land:0:236+PP,p2at:187:A1:1,tail:"), "1e,27", "gold_steps", {"presses": range(1, 10), "freeze": True}),
-        # the mashes have a press in the two frames too; the gauge pays no return to Magneto after the tag
+        # the mashes have a press in the three frames too; the gauge pays no return to Magneto after the tag
         "gold_mash": (f"w:65,{TEMPEST},w:20,m:5:A1:20,w:100", SETUP.format(level=2, tail=400), "1e,27", "early", {"points": [MAGNETO, AKUMA], "costs": [BAR, BAR], "stops": [FLASH], "golds": [(0, BAR)], "mash": True}),
         "gold_early_press": (f"w:65,{SHOCKWAVE},w:3,A1,w:100", SETUP.format(level=3, tail=400) + ",on:flashend:0:A1", "1e,27", "early", {"points": [MAGNETO, AKUMA], "costs": [BAR, BAR], "stops": [FLASH], "golds": [(0, BAR)]}),
         "gold_exact": (f"w:65,{TEMPEST},w:200", SETUP.format(level=2, tail=400) + ",on:flashend:0:A2", "1e,27", "early", {"points": [MAGNETO, KEN], "costs": [BAR, GOLD_COST], "stops": [FLASH], "golds": [(1, GOLD_COST)]}),
         # two extra assists first (36 each), so that the gauge pays the hyper combo and half a bar
         "gold_poor": (POOR + ",w:200", SETUP.format(level=2, tail=1100) + ",on:flashend:0:A1", "1e,27", "early", {"points": [MAGNETO, AKUMA], "costs": [36, 36, BAR, GOLD_COST], "stops": [FLASH], "golds": [(1, GOLD_COST)]}),
-        "gold_poor_late": (POOR + ",w:200", SETUP.format(level=2, tail=1100) + ",on:flashend:1:A1", "1e,27", "early", {"points": [MAGNETO], "costs": [36, 36, BAR], "stops": [FLASH], "golds": []}),
+        "gold_poor_late": (POOR + ",w:200", SETUP.format(level=2, tail=1100) + ",on:flashend:2:A1", "1e,27", "early", {"points": [MAGNETO], "costs": [36, 36, BAR], "stops": [FLASH], "golds": []}),
         "gold_poor_held": (POOR + ",w:30,h:5:40:A1,w:100", SETUP.format(level=2, tail=1100), "1e,27", "early", {"points": [MAGNETO], "costs": [36, 36, BAR], "stops": [FLASH], "golds": []}),
         "gold_poor_mash": (POOR + ",w:20,m:5:A1:20,w:100", SETUP.format(level=2, tail=1100), "1e,27", "early", {"points": [MAGNETO], "costs": [36, 36, BAR], "stops": [FLASH], "golds": [], "mash": True}),
         # the press before the flash loses the Gold Tag also when the gauge does not pay the ordinary one
         "gold_poor_early": (POOR.replace(TEMPEST, SHOCKWAVE) + ",w:3,A1,w:100", SETUP.format(level=2, tail=1100) + ",on:flashend:0:A1", "1e,27", "early", {"points": [MAGNETO], "costs": [36, 36, BAR], "stops": [FLASH], "golds": [], "mash": True}),
         "gold_snapback": ("w:65,236+A1,w:200", SETUP.format(level=3, tail=400) + ",on:flashend:0:A2", "1e,27", "early", {"points": [MAGNETO, KEN], "costs": [BAR, BAR], "stops": [FLASH], "golds": [(0, BAR)]}),
-        # A delayed hyper combo: Magneto is still leaving in the two frames after Akuma's own flash, so no super tag is
+        # A delayed hyper combo: Magneto is still leaving in the three frames after Akuma's own flash, so no super tag is
         # possible then; once he has left, one is, and it is an ordinary one
         "gold_delayed": (f"w:65,{TEMPEST},w:300", SETUP.format(level=4, tail=520) + f",on:flashend:0:{SHOCKWAVE},on:flashend#2:0:A1", "1e,27", "early", {"points": [MAGNETO, AKUMA], "costs": [BAR, BAR], "stops": [FLASH, DELAYED_FLASH], "golds": []}),
         "gold_delayed_late": (f"w:65,{TEMPEST},w:300", SETUP.format(level=4, tail=520) + f",on:flashend:0:{SHOCKWAVE},on:flashend#2:30:A1", "1e,27", "early", {"points": [MAGNETO, AKUMA, KEN], "costs": [BAR, BAR, BAR], "stops": [FLASH, DELAYED_FLASH], "golds": [(0, BAR)]}),
@@ -269,38 +330,40 @@ def main():
     only = set(args.only.split(",")) if args.only else None
     if args.part:
         only = {"gold_turbo"} if args.part == "turbo" else {name for name in cases if name.startswith("gold_") == (args.part == "gold")}
-    env_base = {**os.environ, "MVC2_FRAMES": "3000", "SDL_WINDOW_ACTIVATE_WHEN_SHOWN": "0",
-                "MVC2_SHOW_TEST_WINDOW": "0", "MVC2_DC_DISC": str(disc),
+    # The window stays hidden (MVC2_SHOW_TEST_WINDOW would show it), and 0:minimize only notes it as minimized: its frames are not drawn
+    env_base = {**os.environ, "MVC2_FRAMES": "3000", "SDL_WINDOW_ACTIVATE_WHEN_SHOWN": "0", "MVC2_PRESS": "0:minimize",
+                "MVC2_DC_DISC": str(disc),
                 "MVC2_GRAV_TRACE": "1", "MVC2_MEASURE_WATCH": WATCH}
     started = monotonic()
     lines = ["## Results", ""]
     failed = not_run = False
     results = {}
     try:
+        cases = {name: case for name, case in cases.items() if not only or name in only}
+        # the run that plays each case: one for each pair of partners, and one of its own for the case that is drawn
+        run_of = {name: name if args.shot_token and name == args.shot_case else "partners_" + case[2].replace(",", "_") for name, case in cases.items()}
+        runs = {}
         for name, (inputs, setup, partners, kind, expect) in cases.items():
-            if only and name not in only:
-                continue
-            if kind in ("hits", "chase"):
-                job = ["MVC2MJOB 1", "CHAR\t" + "\t".join(expect["char"])] + [f"JOB\t{name}_{i}\tHYPER\t{one}\tauto\t{setup}" + (f",{tag}" if tag else "") for i, (one, tag) in enumerate(zip(inputs, expect["tags"]))]
-            elif isinstance(inputs, list):
-                job = ["MVC2MJOB 1", f"CHAR\t{MAGNETO}\tMagneto"] + [f"JOB\t{name}_{i}\tHYPER\t{one}\tauto\t{setup}" for i, one in enumerate(inputs)]
-            elif name.startswith("counter_tag"):
-                job = ["MVC2MJOB 1", f"CHAR\t{MAGNETO}\tMagneto", f"JOB\t{name}\tNORM\t{inputs}\tauto\t{setup}"]
-            else:
-                job = ["MVC2MJOB 1", "CHAR\t" + "\t".join(expect.get("char", (MAGNETO, "Magneto"))), f"JOB\t{name}\tHYPER\t{inputs}\tauto\t{setup}"]
-            (home / "jobs.txt").write_text("\n".join(job) + "\n", encoding="ascii")
-            env = {**env_base, "MVC2_MEASURE_P1_PARTNERS": partners, "MVC2_MEASURE_TRACE": str(out / f"{name}.trace")}
-            if args.shot_token and name == args.shot_case:
-                env["MVC2_SHOT"] = args.shots or ""
-                job[-1] += "," + args.shot_token
-                (home / "jobs.txt").write_text("\n".join(job) + "\n", encoding="ascii")
-            subprocess.run([home / "mvc2dc.exe", "--measure-movelist=jobs.txt", "--measure-out=results.txt"],
-                           cwd=home, env=env, creationflags=subprocess.CREATE_NO_WINDOW, check=True, timeout=300)
-            shutil.copy2(home / "mvc2.log", out / f"{name}.log")
-            jobs = read_traces((out / f"{name}.trace").read_text(encoding="utf-8"))
+            run = run_of[name]
+            if run not in runs:
+                env = {**env_base, "MVC2_MEASURE_P1_PARTNERS": partners}
+                played = {one: jobs_of(one, cases[one][0], cases[one][1], cases[one][4]) for one in cases if run_of[one] == run}
+                if run == name:
+                    env["MVC2_SHOT"] = args.shots or ""
+                    own = played[name][1]
+                    own[list(own)[-1]] += "," + args.shot_token
+                runs[run] = play(home, out, env, run, played)
+            traces, logs, faults = runs[run]
+            own = jobs_of(name, inputs, setup, expect)[1]
+            jobs = {one: traces[one] for one in own if one in traces}
             rows = ([{}] + list(jobs.values()))[-1]
-            log = read_log((out / f"{name}.log").read_text(encoding="utf-8", errors="replace"))
-            problems = []
+            log = read_log("\n".join(line for one in own for line in logs.get(one, [])))
+            results[name] = (rows, log)
+            problems = faults[name]
+            if problems:
+                failed = True
+                lines.append(f"- {name} failed. Problems: {problems}.")
+                continue
             note = ""
             if kind == "counter":
                 fire = [int(f["f"]) for n, f in log if n == "CTAG" and f["what"] == "fire"]
@@ -335,7 +398,7 @@ def main():
                 golds = golds_of(log)
                 problems += [] if golds == expect.get("golds", golds) else [f"super tags (gold, cost) {golds}"]
                 if expect.get("mash"):
-                    problems += [] if {press - flash_end(rows) for press in presses_of(rows)} & {1, GOLD_FRAMES} else ["no press in the two frames"]
+                    problems += [] if {press - flash_end(rows) for press in presses_of(rows)} & set(range(1, GOLD_FRAMES + 1)) else ["no press in the three frames"]
                 if expect.get("at_once"):
                     change = next((t for t in sorted(rows) if rows[t]["P1.ch"] != expect["points"][0]), None)
                     press = max((t for t in presses_of(rows) if change is not None and t <= change), default=None)
@@ -449,18 +512,19 @@ def main():
                     note = (f"points {points}, gauge costs {costs}, freeze {len(freeze)} frames not inverted, control "
                             f"{wait} frames after the tag, ran {ran:.1f} dots, hyper combo {hyper_ticks(rows, slot)} ticks, "
                             f"old point's hyper ends at tick {finish}, it leaves at tick {left}.")
-            results[name] = (rows, log)
             failed |= bool(problems)
             lines.append(f"- {name} {'failed' if problems else 'passed'}. {note}" + (f" Problems: {problems}." if problems else ""))
-        # The Gold Tag at turbo speed: the window is two displayed frames wherever turbo's extra steps fall
+        # The Gold Tag at turbo speed: the window is three displayed frames wherever turbo's extra steps fall
         if not only or "gold_turbo" in only:
-            waits, seen, problems = range(36, 42), {}, []
-            for shift in range(TURBO_STEPS):
-                seen[shift] = golds = turbo_golds(home, out, env_base, shift, waits)
+            waits, problems = range(37, 43), []
+            seen = turbo_golds(home, out, env_base, waits)
+            if seen is None:
+                problems.append("the trials did not make one super tag each")
+            for shift, golds in (seen or {}).items():
                 first = golds.index(1) if 1 in golds else 0
                 problems += [] if first and first + GOLD_FRAMES < len(golds) and golds == [int(first <= i < first + GOLD_FRAMES) for i in range(len(golds))] else [f"shift {shift}: {golds}"]
             failed |= bool(problems)
-            lines.append(f"- gold_turbo {'failed' if problems else 'passed'}. Versus fight at its own speed, gold (1) or not (0) for a press {waits[0]} to {waits[-1]} frames "
+            lines.append(f"- gold_turbo {'failed' if problems else 'passed'}. Training fight at turbo speed, gold (1) or not (0) for a press {waits[0]} to {waits[-1]} frames "
                          f"after the hyper combo's buttons, by the hyper combo's place among turbo's steps: {seen}." + (f" Problems: {problems}." if problems else ""))
         if not only or {"after_flash", "no_tag"} <= only:
             a, b = hyper_ticks(results["after_flash"][0], "p1a"), hyper_ticks(results["no_tag"][0], None)

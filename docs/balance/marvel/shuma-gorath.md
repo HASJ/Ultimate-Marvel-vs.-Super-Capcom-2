@@ -10,27 +10,133 @@
   - The beam stops at the floor and leaves a fading trail that does no damage (`ray_floor_disp`, `src/disp.c`).
   - Above the floor it has no range limit and can hit above the screen (`pl2d_ray_hit`, `src/s_pl2d.c`).
   - Each hit has 4 base damage and can be blocked. The beam can hit again after 4 ticks (`pl2d_at_ray`, `data/hit_dt2d.c`, and `ray_move`, `src/s_pl2d.c`).
+  - [x] It picks up an opponent who lies on the floor: they are hit standing, for the same push-back as anyone (`ATR_DOWN_LIFT`, `sp_ray` and `ray_move`, `src/s_pl2d.c`). A standing opponent still stays on the floor. The gamma assist has it too
+  - [x] It sets off the Mystic Stare eyes stuck to the opponent (see Mystic Stare)
   - The eye turns in 3.75-degree steps through 37 poses. Shuma leans forward, straightens as he aims up, then draws back from each strength's final angle. The six tentacles and eye come from sprite 281 (`pl2d_special_21`, `pl2d_special_22`, `pl2d_special_23` and `pl2d_special_24`, `data/char_2d.c`, and `data/sprites/char_2d.txt`).
   - The torso and branching veins turn with the eye through the tentacle roots, easing back during recovery. The pupil and planted feet keep their original positions (`ray_00.png` through `ray_47.png` in `data/sprites/char_2d/`).
-  - Shuma calls "Mystic Ray!" as the beam fires, including on gamma assist (voice 24 in `sp_ray`, `src/s_pl2d.c`). The port adds both calls to the original voice bank in memory (`ray_voice_pack`, `ports/port/snd/ray_voice.h`).
+  - Shuma calls "Mystic Ray!" as the beam fires, including on gamma assist (voice 24 in `sp_ray`, `src/s_pl2d.c`). The port adds this call, the hyper's and the two of the Snipers to the original voice bank in memory (`ray_voice_pack`, `ports/port/snd/ray_voice.h`).
 - [x] Hyper Mystic Ray (new move)
   - Level 1 hyper combo on the ground with `214PP`, also available via DHC (`hray_ck`, `hray_delay_ck`, `sp_hray`, `src/s_pl2d.c`).
+  - [x] Can be blocked after its flash (the user, 2026-12-26). A flash leaves the opponent standing still for 10 frames, and the beam comes 4 to 9 frames after it, so only a direction held since before the flash used to block it. Now holding back at the moment it hits is enough (`pl2d_hray_guard_ck`, `src/s_pl2d.c`; `hray_guard_ck`, `src/pl_dmg.c`)
+    - Not up close: the beam's first frame still beats a block begun after the flash when the opponent's body starts within 120 units of the eye, about a fifth of the screen (`PL2D_HRAY_CLOSE`, `include/pl2d_def.h`). An opponent there whom the beam reaches later, in the air say, can block
+    - The opponent must be able to block: standing, walking, crouching, dashing, jumping, falling or righting themselves in the air, not in an attack or in one of the few dashes that cannot be cancelled into a guard
   - Fires two rapid upward sweeps from -45 to 90 degrees (`ray_move`, `src/s_pl2d.c`) with a 60% wider beam (`PL2D_HRAY_RADIUS` 19.2 vs `PL2D_RAY_RADIUS` 12.0, `include/pl2d_def.h`, `ray_disp`, `src/disp.c`).
   - Shuma gives one longer, more emphatic "Mystic Ray!" at hyper startup. The second sweep lets the call finish (voice 25 in `sp_hray`, `src/s_pl2d.c`).
   - A clean two-sweep combo against a standard-defense standing target at full health deals 40 damage at full screen and up to 65 up close. The first five hits use 9, 9, 8, 8 and 8 base damage, then 4 per hit. Partial hits and combo scaling can give less. The 65 cap applies separately to each opponent across both sweeps. Block damage still uses the original row (`dm_data_set` and `guard_ef_set`, `src/pl_dmg.c`, `PL2D_RAY_W`, `include/pl2d_def.h`, `sp_hray`, `src/s_pl2d.c`, `pl2d_at_hray`, `data/hit_dt2d.c`).
   - Pops grounded and downed opponents off the floor (`ATR_DOWN_LIFT`, `pl2d_at_hray`, `data/hit_dt2d.c`) so the two sweeps combo continuously.
+  - [x] Ends in a hard knockdown of 60 frames on the floor: no recovery in the air or on the floor, and mashing does not shorten it (`pl2d_at_hray`, `data/hit_dt2d.c`, reaction 21 with `EX_DOWN_LOCK`; the rule is in `system.md`, Bounces and knockdowns). It was a soft knockdown
   - [x] Ends with Hyper Mystic Smash's recovery pose (`Char_Super`, 9: `pl2d_super_09`, 64 frames in `data/char_2d.c`) instead of `Char_Special` 24, so it is punishable point-blank on block (`sp_hray`, `src/s_pl2d.c`).
+- [x] Mystic Sniper (new move)
+  - Hold LP or HP for 70 frames, then let go, on the ground or in the air (`com_sniper_lp`, `com_sniper_hp`, `sniper_ck`, `src/s_pl2d.c`, read by `com_hold_ck`, `src/pl_com.c`)
+    - Each button has its own charge, and both give the same move. The press still does its normal, and the charge goes on through his moves, hit stops, guards and hit stun, also where no Sniper can start: a `j.2HK` dive that has not hit, the back dash and Chaos Dimension's powered-up state (`sniper_hold_keep`)
+    - The release is kept for 10 frames, so it cancels a normal like any special move. In the air it comes once a jump, or twice in a super jump, Hyper Mystic Snipers counted with it (the user, 2026-12-26; `SNIPER_SJUMP_MAX`, `sniper_ck`); a refused one costs nothing
+    - A punch held for 20 frames or more no longer counts for Mystic Stare and Mystic Ray: it does not start them, and the other punch can (`tame_punch_ck`)
+  - While a charge is ready his eye glows in Mystic Ray's colour, whatever he does and whichever costume he wears (`pl2d_ready_ck`, `src/s_pl2d.c`; `sniper_ready_disp`, `src/disp.c`)
+    - With LP and HP charged together and a gauge level for Hyper Mystic Sniper, the glow is larger, beats and throws four rays
+    - It goes when the Sniper starts, when a refused release runs out after its 10 frames, and when he is knocked out, tagged out or the round ends. The other button's charge shows again after the shot
+    - It is a drawing only. The pupil's place in each sprite is in `pl2d_eye_tbl` (`include/pl2d_eye.h`); where a pose hides the eye the glow is where the eye would be, or on the middle of the ball or bulb he has turned into
+    - A Shuma-Gorath played by the computer does not glow
+  - Startup, 24 frames from the release on the ground and 32 in the air: the tentacles he stands on hold him (the user, 2026-12-26; `sniper_nml`, `sniper_start`, `src/s_pl2d.c`)
+    - Thin rays spread out from the eye, follow the opponent and narrow (`sniper_gather_disp`, `src/disp.c`). They do not hit
+    - The white of his eye turns to his iris's colour, whichever costume he wears, keeps it through the shot and turns back afterwards, or at once if the move is cut short (`sniper_color`)
+    - On frame 14 on the ground, 22 in the air, he closes his eye, the rays go out and the aim stays where it is, 10 frames before the shot (`sniper_lock`)
+    - Shuma calls "Mystic Sniper!" from the first frame, so that "Sniper" falls on the shot in the air, and just after it on the ground (voice 26 in `sniper_nml`, `sniper_move`, `src/s_pl2d.c`). A hit or a throw cuts the call short, as it does his other calls
+  - The shot is one straight beam, wider than Mystic Ray's (`PL2D_SNIPER_RADIUS` 22, against 12), at the middle of the opponent's body, at any angle (`sniper_aim`, `sniper_ray_move`). His pose goes from 45 degrees down to straight up; past that only the beam turns
+    - In the air either Sniper has poses of its own (the user, 2026-12-26; sprites 709 to 727, `Char_Special` 25, `sniper_air_frame`, `src/s_pl2d.c`): all six tentacles are free. They wave behind him while he aims, draw in as he blinks, are flung out by the shot and sink as he recovers
+    - There his whole body turns with the aim, from straight below him to straight above, so the eye looks along the beam and the tentacles trail behind it (`sniper_tilt_set`). He is level again before he can move
+    - The shot pushes him back, away from where it is aimed (the user, 2026-12-26; `sniper_kick`): 24 units in the air, 40 for the hyper. On the ground he slides half as far
+    - It blows a round front of air, rings and streaks of wind out from the eye, larger for the hyper (the user, 2026-12-26; `sniper_wind_disp`, `src/disp.c`). This is the drawing only
+    - The beam opens round from the pupil to its full width, as Mystic Ray's and Hyper Mystic Ray's do (`ray_beam`, `ray_root_glow`, `src/disp.c`). This is the drawing only: what it hits is unchanged
+    - It stays out for 14 frames and hits once for 20 base damage. It can be blocked, and it hits an opponent who lies on the floor
+    - A standing, crouching, walking or dashing opponent is hit. A jump begun around the blink gets over it
+    - It does not set off stuck Mystic Stare eyes, whose explosion would take its bounce; they keep their fuse
+  - What it does depends on where the opponent was from the middle of his body when the aim was taken
+    - Up to 22.5 degrees over or under level: a wall bounce (`pl2d_at_sniper_wall`, `src/rules/bounce_rules.h` and `src/rules/launch_rules.h`)
+    - Further down: a ground bounce (`pl2d_at_sniper_ground`, `src/rules/bounce_rules.h`)
+    - Further up: a soft knockdown (`pl2d_at_sniper_down`, `src/rules/soft_down_rules.h`)
+  - It cancels Mystic Smash from the moment he flies off, through the flight and the landing, whether it hits, is blocked or misses (on a miss since 2026-12-26, the user), and Mystic Stare once the eyes have left him, for 36 gauge points; with fewer there is no cancel (`pl2d_sp_cancel_ck`, `PL2D_SNIPER_COST`, `include/pl2d_def.h`)
+    - An opponent in Mystic Smash's drag goes on down the same arc without him
+- [x] Hyper Mystic Sniper (new move)
+  - Level 1 hyper combo: hold LP and HP together for 70 frames, then let go of either, on the ground or in the air (`HSNIPER_HOLD`, `hsniper_hold`, `hsniper_ck`, `src/s_pl2d.c`). In the air it comes once a jump, or twice in a super jump, Mystic Snipers counted with it (`SNIPER_SJUMP_MAX`)
+    - With one punch's Mystic Sniper charge ready when the other punch is pressed, 35 frames of both are enough (`HSNIPER_HOLD_READY`). Off the screen it is always 70
+    - With no gauge level the release of a charged punch gives Mystic Sniper. With one it uses up both buttons' own holds, so no Mystic Sniper follows it
+    - The hold goes on where Mystic Sniper's does, and the release is kept for 10 frames
+    - LP+HP pressed in the same frame still dashes, or pushes back while he guards; one punch after the other gives their normals instead. The hold counts either way
+    - A release at the end of `214` or `236` gives the hyper combo of that motion
+  - The startup, the aim and the three knockdowns are Mystic Sniper's (`sniper_move` with `sniper_hyp`, rows `pl2d_at_hsniper_wall`, `pl2d_at_hsniper_ground` and `pl2d_at_hsniper_down`, `data/hit_dt2d.c`), and so is what it does to stuck Mystic Stare eyes
+    - The first part plays in the hyper combo's freeze: the rays narrow and the eye changes colour while the screen stands still (`pl2d_flash_move`, `src/s_pl2d.c`, called by `player_move`, `src/pl_main.c`)
+    - Shuma gives a longer "Mystic Sniper!" as the screen freezes, and it ends about as the shot fires (voice 27 in `sniper_hyp`, `sniper_move`)
+    - After the freeze it takes 40 frames more on the ground and 50 in the air, with the blink 10 before the shot (`HSNIPER_THAW` and `sniper_hyp`). It does not combo from his normals, whose hit stun the blink waits out; it does from an assist or the explosion of his stuck eyes
+    - While the opponent is still in the hit or the soft knockdown of any other move of his, Mystic Smash or an earlier Hyper Mystic Sniper say, the rays stay on them and the blink waits, for 60 frames at most, so it does not combo from those either (`hsniper_wait_ck`, `HSNIPER_WAIT`). A hit of an assist or of the partner before him does not hold it back
+  - [x] The shot cannot be dodged (the user, 2026-12-26): it is aimed again on the frame it fires, at where the opponent is then, and that frame reaches any part of their body (`sniper_ray_move`, `sniper_start`, `pl2d_ray_hit`, `src/s_pl2d.c`). On that frame an opponent who is not blocking is hit, whatever else they do, unless they are invincible. Where they are then also picks the knockdown
+  - The beam is wider (`PL2D_HSNIPER_RADIUS` 40, against 22), stays out for 20 frames and hits once for 75 base damage, 9 when blocked
+    - After the shot he recovers for 40 frames when it hits, 64 when it misses and 80 when it is blocked (the user, 2026-12-26; `HSNIPER_REST_HIT`, `HSNIPER_REST_GUARD`, `sniper_ray_move`), with the poses of Hyper Mystic Ray: the second blink, then Hyper Mystic Smash's recovery pose (`rest` in `sniper_hyp`; `Char_Super`, 9), or in the air his tentacles hanging. On block the opponent moves first
+  - It cancels Mystic Smash and Mystic Stare when Mystic Sniper does, for its own level alone (`pl2d_sp_cancel_ck`). In Mystic Stare a punch charged before it and the one that made it count as held together, once that one has been held for 20 frames
+  - It does not cancel Devitalization, whose victim lies there for longer than the startup (`hsniper_ck`)
+  - It works as a delayed hyper combo, into it and out of it. While he waits off the screen he charges with the point's LP and HP, also before and during the point's hyper combo, though the shot does nothing to an opponent who is still getting up from that one (`pl2d_wait_hold`, called by `pl_work_move`, `src/pl_team.c`; `hsniper_delay_ck`)
 - [x] 3HP launcher
   - `3HP` triggers Shuma-Gorath's launcher (`pl2d_upper`, `src/s_pl2d.c`) via `cmd_atck_sw_tbl` (`src/chrdef.c`, entry `PL_SHUMA_GORATH` changed from `0x0020` to `0x0100`).
   - Widened launcher hit boxes 27, 28 and 151 (`data/hit_2d.c`) to fill the gap and make it connect more reliably as a launcher.
+- 5MK
+  - [x] Larger hit boxes, so it hits and launches after a `2LK 2MK` that connects, also from the far end of the `2LK` and in the corner
+    - It has boxes of its own (155, 156 and 157, `data/hit_2d.c`, on rows 106 and 107 of `frame_box_2d`, `data/frame_box2d.c`): the main box reaches 184 dots forward (was 106) and the low one 132 (was 91)
+    - The low box now stays out for all 10 active frames (it was out for the first 5)
+    - The 3HP launcher shares the animation but keeps its boxes (`pl2d_extra_02`, `data/char_2d.c`)
+- 2HK
+  - [x] Launches like Strider's 5HP: the same direction and strength (`hit_dt_2d` row `ATCK_CROUCH_HK`, `data/hit_dt2d.c`), so the opponent goes up more and away less, instead of the old sweep. Damage stays 13
+  - [x] Normal jump cancels on hit: up on the stick, held as the hit's freeze ends or pressed after it, gives a normal jump until the move ends; a tap let go during the freeze does nothing, and a guarded or whiffed kick has no cancel (`cancel_rules[]` row `ATCK_CROUCH_HK`, `src/rules/cancel_rules.h`; `pl_cancel_jump_ck`, `src/pl_com.c`)
+    - Down then up on the stick is not a super jump input from the hit until the kick ends (`CANCEL_STICK_NJUMP` in `pl_sjump_ck`, `src/pl_com.c`); KK still super jumps after the hit
+- j.8HP
+  - [x] No flying screen in an air combo any more (the user, 2026-12-26; its row in `data/hit_dt2d.c`, `AERIAL_FINISH` taken out)
+  - [x] An opponent it hits can recover in the air after 40 frames instead of 24
+- j.2HK (the dive)
+  - [x] Wider hit box while falling, as wide as the stone body: 68 dots to each side (was 46), at the same height (box 55, `data/hit_2d.c`)
+  - [x] Wider hit box on landing: 62 dots to each side (was 42), at the same height (box 53)
+  - [x] It ends in a hard knockdown of 90 frames on the floor: no recovery in the air or on the floor, and mashing does not shorten it (the user, 2026-12-26; reaction 21 with `EX_DOWN_LOCK`, row `pl2d_at_dive`, `data/hit_dt2d.c`; it was a soft knockdown)
+    - Only a hyper combo, Mystic Sniper or the explosion of Mystic Stare's stuck eyes lifts the opponent out of it (`EX_DOWN_HEAVY` in the row, `EX_LIFT_HEAVY` in those of the Snipers and the explosion, `include/pl_data.h`; `down_lift_ck`, `src/pl_dmg.c`). Any hyper combo that hits them there does, a partner's too
+    - Any other move, Mystic Ray and a snapback included, gives the usual small hop of a hit on the floor and ends the knockdown: they cannot be hit again until they are up (`dm_down_hit_move`, `src/pl_dm.c`)
+  - [x] His recovery after a clean hit is short: the small bounce, then 8 frames (`dive_bound`, `DIVE_REST`; it was 32), so he is free as the opponent's 90 frames begin
+    - One who meets it while he still hangs in the air before the fall starts that fall at once (`dive_init`)
+    - On block and on whiff the slow bounce and its recovery are as before, and so they are on a hit that armour takes, like Mecha Zangief's: it is not a clean hit (`pl_damage`, `src/pl_dmg.c`)
+  - [x] After a clean hit it cancels into Mystic Sniper and Hyper Mystic Sniper, during the fall, the bounce or the recovery (the user, 2026-12-26; `dive_sniper_ck`, `pl2d_sp_cancel_ck`)
+    - The normal one is free, as out of any normal, and picks the opponent up off the floor
+    - The hyper costs its level. Its blink waits until the opponent lies on the floor, and the shot picks them up (`hsniper_wait_ck`)
+    - The dive goes under the floor before it bounces: a release there comes out at the bounce
 - Mystic Stare
   - [x] Stuck eye bomb detonation timer decreased from `480` (`0x1e0`) to `120` frames (`shl2d_00_fly`, `src/shl2d_00.c`).
-  - `[4]6LP+HP` makes the projectiles travel fullscreen
+  - [x] Stuck eyes keep their fuse when Shuma leaves: a tag, a DHC or a Variable Counter no longer sets them off (the user, 2026-12-17; `shl2d_00_keep`, `src/shl2d_00.c`)
+  - [x] The assist's eyes keep the same fuse: they no longer explode when they stick (the user, 2026-12-17; `shl2d_00_fly`, `src/shl2d_00.c`)
+  - [x] Eyes on an opposing assist do not explode either. They stay on that character when it leaves, and are not drawn while it is off the screen (the user, 2026-12-21; `shl2d_00_em_in`, `src/shl2d_00.c`)
+    - The fuse runs only while the character is the point. It waits while it is an assist, off the screen or on its way in from a tag, and goes on from where it was
+    - Another Stare that hits the character sets the old eyes off, and the new ones stick (`shl2d_00_old_off`)
+    - Eyes that go off together hit one after another, one a frame, each for its own damage (`shl2d_00_atck`)
+    - Shuma can use the Stare again while his eyes wait on a partner. With eyes his last Stare put on the point he still has to wait, as before, unless he has come in as the point since, by a tag, a DHC or any other way: then he can use it at once, and the new eyes set the old ones off
+    - A hit on Shuma, his KO, the character's KO or the end of the round takes them off without an explosion
+  - [x] Stuck eyes do not explode while their victim is held, whoever holds him (the user, 2026-12-17; `shl2d_00_em_held` in `shl2d_00_keep`, `src/shl2d_00.c`)
+    - A fuse that would run out inside the hold is extended: the eyes go off 1 frame after he is let go, once the throw has done its damage, and hit one after another. Any other fuse keeps its time
+    - It counts for throws, Devitalization and the effects that hold (Hyper Grav, Death Sphere, Web Ball, Venom Web and so on)
+    - A victim who breaks the throw is safe from the eyes that waited: they go off 1 frame after the break, while it still protects him
+  - [x] Shuma's own normal throws no longer take his stuck eyes off
+  - [x] `[4]6LP+HP` is a third version, whose eyes fly on until they leave the screen or meet something (the user, 2026-12-24; `shl2d_00_fly`, `src/shl2d_00.c`)
+    - Its speed, start-up and damage are HP's, and it costs no gauge. LP's and HP's eyes keep their reach: they fly for 27 and 30 frames
+    - The second punch may come up to 2 frames after the first, as in `[2]8LP+HP` (`stare_second_ck`, `src/s_pl2d.c`). The frames of a hit stop count too, so it also works when the Stare cancels a normal that hit; Mystic Ray does not read a second punch that comes in the hit stop
+    - The assist and the Variable Counter stay the HP version (`pl2d_sp_assist`, `pl2d_sp_zero`), and the computer uses LP's and HP's only
+  - [x] The flying eyes launch an airborne opponent straight up and leave them in hit stun for 54 frames (44 until 2026-12-26; at first a small push away and 16), a little higher than before, so a combo can go on after the Stare (`pl2d_at_stare`, `data/hit_dt2d.c`; `air_hit_rules[]`, `src/rules/air_hit_rules.h`).
+    - A standing or crouching opponent stays in hit stun 10 frames longer (the user, 2026-12-26; `stun_add` in the row)
+  - [x] Eyes stuck to an opponent whom Mystic Ray hits go off 8 frames after the beam's last hit, about 6 after it has left them (`pl2d_eyes_ray_hit`, `EYE_RAY_GAP`, `src/shl2d_00.c`)
+    - Hyper Mystic Ray and the assist's Mystic Ray do it too. After a hit in the first of the hyper's two sweeps the eyes wait for the second
+    - A guarded beam does not set them off, and their fuse does not run while the beam is hitting
+    - Eyes on an opposing assist go off as well
   - Eyes' explosion is unblockable
-  - Eyes disappear if Shuma blocks anything
-  - Eyes' explosion causes a soft knockdown
-  - Eyes' explosion lifts the enemy from the ground
-    - If the enemy is lifted from the ground this way, they are in a hard knockdown state
+  - [x] Of all that Shuma does or suffers, only a hit on him takes his eyes off, stuck or flying (the user, 2026-12-24: "eyes only disappear if shuma gets hit"; `shl2d_00_fly` and `shl2d_00_keep`, `src/shl2d_00.c`). A throw or a hold on him counts as a hit, and so does his KO
+    - Guarding does not, nor do his own throws, another move of his or Chaos Dimension. Until then Chaos Dimension took off the stuck ones, and a throw of his would have taken off those in flight
+    - Eyes on the victim of Chaos Dimension's grab go off one after another as he is dropped, as after any throw. Their hits take the place of the drop's knockdown with their own
+    - What ends the eyes themselves is unchanged: an eye that is struck, is guarded, leaves the screen or hits an object, and a second collision with a projectile
+  - [x] Eyes' explosion launches the opponent, standing, crouching, in the air or lying down, into a hard knockdown of 60 frames on the floor, which cannot be mashed out of (`pl2d_at_stare_2`, `data/hit_dt2d.c`, reaction 21 with `EX_DOWN_LOCK`; `ATR_DOWN_LIFT` in `shl2d_00_keep`, `src/shl2d_00.c`)
+    - It launches a little more steeply (the user, 2026-12-26; `vec` 0x1f, was 0x1e)
+    - When the first eye's fuse runs out, all the eyes of that Stare on that opponent go off with it, one a frame, each for its own damage: one launch and one knockdown (`shl2d_00_set_off`)
+    - An eye that would go off beside the opponent's body moves to the body's nearest edge, so its explosion also hits the small ones, Servbot and Roll (`shl2d_00_body_set`)
+    - Eyes due to go off while a later Stare's eyes are still on their way wait for those, whose hits would end the knockdown (`shl2d_00_new_ck`)
 - [x] Mystic Stare survives one projectile collision
   - Each eye takes the first collision with another projectile on its own and flies on (`shl2d_00_fly`, `src/shl2d_00.c`, through `shot_clash_absorb`, `src/hit.c`; the rule is in `system.md`, Projectiles). Eyes that Magneto's EM Disruptor spark touches in the same frame each use theirs, and the other eyes keep flying
   - A second collision with a different projectile ends the eyes as before: the eye struck by it makes all the others stop (`orb_flag` -1), one that strikes it vanishes alone with its burst
@@ -42,5 +148,15 @@
 - [x] Team hyper combo becomes Hyper Mystic Ray with the gamma assist
   - When Shuma's chosen assist is gamma (Mystic Ray, `pl_personal` 2), both assist buttons together make him do Hyper Mystic Ray (`pl2d_sp_hray`, `sp_hray`, `src/s_pl2d.c`) instead of Hyper Mystic Smash; with the alpha or beta assist he keeps Hyper Mystic Smash. This holds both as the point (slot 16, `pl2d_sp_unison`) and as a partner (slot 17, `pl2d_sp_gattai`); both go through `team_hyper_set`, `src/s_pl2d.c`. `sp_hray` handles a team hyper combo the way `sp_hsmash` does (`team_type` 4 for the point, 5 for a partner, the stop of `stop_move_timer` at the start only for `team_type` 6, `pl_hyper_start`).
   - A disc without the sweep's frames (`spr_adrs` under sprite 709, as `ray_ck` checks) keeps Hyper Mystic Smash for the team hyper combo.
+- Mystic Smash
+  - [x] Drags the opponent: from its first clean hit they stay in front of him, on the side he flies to, through the rest of his flight and down to the floor, from any height, instead of being launched behind him (`pl2d_smash_drag`, `smash_drag_hold`, `src/s_pl2d.c`)
+    - It hits up to 5 times (`SMASH_HITS`), as many as he and his four after-images did before, for 4 base damage each. The hits are spread over the flight that is left, and a flight cut short by the floor has fewer. Once the drag has begun the after-images no longer hit (`shl2d_02_move`, `src/shl2d_02.c`)
+    - It ends in a soft knockdown: no recovery in the air, but one on the floor (`smash_drag_release`)
+    - If he is hit, or the Smash ends early in any other way, the opponent goes on alone along the same arc to the floor and the same knockdown (`smash_drag_ck`). So does one whose own hit lands on him in the same frame as his first (`smash_trade_ck`)
+    - A knock-out, or another attacker's hit, takes the opponent out of the drag. A knock-out sends them forward, not behind him, and so does a hit on a second opponent (`smash_forward_set`)
+    - The beta assist and the Variable Counter have it too
+  - [x] Stops at a wall and goes on down along it, with the opponent, instead of rebounding (`smash_fly`). His rebound off a guard is unchanged, and so is the guarding opponent's push towards him
+  - [x] Always hits when it cancels an air normal that hit an opponent in the air: they hang in that hit's stop while he winds up, his hit box is out from the first frame of the flight, and he flies at them for up to 12 frames before the usual arc (`smash_combo_ck`, `smash_chase`, `SMASH_CHASE`, `src/s_pl2d.c`)
+    - It also cancels the aerial finisher (j.HP, j.HK), as Mystic Sniper does (the user, 2026-12-26; not its hyper), whose flying screen refuses his other special moves, and ends the flying screen (`pl2d_finisher_ck`, `src/s_pl2d.c`, asked by `com_ok`, `src/pl_com.c`)
 - [x] Mystic Smash input
   - `236K` on the ground or in the air instead of the charge `[4]6K` (`com_smash`, `smash_ck`, `src/s_pl2d.c`, now a motion command read by `com_nml_ck`, `src/pl_com.c`). LK and HK keep their versions, and `236KK` is still Hyper Mystic Smash (`hsmash_ck` is checked first).

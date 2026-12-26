@@ -31,6 +31,10 @@ bool char_reach_shared(const CharReach *r, const char *repo_path);
 void char_reach_chars(const CharReach *r, int char_id, bool out[CHAR_REACH_CHARS]);
 /* The i-th character file that is shared, in the order of built, and why; NULL past the last. */
 const char *char_reach_shared_file(const CharReach *r, size_t i, const char **why);
+/* All that it says as lines of text, for a file that keeps it, and back. NULL when a name in it does not fit into a line, or when
+ * the text is not whole. Malloc'ed. */
+char *char_reach_text(const CharReach *r);
+CharReach *char_reach_parse(const char *text);
 void char_reach_free(CharReach *r);
 
 #endif

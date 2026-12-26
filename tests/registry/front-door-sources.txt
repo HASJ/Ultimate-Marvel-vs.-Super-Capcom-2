@@ -1,0 +1,12 @@
+name     front-door-sources
+asks     Does mvc2_test see which character a source belongs to, and what a suite reads?
+kind     check
+# The sections of test_mvc2_test that read this checkout's sources.
+run      test_mvc2_test reach reads
+reads    tool:test_mvc2_test
+# reach: which files are one character's own, with the port's edits of the sources and the calls that were looked at by hand.
+reads    file:src/** file:include/** file:ports/port/** file:tests/character_calls.txt
+# reads: it runs a few suites that read nothing else of the repository.
+reads    tool:tools_c_tests tool:move_editor_tests
+when     change
+limit    3 min

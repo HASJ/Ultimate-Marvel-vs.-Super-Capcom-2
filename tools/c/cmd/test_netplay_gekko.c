@@ -12,7 +12,10 @@
  *             `frame N differs`, count desyncs and end the session.
  *   stress    one process, no --host or --join, MVC2_NET_STRESS=8: GekkoNet's stress session runs 8 frames back and
  *             again each frame and compares the checksums.
+ *             It alone draws its frames; the others start with 0:nodraw, and run and compare the same without.
  *
+ *   layouts   rollback, side 1 with MVC2_SELECT_LAYOUT=2 and side 2 with 3: each side's cursor moves over the select by
+ *             its own player's screen; both sides hold the same two layouts and stay in step.
  *   trace     rollback with side 1 alone started with MVC2_GUARD_TRACE=1 and MVC2_HOP_TRACE=1: a peer that traces must not
  *             change what the two sides compare (the trace statics are not in the state list).
  *   patch     rollback with both sides started with --patch <the default patch's id> (ports/build/gen/patch_api/
@@ -25,9 +28,9 @@
  *             play different patches.
  *   play_mix  the host started with MVC2_PDS_TEST=1, one of the 14 MVC2_ switches that change play (the hello carries a hash of
  *             them, `settings_hash` in net_play.c), the joiner without: the host refuses the hello and the joiner says
- *             the two sides run with different MVC2_ switches; no session starts.
+ *             the two sides run with different MVC2_ switches; no session starts. The host is stopped once it has refused.
  *
- *   test_netplay_gekko [--game DIR] [--report FILE] [rollback|delay|lag|desync|stress|trace|patch|patch_old|patch_mix|play_mix ...]
+ *   test_netplay_gekko [--game DIR] [--report FILE] [rollback|delay|lag|desync|stress|layouts|trace|patch|patch_old|patch_mix|play_mix ...]
  *                                                                                   (default: all)
  *
  * With --game the game is that of DIR, a run folder that mvc2_test prepared, and exit code 2 says that a
@@ -95,6 +98,8 @@ static const char *const ENV_DELAY[] = {"MVC2_NET_MODE", "delay", NULL};
 static const char *const ENV_LAG[] = {"MVC2_NET_LAG", "40,15,5", NULL};
 static const char *const ENV_DESYNC[] = {"MVC2_NET_TEST_DESYNC", DESYNC_FRAME, NULL};
 static const char *const ENV_STRESS[] = {"MVC2_NET_STRESS", "8", NULL};
+static const char *const ENV_GLOBE[] = {"MVC2_SELECT_LAYOUT", "2", NULL};
+static const char *const ENV_SPREAD[] = {"MVC2_SELECT_LAYOUT", "3", NULL};
 static const char *const ENV_TRACE[] = {"MVC2_GUARD_TRACE", "1", "MVC2_HOP_TRACE", "1", NULL};
 static const char *const ENV_PLAY[] = {"MVC2_PDS_TEST", "1", NULL};
 
@@ -107,6 +112,8 @@ static const Scenario SCENARIOS[] = {
     {"desync", "side 2 holds left from frame " DESYNC_FRAME " (MVC2_NET_TEST_DESYNC)", false, true, false, true,
      {NULL, NULL, ENV_DESYNC}, 300, NO_PATCH},
     {"stress", "one process, MVC2_NET_STRESS=8", true, false, false, false, {ENV_STRESS, NULL, NULL}, 300, NO_PATCH},
+    {"layouts", "rollback, side 1 picks in the Globe's layout and side 2 in the Spread's (MVC2_SELECT_LAYOUT=2 and 3)", false,
+     true, false, false, {NULL, ENV_GLOBE, ENV_SPREAD}, 300, NO_PATCH},
     {"trace", "rollback, side 1 alone with MVC2_GUARD_TRACE=1 and MVC2_HOP_TRACE=1 (a peer that traces)", false, true, false,
      false, {NULL, ENV_TRACE, NULL}, 300, NO_PATCH},
     {"patch", "rollback, both sides with --patch <the default patch>", false, true, false, false, {NULL, NULL, NULL}, 300,
@@ -275,7 +282,9 @@ static size_t build_env(const Scenario *s, int i, const Run *r, const char *fram
     out[n++] = "MVC2_RENDERER";
     out[n++] = "soft";
     out[n++] = "MVC2_PRESS";
-    out[n++] = PRESS;
+    /* nobody looks, so no frame is drawn, but in stress: its frames run again are not drawn and their sums must still be those
+       of the drawn ones, which finds a drawing that changes the state */
+    out[n++] = s->stress ? PRESS : "0:nodraw," PRESS;
     out[n++] = "MVC2_NET_LOG";
     out[n++] = r->net[i];
     for (int k = 0; k < 2; k++)
@@ -389,18 +398,37 @@ static void scenario_run(const Scenario *s, const char *tmp, const char *frames,
     {
         /* wait for the two, one deadline for both; whichever has not ended is killed */
         double deadline = np_time() + s->timeout_s;
-        bool timed_out = false;
+        bool timed_out = false, stopped = false;
         for (int i = 0; i < sides; i++) {
             double left = deadline - np_time();
             char *werr = NULL;
             if (left < 1) left = 1;
+            if (i == 0 && s->refusal == REFUSE_PLAY) {
+                /* the joining side is refused and ends within seconds; the host waits a minute for somebody else, which patch_mix
+                   sits out, so this one is stopped once its log has the refusal */
+                if (np_child_wait(&r.proc[1], (int)left, &werr)) {
+                    char *log = side_log(&r, 0);
+                    bool refused = log && has(log, "refused: ");
+                    free(log);
+                    if (refused) {
+                        np_child_kill_wait(&r.proc[0]);
+                        stopped = true;
+                        continue;
+                    }
+                }
+                free(werr);
+                werr = NULL;
+                left = deadline - np_time();
+                if (left < 1) left = 1;
+            }
             if (!np_child_wait(&r.proc[i], (int)left, &werr)) {
                 timed_out = true;
                 free(werr);
                 np_child_kill_wait(&r.proc[i]);
             }
         }
-        check(&o->checks, !timed_out, "both sessions end by themselves within the time limit");
+        check(&o->checks, !timed_out, "%s", stopped ? "the joining side ends by itself within the time limit"
+                                                         : "both sessions end by themselves within the time limit");
     }
     for (int i = 0; i < sides && !s->refusal; i++) {
         char *code = np_fmt("side %d exits 0", i + 1);
@@ -456,6 +484,8 @@ static void scenario_run(const Scenario *s, const char *tmp, const char *frames,
             check(&o->checks, has_re(log, "state: \\d+ ranges"), "side %d: the state list is read", side);
         else if (s->delay)
             check(&o->checks, !has_re(log, "state: \\d+ ranges"), "side %d: no state list (nothing is saved)", side);
+        if (strcmp(s->name, "layouts") == 0)
+            check(&o->checks, has(log, "the session's layouts are globe and spread"), "side %d: it holds both sides' layouts", side);
         check(&o->checks, has_re(log, "netplay: \\d+ frames"), "side %d: the end line is written", side);
         check(&o->checks, !has(log, "can't be kept"), "side %d: the state can be kept", side);
         check(&o->checks, !has(log, "not started in 60 s"), "side %d: it starts within 60 s", side);

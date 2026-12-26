@@ -39,6 +39,9 @@ typedef struct {
     bool ok;
     char *err; /* why not */
     unsigned round;
+    VEC(size_t) chars;        /* in: the files that are a character's own by their names */
+    StrList new_library;      /* the sources of LIBRARIES that it does not have, though it has others of their folder */
+    unsigned new_library_round;
 } List;
 
 /* The last answer of data_problem for a character, with what it read: it holds while all of that is the same. */
@@ -49,10 +52,27 @@ typedef struct {
     StrList folders; /* "path<TAB>pattern<TAB>hash of the names" */
 } DataAnswer;
 
+/* What was found of something in one round; many parts ask for the same. */
+typedef struct {
+    unsigned round; /* 0: never */
+    char *problem;
+} Told;
+typedef struct {
+    unsigned round;
+    bool ok;
+    StrList files;
+} Listing;
+
+/* The folders whose sources all go into a library of the tools. */
+static const struct {
+    const char *all, *but; /* as in tools/c/CMakeLists.txt */
+} LIBRARIES[] = {{"tools/c/lib/*.c", NULL}, {"tools/c/editor/*.c", "tools/c/editor/*main.c"}};
+
 struct TestTree {
     char *root, *memory;
     bool learned; /* something that memory does not have */
     DataAnswer data[CHAR_REACH_CHARS];
+    Told data_told[CHAR_REACH_CHARS];
     unsigned round; /* goes up with every refresh */
     bool ran;
     StrMap hashes; /* "E" or "C" and the path: Hashed */
@@ -63,6 +83,11 @@ struct TestTree {
     StrMap made; /* an installed file that the build made: twice the round it was compared in, and 1 when it is current */
     StrList files; /* what git knows of and what it does not ignore */
     unsigned files_round;
+    StrMap folders;        /* 'F' or 'W' and the path of a folder: the Listing of its files, or of all files below it */
+    StrList library[N(LIBRARIES)]; /* of files: the sources of each folder of LIBRARIES */
+    unsigned library_round;
+    StrList new_sources; /* of files: those of the game that the installed build's list does not have */
+    unsigned new_sources_round;
     CharReach *reach; /* of the sources whose hash is reach_of */
     char reach_of[65];
     unsigned reach_round;
@@ -95,8 +120,8 @@ static char *memory_owner(void)
 }
 
 /* Lines: the title; the program; "H key hash volume index size written changed at" for a file; "D id files folders problem" for an
- * answer ('-' before the problem, '+' for none) and its files (F) and folders (L); "E lines". A file of another form is as
- * good as none. */
+ * answer ('-' before the problem, '+' for none) and its files (F) and folders (L); "R hash lines" for the reach of the sources
+ * with that hash and its text (S); "E lines". A file of another form is as good as none. */
 static void read_memory(TestTree *t)
 {
     char *text = test_files_read_text(t->memory), *owner = memory_owner();
@@ -133,6 +158,17 @@ static void read_memory(TestTree *t)
                 for (size_t k = 0; k < files + folders; k++)
                     strlist_push(k < files ? &a->files : &a->folders, lines.v[++i] + 2);
             }
+        } else if (f.n == 3 && own && strcmp(f.v[0], "R") == 0 && strlen(f.v[1]) == 64) {
+            unsigned long count = strtoul(f.v[2], NULL, 10);
+            if (count < n && i + count < n) {
+                StrBuf sb;
+                sb_init(&sb);
+                while (count--) sb_puts(&sb, lines.v[++i] + 2), sb_putn(&sb, "\n", 1);
+                char_reach_free(t->reach);
+                t->reach = char_reach_parse(sb.s);
+                memcpy(t->reach_of, f.v[1], sizeof t->reach_of);
+                sb_free(&sb);
+            }
         }
         strlist_free(&f);
     }
@@ -143,7 +179,7 @@ static void read_memory(TestTree *t)
 
 static void write_memory(const TestTree *t)
 {
-    char *owner = memory_owner(), *tmp;
+    char *owner = memory_owner(), *tmp, *text;
     StrBuf sb;
     size_t it = 0, n = 2;
     const char *key;
@@ -167,6 +203,15 @@ static void write_memory(const TestTree *t)
         for (size_t i = 0; i < a->folders.n; i++) sb_printf(&sb, "L\t%s\n", a->folders.v[i]);
         n += 1 + a->files.n + a->folders.n;
     }
+    text = t->reach ? char_reach_text(t->reach) : NULL;
+    if (text) {
+        StrList lines = util_py_split(text, "\n"); /* the last one is empty */
+        sb_printf(&sb, "R\t%s\t%zu\n", t->reach_of, lines.n - 1);
+        for (size_t i = 0; i + 1 < lines.n; i++) sb_printf(&sb, "S\t%s\n", lines.v[i]);
+        n += lines.n;
+        strlist_free(&lines);
+        free(text);
+    }
     sb_printf(&sb, "E\t%zu\n", n);
     tmp = test_files_format("%s.%lx", t->memory, (unsigned long)GetCurrentProcessId());
     if (test_files_write(tmp, sb.s, sb.len)) {
@@ -188,6 +233,7 @@ TestTree *test_tree_open(const char *root, const char *memory)
     smap_init(&t->hashes);
     smap_init(&t->lists);
     smap_init(&t->made);
+    smap_init(&t->folders);
     if (memory) {
         t->memory = util_xstrdup(memory);
         read_memory(t);
@@ -202,15 +248,27 @@ void test_tree_close(TestTree *t)
     SmapVal v;
     if (!t) return;
     if (t->memory && t->learned) write_memory(t);
-    for (int c = 0; c < CHAR_REACH_CHARS; c++) forget_answer(&t->data[c]);
+    for (int c = 0; c < CHAR_REACH_CHARS; c++) {
+        forget_answer(&t->data[c]);
+        free(t->data_told[c].problem);
+    }
     free(t->memory);
     while (smap_next(&t->hashes, &it, &key, &v)) free(v.p);
     for (it = 0; smap_next(&t->lists, &it, &key, &v);) {
         List *l = v.p;
         if (l->ok) build_inputs_free(&l->in);
+        VEC_FREE(&l->chars);
+        strlist_free(&l->new_library);
         free(l->err);
         free(l);
     }
+    for (it = 0; smap_next(&t->folders, &it, &key, &v);) {
+        strlist_free(&((Listing *)v.p)->files);
+        free(v.p);
+    }
+    smap_free(&t->folders);
+    for (size_t i = 0; i < N(LIBRARIES); i++) strlist_free(&t->library[i]);
+    strlist_free(&t->new_sources);
     smap_free(&t->hashes);
     smap_free(&t->lists);
     smap_free(&t->made);
@@ -278,6 +336,26 @@ static bool tree_files(TestTree *t, char **err)
     return true;
 }
 
+/* The files of a folder, or all files below it (below), listed once in a round. NULL when it cannot be listed whole. */
+static const StrList *files_of(TestTree *t, const char *dir, bool below)
+{
+    char *key = test_files_format("%c%s", below ? 'W' : 'F', dir);
+    SmapVal v;
+    Listing *l;
+    if (!smap_get(&t->folders, key, &v)) {
+        v = smap_val_p(util_xcalloc(1, sizeof *l));
+        smap_set(&t->folders, key, v);
+    }
+    free(key);
+    l = v.p;
+    if (l->round != t->round) {
+        strlist_free(&l->files);
+        l->ok = below ? test_files_walk(dir, &l->files) : test_files_list(dir, false, &l->files);
+        l->round = t->round;
+    }
+    return l->ok ? &l->files : NULL;
+}
+
 char *test_inputs_beside_main(const char *root, char **err)
 {
     static const char *const ARGS[] = {"rev-parse", "--path-format=absolute", "--git-common-dir"};
@@ -302,23 +380,21 @@ char *test_inputs_beside_main(const char *root, char **err)
 
 /* ---- hashes ---- */
 
-static bool same_stamp(const TestFileStamp *a, const TestFileStamp *b)
-{
-    return a->volume == b->volume && a->index == b->index && a->size == b->size && a->written == b->written &&
-           a->changed == b->changed;
-}
-
 /* The hash of root/path. A file that changes while it is read is read again, and unknown when that goes on. */
 static const Hashed *hash_of(TestTree *t, const char *path, CodeHashKind kind)
 {
-    char *key = test_files_format("%c%s", kind == CODE_HASH_CODE ? 'C' : 'E', path), *full;
+    char few[512], *key = few, *full;
+    size_t len = strlen(path);
     SmapVal v;
     Hashed *h;
+    if (len + 2 > sizeof few) key = util_xmalloc(len + 2);
+    key[0] = kind == CODE_HASH_CODE ? 'C' : 'E';
+    memcpy(key + 1, path, len + 1);
     if (!smap_get(&t->hashes, key, &v)) {
         v = smap_val_p(util_xcalloc(1, sizeof *h));
         smap_set(&t->hashes, key, v);
     }
-    free(key);
+    if (key != few) free(key);
     h = v.p;
     if (h->round == t->round) return h;
     h->round = t->round;
@@ -326,16 +402,16 @@ static const Hashed *hash_of(TestTree *t, const char *path, CodeHashKind kind)
     for (int tries = 0;; tries++) {
         TestFileStamp before, after;
         int64_t at = test_files_now();
-        TestFilesState state = test_files_state(full);
-        if (state != TEST_FILES_FILE || !test_files_stamp(full, &before)) {
+        TestFilesState state = test_files_look(full, &before);
+        if (state != TEST_FILES_FILE) {
             h->state = state == TEST_FILES_NONE ? HASH_NONE : HASH_UNKNOWN;
             h->at = 0;
             break;
         }
         if (h->at && h->state == HASH_OK && before.changed && before.changed < h->at - SETTLED &&
-            same_stamp(&before, &h->stamp))
+            test_files_same(&before, &h->stamp))
             break;
-        h->state = code_hash_file(full, kind, h->hex) && test_files_stamp(full, &after) && same_stamp(&before, &after)
+        h->state = code_hash_file(full, kind, h->hex) && test_files_stamp(full, &after) && test_files_same(&before, &after)
                        ? HASH_OK
                        : HASH_UNKNOWN;
         h->stamp = before;
@@ -383,11 +459,23 @@ static bool fail(Taker *k, const char *fmt, ...)
     return false;
 }
 
+/* The hash of an input, or the word that stands for one. */
+static void put_hex(char out[65], const char *s, size_t n)
+{
+    if (n > 64) n = 64;
+    memcpy(out, s, n);
+    out[n] = '\0';
+}
+
 static void add(Taker *k, const char *kind, const char *path, const char *hex)
 {
     TestInput in;
-    in.name = test_files_format("%s:%s", kind, path);
-    snprintf(in.hex, sizeof in.hex, "%s", hex);
+    size_t n = strlen(kind), m = strlen(path);
+    in.name = util_xmalloc(n + m + 2);
+    memcpy(in.name, kind, n);
+    in.name[n] = ':';
+    memcpy(in.name + n + 1, path, m + 1);
+    put_hex(in.hex, hex, strlen(hex));
     VEC_PUSH(&k->v, in);
 }
 
@@ -411,7 +499,7 @@ static void stale(Taker *k, const char *command, const char *fmt, ...)
     if (!known) strlist_push(&k->commands, command);
 }
 
-static const List *list_of(TestTree *t, const char *path)
+static List *list_of(TestTree *t, const char *path)
 {
     SmapVal v;
     List *l;
@@ -432,6 +520,9 @@ static const List *list_of(TestTree *t, const char *path)
         } else {
             l->ok = build_inputs_read(full, &l->in, &l->err);
         }
+        VEC_FREE(&l->chars);
+        for (size_t i = 0; l->ok && i < l->in.n; i++)
+            if (char_reach_family(l->in.v[i].path) >= 0) VEC_PUSH(&l->chars, i);
         l->round = t->round;
         free(full);
     }
@@ -552,7 +643,7 @@ static void keep_answer(TestTree *t, DataAnswer *a, const InputLog *log, const c
 }
 
 /* Is the installed data of a character what data/ makes? Else why not, malloc'ed: "" when it differs. */
-static char *data_problem(TestTree *t, int id, const char *path)
+static char *find_data_problem(TestTree *t, int id, const char *path)
 {
     static _Thread_local void (*hook)(const char *);
     char *full = test_files_join(t->root, path), *dat = test_files_ansi(full), *root = test_files_ansi(t->root);
@@ -596,6 +687,18 @@ static char *data_problem(TestTree *t, int id, const char *path)
     free(dat);
     free(root);
     return out;
+}
+
+/* The same, looked at once in a round. NULL when there is no problem. */
+static const char *data_problem(TestTree *t, int id, const char *path)
+{
+    Told *told = &t->data_told[id];
+    if (told->round != t->round) {
+        free(told->problem);
+        told->problem = find_data_problem(t, id, path);
+        told->round = t->round;
+    }
+    return told->problem;
 }
 
 /* PLXX_DAT.BIN: XX, or -1 */
@@ -692,12 +795,11 @@ static bool add_installed(Taker *k, const char *name)
     } else if (id >= 0 && !k->data_done[id]) {
         k->data_done[id] = true;
         if (id < 0x18 || id > 0x1a) { /* the install never builds the data of Abyss */
-            char *why = data_problem(k->t, id, path);
+            const char *why = data_problem(k->t, id, path);
             if (why && !*why)
                 stale(k, BUILD_GAME, "the installed %s is not what data/ makes: install first", name + 5);
             else if (why)
                 stale(k, BUILD_GAME, "the installed %s cannot be compared with data/ (%s): install first", name + 5, why);
-            free(why);
         }
     } else if (id < 0) {
         ok = check_data_file(k, name, h);
@@ -730,7 +832,7 @@ static bool add_beside(Taker *k, const char *what)
 static bool add_dist(Taker *k, const char *what)
 {
     char *dir;
-    StrList files;
+    const StrList *files = NULL;
     TestFilesState state;
     bool ok = true;
     size_t found = 0;
@@ -750,18 +852,17 @@ static bool add_dist(Taker *k, const char *what)
             head[cut - 1] = '/';
         }
         state = test_files_state(dir);
-        if (state == TEST_FILES_FOLDER && !test_files_walk(dir, &files)) ok = fail(k, "%s cannot be listed", dir);
+        if (state == TEST_FILES_FOLDER && (files = files_of(k->t, dir, true)) == NULL) ok = fail(k, "%s cannot be listed", dir);
         else if (state == TEST_FILES_UNKNOWN) ok = fail(k, "%s cannot be looked at", dir);
         else if (state == TEST_FILES_FOLDER) {
-            for (size_t i = 0; ok && i < files.n; i++) {
-                char *name = test_files_format("%s%s", head, files.v[i]);
+            for (size_t i = 0; ok && i < files->n; i++) {
+                char *name = test_files_format("%s%s", head, files->v[i]);
                 if (test_files_match(what, name, true)) {
                     ok = add_installed(k, name);
                     found++;
                 }
                 free(name);
             }
-            strlist_free(&files);
         }
         free(head);
     }
@@ -780,7 +881,7 @@ static bool take_reach(Taker *k, const BuildInputs *built)
     StrBuf sb;
     char hex[65], *err = NULL;
     const Hashed *h;
-    if (t->reach && (t->ran || t->reach_round == t->round)) return true;
+    if (t->reach && t->reach_round && (t->ran || t->reach_round == t->round)) return true; /* 0: the memory's, not compared yet */
     sb_init(&sb);
     for (size_t i = 0; i < built->n; i++) {
         h = hash_of(t, built->v[i].path, code_hash_kind_of(built->v[i].path));
@@ -811,6 +912,7 @@ static bool take_reach(Taker *k, const BuildInputs *built)
             return false;
         }
         memcpy(t->reach_of, hex, sizeof hex);
+        t->learned = true;
     }
     t->reach_round = t->round;
     return true;
@@ -819,27 +921,34 @@ static bool take_reach(Taker *k, const BuildInputs *built)
 /* A new source in a folder the build compiles whole: the build does not know it, and it may take another's place. */
 static bool check_new_sources(Taker *k, const BuildInputs *built)
 {
-    StrMap known;
-    if (k->t->ran) return true;
-    if (!tree_files(k->t, &k->err)) return false;
-    smap_init(&known);
-    for (size_t i = 0; i < built->n; i++) smap_set(&known, built->v[i].path, smap_val_i(1));
-    for (size_t i = 0; i < k->t->files.n; i++) {
-        const char *f = k->t->files.v[i];
-        if ((test_files_match("src/*.c", f, false) || test_files_match("src/dc/*.c", f, false) ||
-             test_files_match("include/*.h", f, false)) &&
-            !smap_get(&known, f, NULL) && hash_of(k->t, f, CODE_HASH_CODE)->state != HASH_NONE)
-            strlist_push(&k->unbuilt_game, f);
+    TestTree *t = k->t;
+    if (t->ran) return true;
+    if (!tree_files(t, &k->err)) return false;
+    if (t->new_sources_round != t->round) { /* built is the installed build's list, one in a round */
+        StrMap known;
+        strlist_free(&t->new_sources);
+        smap_init(&known);
+        for (size_t i = 0; i < built->n; i++) smap_set(&known, built->v[i].path, smap_val_i(1));
+        for (size_t i = 0; i < t->files.n; i++) {
+            const char *f = t->files.v[i];
+            if ((test_files_match("src/*.c", f, false) || test_files_match("src/dc/*.c", f, false) ||
+                 test_files_match("include/*.h", f, false)) &&
+                !smap_get(&known, f, NULL) && hash_of(t, f, CODE_HASH_CODE)->state != HASH_NONE)
+                strlist_push(&t->new_sources, f);
+        }
+        smap_free(&known);
+        t->new_sources_round = t->round;
     }
-    smap_free(&known);
+    for (size_t i = 0; i < t->new_sources.n; i++) strlist_push(&k->unbuilt_game, t->new_sources.v[i]);
     return true;
 }
+
+#define GAME_LIST TEST_DIST "/build_inputs.txt"
 
 /* The installed build's list; NULL when it says nothing (k->stale has the reason) or on an error. */
 static const BuildInputs *game_build(Taker *k)
 {
-    static const char LIST[] = TEST_DIST "/build_inputs.txt";
-    const List *l = list_of(k->t, LIST);
+    const List *l = list_of(k->t, GAME_LIST);
     if (l->ok) return &l->in;
     if (k->t->ran) fail(k, "%s", l->err);
     else stale(k, BUILD_GAME, "%s: build and install first", l->err);
@@ -868,24 +977,22 @@ static bool add_game_build(Taker *k, const BuildInputs *built)
 static bool add_shared(Taker *k, const BuildInputs *built)
 {
     char *dir = test_files_join(k->t->root, TEST_DIST), *disc = test_files_join(dir, "disc");
-    StrList files = {0};
+    const StrList *files = NULL;
     bool ok = true;
     for (size_t i = 0; ok && i < built->n; i++)
         if (char_reach_shared(k->t->reach, built->v[i].path)) ok = add_source(k, "game", &built->v[i], true);
-    if (ok && !test_files_list(dir, false, &files)) ok = fail(k, "%s cannot be listed", TEST_DIST);
-    for (size_t i = 0; ok && i < files.n; i++)
-        if (test_files_match("*.dll", files.v[i], true)) ok = add_installed(k, files.v[i]);
-    strlist_free(&files);
+    if (ok && (files = files_of(k->t, dir, false)) == NULL) ok = fail(k, "%s cannot be listed", TEST_DIST);
+    for (size_t i = 0; ok && i < files->n; i++)
+        if (test_files_match("*.dll", files->v[i], true)) ok = add_installed(k, files->v[i]);
     if (ok && test_files_state(disc) == TEST_FILES_NONE) {
         stale(k, BUILD_GAME, "there is no %s/disc: put the game's data there and install", TEST_DIST);
     } else if (ok) {
-        ok = test_files_walk(disc, &files) || fail(k, "%s/disc cannot be listed", TEST_DIST);
-        for (size_t i = 0; ok && i < files.n; i++) {
-            char *name = test_files_format("disc/%s", files.v[i]);
-            if (data_of(files.v[i]) < 0) ok = add_installed(k, name);
+        ok = (files = files_of(k->t, disc, true)) != NULL || fail(k, "%s/disc cannot be listed", TEST_DIST);
+        for (size_t i = 0; ok && i < files->n; i++) {
+            char *name = test_files_format("disc/%s", files->v[i]);
+            if (data_of(files->v[i]) < 0) ok = add_installed(k, name);
             free(name);
         }
-        strlist_free(&files);
     }
     free(dir);
     free(disc);
@@ -894,15 +1001,16 @@ static bool add_shared(Taker *k, const BuildInputs *built)
 
 static bool add_char(Taker *k, const BuildInputs *built, int id)
 {
+    const List *l = list_of(k->t, GAME_LIST); /* built is its */
     bool uses[CHAR_REACH_CHARS], ok = true;
     char data[32], *path;
     if (k->chars_done[id]) return true;
     k->chars_done[id] = true;
     char_reach_chars(k->t->reach, id, uses);
     uses[id] = true;
-    for (size_t i = 0; ok && i < built->n; i++) {
-        int owner = char_reach_family(built->v[i].path);
-        if (owner >= 0 && uses[owner]) ok = add_source(k, "game", &built->v[i], true);
+    for (size_t i = 0; ok && i < l->chars.n; i++) {
+        const BuildInput *in = &built->v[l->chars.v[i]];
+        if (uses[char_reach_family(in->path)]) ok = add_source(k, "game", in, true);
     }
     snprintf(data, sizeof data, "disc/PL%02X_DAT.BIN", (unsigned)id);
     path = test_files_format("%s/%s", TEST_DIST, data);
@@ -935,30 +1043,49 @@ static bool add_game(Taker *k, const TestDef *t, const char *part, const char *w
 
 /* ---- tools and files ---- */
 
-/* A new source in a folder whose sources all go into a library: the linker may take it in another's place. It counts for
- * the programs that link that library, whose lists name files of the folder. */
-static bool check_new_library_sources(Taker *k, const BuildInputs *built)
+/* The sources of LIBRARIES that the list of a program does not have, though it has others of their folder. */
+static void find_new_library_sources(TestTree *t, const BuildInputs *built, StrList *out)
 {
-    static const struct {
-        const char *all, *but; /* as in tools/c/CMakeLists.txt */
-    } LIBRARIES[] = {{"tools/c/lib/*.c", NULL}, {"tools/c/editor/*.c", "tools/c/editor/*main.c"}};
-    if (k->t->ran) return true;
-    if (!tree_files(k->t, &k->err)) return false;
+    strlist_free(out);
     for (size_t l = 0; l < N(LIBRARIES); l++) {
         StrMap known;
         smap_init(&known);
         for (size_t i = 0; i < built->n; i++)
             if (test_files_match(LIBRARIES[l].all, built->v[i].path, false)) smap_set(&known, built->v[i].path, smap_val_i(1));
-        for (size_t i = 0; smap_len(&known) && i < k->t->files.n; i++) {
-            const char *f = k->t->files.v[i];
-            bool told = false;
-            if (!test_files_match(LIBRARIES[l].all, f, false) || smap_get(&known, f, NULL)) continue;
-            if (LIBRARIES[l].but && test_files_match(LIBRARIES[l].but, f, false)) continue;
-            if (hash_of(k->t, f, CODE_HASH_CODE)->state == HASH_NONE) continue;
-            for (size_t j = 0; j < k->unbuilt_tools.n; j++) told |= strcmp(k->unbuilt_tools.v[j], f) == 0;
-            if (!told) strlist_push(&k->unbuilt_tools, f);
+        for (size_t i = 0; smap_len(&known) && i < t->library[l].n; i++) {
+            const char *f = t->library[l].v[i];
+            if (!smap_get(&known, f, NULL) && hash_of(t, f, CODE_HASH_CODE)->state != HASH_NONE) strlist_push(out, f);
         }
         smap_free(&known);
+    }
+}
+
+/* A new source in a folder whose sources all go into a library: the linker may take it in another's place. It counts for
+ * the programs that link that library, whose lists name files of the folder. */
+static bool check_new_library_sources(Taker *k, List *list)
+{
+    const BuildInputs *built = &list->in;
+    TestTree *t = k->t;
+    if (t->ran) return true;
+    if (!tree_files(t, &k->err)) return false;
+    if (t->library_round != t->round) {
+        for (size_t l = 0; l < N(LIBRARIES); l++) {
+            strlist_free(&t->library[l]);
+            for (size_t i = 0; i < t->files.n; i++)
+                if (test_files_match(LIBRARIES[l].all, t->files.v[i], false) &&
+                    !(LIBRARIES[l].but && test_files_match(LIBRARIES[l].but, t->files.v[i], false)))
+                    strlist_push(&t->library[l], t->files.v[i]);
+        }
+        t->library_round = t->round;
+    }
+    if (list->new_library_round != t->round) {
+        find_new_library_sources(t, built, &list->new_library);
+        list->new_library_round = t->round;
+    }
+    for (size_t i = 0; i < list->new_library.n; i++) {
+        bool told = false;
+        for (size_t j = 0; j < k->unbuilt_tools.n; j++) told |= strcmp(k->unbuilt_tools.v[j], list->new_library.v[i]) == 0;
+        if (!told) strlist_push(&k->unbuilt_tools, list->new_library.v[i]);
     }
     return true;
 }
@@ -967,7 +1094,7 @@ static bool add_tool(Taker *k, const char *tool)
 {
     char *list = test_files_format("%s/build_inputs/%s.txt", TEST_TOOLS, tool), *exe = test_files_format("%s.exe", tool);
     char *path = test_files_format("%s/%s", TEST_TOOLS, exe), *kind = test_files_format("tool %s", tool);
-    const List *l = list_of(k->t, list);
+    List *l = list_of(k->t, list);
     bool ok = true, named = false;
     if (!l->ok) {
         if (k->t->ran) ok = fail(k, "%s", l->err);
@@ -982,7 +1109,7 @@ static bool add_tool(Taker *k, const char *tool)
         }
         if (ok && !named) ok = fail(k, "%s does not name %s", list, exe);
         for (size_t i = 0; ok && i < l->in.n; i++) ok = add_source(k, kind, &l->in.v[i], false);
-        ok = ok && check_new_library_sources(k, &l->in);
+        ok = ok && check_new_library_sources(k, l);
     }
     free(list);
     free(exe);
@@ -1190,7 +1317,7 @@ static void push_input(TestInputs *in, char *name, const char *hex)
 {
     in->v = util_xrealloc(in->v, (in->n + 1) * sizeof *in->v);
     in->v[in->n].name = name;
-    snprintf(in->v[in->n++].hex, sizeof in->v->hex, "%s", hex);
+    put_hex(in->v[in->n++].hex, hex, strlen(hex));
 }
 
 bool test_inputs_add_list(TestInputs *in, const char *file, char **err)
@@ -1274,6 +1401,37 @@ void test_inputs_again(TestTree *tree, const TestInputs *known, const TestInput 
     make_key(out);
 }
 
+bool test_inputs_may_fit(TestTree *tree, const TestInputs *known, const char *text)
+{
+    size_t k = 0;
+    char *name = NULL;
+    size_t room = 0;
+    bool ok = true;
+    for (const char *p = text, *end; ok && *p; p = end + 1) {
+        const char *tab = strchr(p, '\t'), *now;
+        size_t n, m;
+        end = strchr(p, '\n');
+        if (!end || !tab || tab > end) break; /* no whole line: the reader of the record tells */
+        n = (size_t)(tab - p);
+        m = (size_t)(end - tab) - 1;
+        if (n + 1 > room) {
+            room = n + 256;
+            name = util_xrealloc(name, room);
+        }
+        memcpy(name, p, n);
+        name[n] = '\0';
+        if (from_list(name)) {
+            now = name[0] == 'r' ? read_now(tree, name + 5) : names_now(tree, name + 5);
+        } else { /* both are sorted, so what is known comes in its order */
+            ok = k < known->n && strcmp(known->v[k].name, name) == 0;
+            now = ok ? known->v[k++].hex : "";
+        }
+        ok = ok && strlen(now) == m && memcmp(now, tab + 1, m) == 0;
+    }
+    free(name);
+    return ok;
+}
+
 void test_inputs_free(TestInputs *in)
 {
     for (size_t i = 0; i < in->n; i++) free(in->v[i].name);
@@ -1288,7 +1446,12 @@ char *test_inputs_text(const TestInput *v, size_t n)
 {
     StrBuf sb;
     sb_init(&sb);
-    for (size_t i = 0; i < n; i++) sb_printf(&sb, "%s\t%s\n", v[i].name, v[i].hex);
+    for (size_t i = 0; i < n; i++) {
+        sb_puts(&sb, v[i].name);
+        sb_putn(&sb, "\t", 1);
+        sb_puts(&sb, v[i].hex);
+        sb_putn(&sb, "\n", 1);
+    }
     return sb_take(&sb);
 }
 
@@ -1303,7 +1466,7 @@ bool test_inputs_parse(const char *text, TestInput **v, size_t *n)
         ok = end && tab && tab < end && tab > p && (size_t)(end - tab) - 1 < sizeof in.hex;
         if (!ok) break;
         in.name = util_xstrndup(p, (size_t)(tab - p));
-        snprintf(in.hex, sizeof in.hex, "%.*s", (int)(end - tab - 1), tab + 1);
+        put_hex(in.hex, tab + 1, (size_t)(end - tab) - 1);
         VEC_PUSH(&all, in);
     }
     if (!ok) {

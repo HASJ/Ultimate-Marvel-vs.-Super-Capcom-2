@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Select screen: The Ribbon</title>
+<style>
+#stage{background:var(--ink);color:var(--text);user-select:none}
+#stage>*{position:absolute} #stage>svg{left:0;top:0;pointer-events:none;overflow:visible}
+canvas{position:absolute;pointer-events:none}
+.band{left:0;top:0;width:1280px;height:610px;pointer-events:none}
+.ban{left:0;top:0;height:610px;opacity:0} .band.on .ban{opacity:.42} .band.solid .ban{opacity:1}
+.art{top:3px;width:500px;height:408px} .art.gone{opacity:0}
+.spr{width:460px;height:340px;top:396px}
+.flash{inset:0 0 auto 0;height:610px;opacity:0;pointer-events:none;background:#fff}
+[data-theme=panel] .nm text{stroke-width:0}
+#cells button{position:absolute;padding:0;border:0;overflow:hidden;font-size:0;outline:0}
+#cells img{position:absolute;display:block}
+#cells [data-in]:not([data-in=""]) img{filter:grayscale(1) brightness(.42)}
+.plate{pointer-events:none} .plate.gone{opacity:0}
+#stage:not(.still) .pulse{animation:pulse .5s steps(2,jump-none) infinite alternate} @keyframes pulse{to{stroke:var(--blink,#fff)}} #stage[data-theme=panel]{--blink:#ffed38}
+#stage[data-theme=jazz]:not(.still) .pulse{animation-duration:.9s;animation-timing-function:ease-in-out}
+
+[data-theme=chrome] .m{background:linear-gradient(#46568c,#1b2550)} [data-theme=chrome] .c{background:linear-gradient(#5b4c93,#231c4d)}
+[data-theme=panel] .m{background:var(--dots),#d9463a} [data-theme=panel] .c{background:var(--dots),#3d7fce}
+[data-theme=jazz] .m{background:linear-gradient(#5a2f3c,#251728)} [data-theme=jazz] .c{background:linear-gradient(#14585e,#0a2436)}
+[data-theme=chrome] .art{filter:drop-shadow(0 0 2px #060a1c) drop-shadow(5px 4px 0 #060a1c99)}
+[data-theme=panel] .art{filter:drop-shadow(2px 0 0 #fcfcff) drop-shadow(-2px 0 0 #fcfcff) drop-shadow(0 -2px 0 #fcfcff) drop-shadow(0 1px 0 #fcfcff) drop-shadow(5px 3px 0 #080815)}
+[data-theme=jazz] .art{filter:drop-shadow(0 0 7px #020814)}
+.spr{filter:drop-shadow(1px 0 0 var(--ink)) drop-shadow(-1px 0 0 var(--ink))}
+#stage[data-aspect="43"] :is(.band,.ban,.flash){height:750px} #stage[data-aspect="43"] .art{height:502px}
+</style></head><body>
+<div id="stage"><svg id="bg" width="1280" height="960"></svg><div id="bands"></div><svg id="mid" width="1280" height="960"></svg><div id="arts"></div><div id="cells"></div><svg id="dyn" width="1280" height="960"></svg><div id="top"></div></div>
+<script src="roster.js"></script><script src="kit.js"></script><script src="themes.js"></script>
+<script>
+const $ = id => document.getElementById(id), W = 1280, C = 640, T43 = !!Kit.tall, HT = 720 + Kit.tall;
+const calm = Kit.still || matchMedia('(prefers-reduced-motion:reduce)').matches;
+const halt = el => el.getAnimations().forEach(a => a.cancel());
+const anim = (el, k, o) => { if (calm) return; halt(el); el.animate(k, { fill: 'backwards', ...o }); };
+const lerp = (a, b, t) => a + (b - a) * t, r1 = v => Math.round(v * 10) / 10;
+const pth = (p, open) => 'M' + p.map(([x, y]) => r1(x) + ' ' + r1(y)).join('L') + (open ? '' : 'Z');
+const mir = p => p.map(([x, y]) => [W - x, y]);
+
+// ---- the shape of the screen: one set of curves; a theme cuts them into facets (chrome, panel) or leaves them round (jazz)
+const TOP = T43 ? 505 : 411, RISE = 34, SIDE = 492, TIP = 606, LOW = T43 ? 668 : 540, DROP = 34, K = TOP / 411;      // K: how much taller the portrait sections are than at 16:9; the ribbon: top edge at its sides, how far it arcs up, half widths, height of the tips, depth of the bowl
+const CUTS = { chrome: { t: [0, .16, .42, .72, 1], b: [0, .3, .62, .85, 1], e: [0, 70, 210, 400] }, panel: { t: [0, .3, .68, 1], b: [0, .45, 1], e: [0, 175, 400] }, jazz: { t: 24, b: 24, e: 24 } };
+const arr = (c, max) => Array.isArray(c) ? c : Array.from({ length: c + 1 }, (_, i) => i / c * max);
+const facet = (knots, f) => u => { u = Math.min(Math.max(u, knots[0]), knots.at(-1)); let i = 1; while (i < knots.length - 1 && knots[i] < u) i++; return lerp(f(knots[i - 1]), f(knots[i]), (u - knots[i - 1]) / (knots[i] - knots[i - 1])); };
+let G;
+function shape(th) {
+  const k = CUTS[th], tk = arr(k.t, 1), bk = arr(k.b, 1), ek = arr(k.e, 400);
+  const tu = facet(tk, u => TOP - RISE * Math.cos(Math.PI * u / 2) ** 2), bu = facet(bk, u => LOW + DROP * (1 - u * u));
+  const T = x => tu(Math.abs(x - C) / SIDE), B = x => bu(Math.abs(x - C) / TIP);
+  const E0 = facet(ek, y => 507 - (y < 175 ? 30 : 42) * ((y - 175) / (y < 175 ? 175 : 225)) ** 2), E = y => E0(y / K);   // inner edge of the left portrait section
+  const both = (kn, half, f) => [...kn.slice(1).reverse().map(u => [C - u * half, f(C - u * half)]), ...kn.map(u => [C + u * half, f(C + u * half)])];
+  const topE = both(tk, SIDE, T), botE = both(bk, TIP, B), tip = botE.at(-1), sd = topE.at(-1);
+  const bow = th === 'jazz' ? Array.from({ length: 9 }, (_, i) => { const t = (i + 1) / 10; return [lerp(sd[0], tip[0], t) - 10 * Math.sin(Math.PI * t), lerp(sd[1], tip[1], t)]; }) : [];
+  // chrome: the tips end in a chamfer; panel: slightly out of square
+  const end = th === 'chrome' ? [[tip[0] - 14, tip[1] - 15], [tip[0] - 1, tip[1] - 5], [tip[0] - 9, tip[1] + 3]] : [tip];
+  const low = botE.slice(1, -1).reverse(), right = [...bow, ...end];
+  const ribbon = [...topE, ...right, ...low, ...mir([...right].reverse())];
+  if (th === 'panel') { ribbon[0][1] -= 3; ribbon[topE.length - 1][0] += 7; ribbon[topE.length - 1][1] += 2; ribbon[topE.length][0] += 4; }
+  const split = v => lerp(653, 627, v), M = 11;
+  const at = (s, a, v) => { const o = lerp(C - SIDE + 18, C - TIP + 25, v), x = lerp(split(v) + (s ? M - 4 : 4 - M), s ? W - o : o, a); return [x, lerp(T(x) + M, B(x) - M, v)]; };
+  const ys = ek.filter(y => y < 395), edge = ys.map(y => [E0(y), y * K]); edge[0][1] = -12; edge.push([E0(392), 392 * K]);
+  // the thirds of a portrait section: k = 1, 2 the lines between them, from the outside in
+  const cut = k => { const lean = { chrome: -46, panel: k === 1 ? 26 : -30, jazz: 0 }[th], p = [];
+    for (const y of [...ys, 400, 610]) p.push([(th === 'jazz' ? E0(Math.min(y, 400)) * k / 3 : 502 * k / 3 + lean * (200 - y) / -200 * .5), y * K]); return p; };
+  const line = [[[0, 0], [0, 610 * K]], cut(1), cut(2), [...ys.map(y => [E0(y), y * K]), [E0(400), 400 * K], [E0(400), 610 * K]]];
+  const bands = [0, 1].map(s => [0, 1, 2].map(i => { const k = s ? 2 - i : i, p = [...line[k], ...[...line[k + 1]].reverse()]; return s ? mir(p) : p; }));
+  const sect = [[0, -10], ...edge, [E0(392), TOP + 40], [200, TOP + 60], [C - TIP + 12, LOW], [0, LOW]];   // closed by the ribbon and, past its tip, by the belt
+  return { T, B, E, ribbon, topE, at, split, edge, line, bands, sect: [sect, mir(sect)] };
+}
+const ROWS = [9, 9, 10], quad = {};
+function layCells(th) {
+  const names = [Kit.MARVEL, Kit.CAPCOM];
+  for (const s of [0, 1]) {
+    let i = 0;
+    ROWS.forEach((n, row) => {
+      const w = Array.from({ length: n }, (_, k) => 1.13 - .26 * k / (n - 1)), sum = w.reduce((a, b) => a + b); const cum = [0]; for (const v of w) cum.push(cum.at(-1) + v / sum);
+      for (let c = 0; c < n; c++, i++) {
+        const k = s ? c : n - 1 - c, lo = s ? cum[k] : cum[k + 1], hi = s ? cum[k + 1] : cum[k], v0 = row / 3, v1 = (row + 1) / 3, g = th === 'panel' ? 2 : 1.5;
+        const p = [G.at(s, lo, v0), G.at(s, hi, v0), G.at(s, hi, v1), G.at(s, lo, v1)].map(([x, y], j) => [x + (j === 0 || j === 3 ? g : -g), y + (j < 2 ? g : -g)]);
+        const name = names[s][i], b = document.querySelector(`#cells [data-char="${name}"]`), xs = p.map(q => q[0]), ys = p.map(q => q[1]), x = Math.min(...xs), y = Math.min(...ys);
+        quad[name] = p; b.className = s ? 'c' : 'm'; b.style.cssText = `left:${r1(x)}px;top:${r1(y)}px;width:${r1(Math.max(...xs) - x)}px;height:${r1(Math.max(...ys) - y)}px;clip-path:polygon(${p.map(q => r1(q[0] - x) + 'px ' + r1(q[1] - y) + 'px').join()})`;
+        // the face in the middle of the slanted cell: as wide as the cell itself, not as its box
+        const cw = (p[1][0] - p[0][0] + p[2][0] - p[3][0]) / 2, ch = (p[3][1] - p[0][1] + p[2][1] - p[1][1]) / 2, iw = Math.max(cw * 1.14, ch * 1.135 * 1.04), ih = iw / 1.135, img = b.firstChild.style;
+        img.width = r1(iw) + 'px'; img.height = r1(ih) + 'px'; img.left = r1(xs.reduce((a, c) => a + c) / 4 - x - iw / 2) + 'px'; img.top = r1(ys.reduce((a, c) => a + c) / 4 - y - ch / 2 - (ih - ch) * .4) + 'px';
+      }
+    });
+  }
+}
+
+// ---- drawing
+const st = (d, w, c, x = '') => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" ${x}/>`;
+const rim = (th, d) => th === 'chrome' ? st(d, 14, '#080815') + st(d, 11, 'url(#steelH)') + st(d, 5.5, '#16224c') + st(d, 3.5, '#a9c4e6') + st(d, 1, '#fff')
+  : th === 'panel' ? st(d, 17, '#080815', 'stroke-linejoin="miter"') + st(d, 10, '#fcfcff')
+  : st(d, 11, '#041123', 'stroke-linejoin="round"') + st(d, 7.5, 'url(#gold)', 'stroke-linejoin="round"') + st(d, 5, '#071524', 'stroke-linejoin="round"') + st(d, .8, '#c18a46');
+const word = (t, x, y, size, o = {}) => `<text x="${x}" y="${y}" text-anchor="${o.at ?? 'middle'}" font-family="${o.font}" font-size="${size}" font-weight="${o.w ?? 900}" font-style="${o.st ?? 'italic'}" letter-spacing="${o.ls ?? 0}" fill="${o.fill}" ${o.edge ? `stroke="${o.edge}" stroke-width="${o.sw}" paint-order="stroke" stroke-linejoin="round"` : ''} ${o.x ?? ''}>${t}</text>`;
+const FONT = { chrome: 'Arial Black,Arial', panel: 'Impact', jazz: 'Georgia' };
+const DEFS = `<defs>
+  <linearGradient id="steelH" gradientUnits="userSpaceOnUse" x1="0" x2="320" y1="0" y2="90" spreadMethod="reflect"><stop offset="0" stop-color="#8ba5ca"/><stop offset=".22" stop-color="#eef9ff"/><stop offset=".4" stop-color="#8ba5ca"/><stop offset=".68" stop-color="#44568a"/><stop offset="1" stop-color="#cef5ff"/></linearGradient>
+  <linearGradient id="steelV" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="#cef5ff"/><stop offset=".5" stop-color="#8ba5ca"/><stop offset=".53" stop-color="#6f8bc4"/><stop offset=".8" stop-color="#bdd6f2"/><stop offset="1" stop-color="#fff"/></linearGradient>
+  <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="0" x2="260" y1="0" y2="120" spreadMethod="reflect"><stop offset="0" stop-color="#f8d68a"/><stop offset=".35" stop-color="#fff8cf"/><stop offset=".7" stop-color="#c18a46"/><stop offset="1" stop-color="#ffd680"/></linearGradient>
+  <linearGradient id="goldV" x2="0" y2="1"><stop offset="0" stop-color="#fff8cf"/><stop offset=".45" stop-color="#ffd680"/><stop offset="1" stop-color="#c18a46"/></linearGradient>
+  <linearGradient id="navy" x2="0" y2="1"><stop offset="0" stop-color="#1b2a5e"/><stop offset=".62" stop-color="#0e1738"/><stop offset="1" stop-color="#080d22"/></linearGradient>
+  <linearGradient id="base" x2="0" y2="1"><stop offset="0" stop-color="#0c1430"/><stop offset="1" stop-color="#060a1c"/></linearGradient>
+  <linearGradient id="fromL"><stop offset="0" stop-color="#46a2ff" stop-opacity=".34"/><stop offset="1" stop-color="#46a2ff" stop-opacity="0"/></linearGradient>
+  <linearGradient id="fromR" x1="1" x2="0"><stop offset="0" stop-color="#ff4662" stop-opacity=".3"/><stop offset="1" stop-color="#ff4662" stop-opacity="0"/></linearGradient>
+  <radialGradient id="lamp"><stop offset="0" stop-color="#ffd680" stop-opacity=".22"/><stop offset="1" stop-color="#ffd680" stop-opacity="0"/></radialGradient>
+  <pattern id="brush" width="7" height="6" patternUnits="userSpaceOnUse"><path d="M0 .5H7M0 3.5H7" stroke="#b8d0ff" stroke-opacity=".045"/></pattern>
+  <pattern id="dot" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><circle cx="2" cy="2" r="1.5" fill="#0a0812" fill-opacity=".16"/></pattern>
+  <clipPath id="s0"><path d="PATH0"/></clipPath><clipPath id="s1"><path d="PATH1"/></clipPath><clipPath id="low"><rect y="596" width="1280" height="124"/></clipPath></defs>`;
+const halftone = (x0, x1, y0, y1, fill, rMax = 6) => { let s = ''; for (let j = 0, y = y1; y > y0; y -= 11, j++) { const r = rMax * (y - y0) / (y1 - y0); for (let x = x0 + (j % 2) * 6.5; x < x1; x += 13) s += `M${x - r} ${y}a${r1(r)} ${r1(r)} 0 1 0 ${r1(2 * r)} 0a${r1(r)} ${r1(r)} 0 1 0 ${r1(-2 * r)} 0`; } return `<path d="${s}" fill="${fill}"/>`; };
+const wedge = (cx, cy, n, f, R, off = 0) => { let s = ''; for (let i = 0; i < n; i++) { const a = (i + off) / n * 2 * Math.PI, b = a + f * 2 * Math.PI / n; s += `M${cx} ${cy}L${r1(cx + R * Math.cos(a))} ${r1(cy + R * Math.sin(a))}L${r1(cx + R * Math.cos(b))} ${r1(cy + R * Math.sin(b))}Z`; } return s; };
+
+function backdrop(th) {
+  const g = [pth(G.sect[0]), pth(G.sect[1])]; let s = DEFS.replace('PATH0', g[0]).replace('PATH1', g[1]);
+  if (th === 'chrome') {
+    s += '<rect width="1280" height="960" fill="url(#base)"/>';
+    let f = ''; for (let i = -16; i <= 16; i++) f += `M${640 + i * 26} 560L${640 + i * 92} 720`; for (const y of [580, 594, 613, 638, 671, 712]) f += `M0 ${y}H1280`;   // the machine floor
+    s += `<g transform="translate(0 ${LOW}) scale(1 ${(HT - LOW) / 180}) translate(0 -540)">${st(f, 1.2, '#4a6cb4', 'opacity=".34"')}</g>` + `<path d="M508 0H772V${380 * K}H508Z" fill="url(#brush)"/>` + st(`M560 0V${380 * K}M720 0V${380 * K}`, 1, '#889ad4', 'opacity=".16"');
+    for (const i of [0, 1]) {
+      const m = i ? 'transform="translate(1280 0) scale(-1 1)"' : '';
+      s += `<g clip-path="url(#s${i})"><g transform="scale(1 ${K})"><rect x="${i * 700}" width="580" height="620" fill="url(#navy)"/><g ${m}><path d="M330 -10H440L236 620H126Z" fill="#9572d8" opacity=".13"/><path d="M458 -10H482L278 620H254Z" fill="#9572d8" opacity=".2"/><path d="M-10 118H96L128 150V366L88 406H-10" fill="none" stroke="#889ad4" stroke-opacity=".3" stroke-width="1.5"/><path d="M-10 126H92L120 154V362L84 398H-10" fill="#4eeeff" fill-opacity=".035"/>
+        ${Array.from({ length: 22 }, (_, k) => `<rect x="0" y="${140 + k * 11}" width="${k % 5 ? 7 : 14}" height="1.6" fill="#4eeeff" opacity=".6"/>`).join('')}</g><rect x="${i * 700}" width="580" height="620" fill="url(#from${i ? 'R' : 'L'})"/></g><rect x="${i * 700}" width="580" height="760" fill="url(#brush)"/></g>`;
+    }
+  } else if (th === 'panel') {
+    s += `<rect width="1280" height="960" fill="#efe7d3"/>${halftone(380, 905, LOW + 5, HT + 15, '#d8cbb0', 5)}<path d="M470 0H810V${400 * K}H470Z" fill="#f5cb32"/><clipPath id="col"><path d="M470 0H810V${400 * K}H470Z"/></clipPath><path clip-path="url(#col)" d="${wedge(640, 215 * K, 18, .5, 560, .25)}" fill="#fadd62"/>`;
+    for (const i of [0, 1]) {
+      const [a, b, c] = i ? ['#a23a41', '#b0464a', '#7e2b36'] : ['#2f5f9b', '#3c6fac', '#234a7f'], x = i ? 1010 : 270;
+      s += `<g clip-path="url(#s${i})"><rect x="${i * 700}" width="580" height="760" fill="${a}"/><path d="${wedge(x, 210 * K, 26, .42, 860)}" fill="${b}"/>${halftone(i * 760 - 6, i * 760 + 530, 150 * K, 560 * K, c, 6.6)}</g>`;
+    }
+  } else {
+    s += '<rect width="1280" height="960" fill="#050e1c"/>';
+    s += `<g opacity=".55" transform="translate(0 ${T43 ? 80 : 0})">${Array.from({ length: 25 }, (_, i) => { const a = Math.PI * (i / 24); return st(`M${r1(640 + 74 * Math.cos(a))} ${r1(230 - 74 * Math.sin(a))}L${r1(640 + 330 * Math.cos(a))} ${r1(230 - 330 * Math.sin(a))}`, i % 2 ? .6 : 1.1, '#6b4f33'); }).join('')}</g>`;
+    for (const i of [0, 1]) {
+      const x = i ? 1066 : 214, rings = Array.from({ length: 52 }, (_, k) => 92 + k * 6.4);
+      s += `<g clip-path="url(#s${i})"><g transform="translate(0 ${206 * (K - 1)})"><rect y="-60" x="${i * 700}" width="580" height="800" fill="#0b1830"/>${rings.map((r, k) => `<circle cx="${x}" cy="206" r="${r}" fill="none" stroke="${k % 9 === 8 ? '#4c4660' : '#1b2a46'}" stroke-width="${k % 9 === 8 ? 1.4 : 1}"/>`).join('')}
+        <path d="${wedge(x, 206, 2, .13, 520, .3)}" fill="#7fb4c8" opacity=".09"/><path d="${wedge(x, 206, 2, .05, 520, .345)}" fill="#cfe6e6" opacity=".08"/><circle cx="${x}" cy="206" r="84" fill="${i ? '#5a2b34' : '#0d5459'}" opacity=".75"/><circle cx="${x}" cy="206" r="76" fill="none" stroke="#ffd680" stroke-opacity=".5"/><circle cx="${x}" cy="206" r="200" fill="url(#lamp)"/></g></g>`;
+    }
+    s += `<g transform="translate(0 ${Kit.tall})">` + '<ellipse cx="190" cy="716" rx="260" ry="80" fill="url(#lamp)"/><ellipse cx="1090" cy="716" rx="260" ry="80" fill="url(#lamp)"/>' + st('M392 712H888M412 706H868', 1, '#c18a46', 'opacity=".45"') + '</g>';
+  }
+  $('bg').innerHTML = s;
+}
+function frames(th) {
+  let s = [0, 1].map(i => rim(th, `M${i ? 1300 : -20} ${LOW}H${i ? 1240 : 40}`)).join('');
+  for (const i of [0, 1]) {
+    for (const k of [1, 2]) { const d = pth(i ? mir(G.line[k]) : G.line[k], true); s += `<g clip-path="url(#s${i})" class="div">${th === 'chrome' ? st(d, 7, '#080815') + st(d, 4, 'url(#steelH)') : th === 'panel' ? st(d, 11, '#080815') + st(d, 5.5, '#fcfcff') : st(d, 6, '#041123') + st(d, 4, '#c18a46') + st(d, 2, '#071524')}</g>`; }
+    s += rim(th, pth(i ? mir(G.edge) : G.edge, true));
+  }
+  // the crest: MARVEL and CAPCOM over the middle of the ribbon
+  const cx = [488, 540, 590, 640, 690, 740, 792], up = cx.map(x => [x, G.T(x) - 35]), dn = [...cx].reverse().map(x => [x, G.T(x)]); up[0][0] += 14; up[6][0] -= 14; dn[0][0] += 4; dn[6][0] -= 4;
+  const crest = pth([...up, ...dn]), rb = pth(G.ribbon), inner = { chrome: '#0b1230', panel: '#172039', jazz: '#071524' }[th];
+  s += rim(th, crest) + `<path d="${crest}" fill="${th === 'panel' ? '#172039' : inner}"/>`;
+  s += `<path d="${rb}" fill="${inner}"/>` + rim(th, rb);
+  const m = 6, sp = [[G.split(-.06), G.T(640) - 32], [G.split(0), G.T(640) + m], [G.split(1), G.B(640) - m]];
+  s += th === 'chrome' ? st(pth(sp, true), 8, '#080815') + st(pth(sp, true), 5, 'url(#steelH)') + st(pth(sp, true), 1, '#fff') : th === 'panel' ? st(pth(sp, true), 12, '#080815') + st(pth(sp, true), 6, '#fcfcff') : st(pth(sp, true), 5.5, '#ffd680') + st(pth(sp, true), 3, '#071524');
+  const base = r1(G.T(600) - 10), o = { font: FONT[th], w: th === 'panel' ? 400 : 900, ls: th === 'panel' ? 1.5 : 1 };
+  const lab = (t, x, at, turn, fill) => word(t, x, base + (th === 'panel' ? 1 : 0), th === 'panel' ? 24 : th === 'jazz' ? 20 : 19, { ...o, at, fill, x: `transform="rotate(${turn} ${x} ${base})"` });
+  s += lab('MARVEL', 638, 'end', -2, th === 'chrome' ? '#e4f4ff' : th === 'panel' ? '#ff6a55' : 'url(#goldV)') + lab('CAPCOM', 667, 'start', 2, th === 'chrome' ? '#e4f4ff' : th === 'panel' ? '#6db6ff' : 'url(#goldV)');
+  if (th === 'chrome') s += [[158, TOP - 6, 13]].map(([x, y, r]) => `<path d="${Themes.star}" transform="translate(${x} ${y}) scale(${r})" fill="#fff"/>`).join('');
+  if (th === 'jazz') s += [[148, TOP], [1132, TOP], [34, LOW], [1246, LOW]].map(([x, y]) => `<path d="M${x} ${y - 8}l7 8-7 8-7-8Z" fill="#ffd680" stroke="#041123" stroke-width="2"/>`).join('');
+  // the rail between the two teams' boxes, which carries the nameplates
+  for (const [y, sx] of T43 ? [[802, 866], [908, 414]] : [[648, 640]]) s += th === 'chrome' ? st(`M384 ${y}H896`, 9, '#080815') + st(`M384 ${y}H896`, 6, '#44568a') + st(`M384 ${y - 1.5}H896`, 2, '#cef5ff') + `<path d="${Themes.star}" transform="translate(${sx} ${y}) scale(13)" fill="#fff"/>`
+    : th === 'panel' ? `<path d="M384 ${y - 7}L896 ${y - 5}V${y + 6}L384 ${y + 5}Z" fill="#080815"/>`
+    : st(`M384 ${y - 3}H896M384 ${y + 3}H896`, 1.2, '#c18a46') + `<path d="M${sx} ${y - 9}l8 9-8 9-8-9Z" fill="#ffd680" stroke="#041123" stroke-width="2"/>`;
+  // the title
+  s += `<g id="title" transform="${T43 ? 'translate(640 16) scale(1.2) translate(-640 0)' : ''}">`;
+  if (th === 'chrome') s += word('SELECT YOUR', 640, 62, 24, { font: FONT.chrome, fill: '#cef5ff', ls: .5, edge: '#080815', sw: 5 }) + word('HEROES', 637, 114, 50, { font: FONT.chrome, fill: 'url(#steelV)', ls: -1, edge: '#080815', sw: 8 }) + st('M552 128H700L712 134H728', 2, '#4eeeff') + ['#6549b6', '#9572d8', '#c499ff'].map((c, i) => `<path d="M${549 + i * 9} 28l-10 13h5l10-13Z" fill="${c}"/>`).join('');
+  if (th === 'panel') s += `<g transform="rotate(-4 640 90)">${word('SELECT YOUR', 640, 64, 36, { font: 'Impact', w: 400, fill: '#fcfcff', edge: '#080815', sw: 8, ls: .5 })}${word('HEROES', 645, 128, 70, { font: 'Impact', w: 400, fill: '#080815', edge: '#080815', sw: 9 })}${word('HEROES', 640, 124, 70, { font: 'Impact', w: 400, fill: '#ff4334', edge: '#fcfcff', sw: 5 })}</g>`;
+  if (th === 'jazz') s += word('Select Your', 640, 60, 27, { font: 'Georgia', w: 700, fill: '#fff4d9', edge: '#050e1c', sw: 6 }) + word('Heroes', 638, 111, 56, { font: 'Georgia', w: 700, fill: 'url(#goldV)', edge: '#050e1c', sw: 8 }) + st('M548 128H628M652 128H732M560 132H624M656 132H720', 1, '#c18a46') + '<path d="M640 123l7 7-7 7-7-7Z" fill="#ffd680"/>';
+  s += '</g>';
+  $('mid').innerHTML = s;
+}
+
+// ---- what changes with the state: the sprite boxes, the cursors, the marks of the taken cells
+const PC = { chrome: ['#46a2ff', '#ff4662'], panel: ['#46a2ff', '#ff4662'], jazz: ['#5fc4c0', '#e0705c'] }, SIGN = ['#ff60de', '#6cff5f', '#35d6ff'];
+const BW = 124, boxX = (s, i) => (s ? 896 : 4) + i * 127, BY = T43 ? 744 : 602, BB = HT - 2, FLOOR = BB - 6, SPR = T43 ? 1.75 : 1.25;
+function box(th, s, i, p) {
+  const x = boxX(s, i), e = x + BW, m = p.team[i], on = i === p.slot, c = PC[th][s], full = p.phase === 'done', lit = on || full; let o = '';
+  const cx = x + BW / 2, num = lit || m ? '' : word(i + 1, cx, T43 ? 888 : 682, T43 ? 90 : 58, { font: th === 'chrome' ? 'Impact' : FONT[th], w: th === 'jazz' ? 700 : 400, fill: th === 'panel' ? '#0f1730' : th === 'jazz' ? '#3a3a4e' : '#2c3a6e' });
+  if (th === 'chrome') { const d = `M${x + 10} ${BY}H${e - 1}V${BB - 10}L${e - 11} ${BB}H${x + 1}V${BY + 9}Z`;
+    o = `<path d="${d}" fill="${lit ? '#1d3266' : '#0b1230'}"/><path d="${d}" fill="url(#brush)"/>${lit ? `<path d="M${x + 4} ${BB - 28}H${e - 4}V${BB - 12}L${e - 13} ${BB - 3}H${x + 4}Z" fill="${c}" opacity=".4"/>` : ''}` + num + st(d, 5, '#080815') + st(d, 3, lit ? c : '#8ba5ca') + st(d, .8, '#fff', 'opacity=".7"');
+  } else if (th === 'panel') { const j = [[0, 3, -1, 0], [1, 0, 0, 3], [-1, 2, 1, 0]][i], q = [[x + 1 + j[0], BY + j[1]], [e - 1 + j[2], BY + j[3]], [e - 2 - j[0], BB - 1], [x + 2 - j[2], BB]], d = pth(q);
+    o = `<path d="${d}" fill="${lit ? '#ffed38' : m ? (s ? '#c9505a' : '#4c86c9') : '#26365f'}"/><path d="${d}" fill="url(#dot)"/>` + num + st(d, 9, '#080815') + st(d, 4.5, lit ? c : '#fcfcff');
+  } else { const r = 15, d = `M${x + r} ${BY}H${e - r}A${r} ${r} 0 0 1 ${e} ${BY + r}V${BB}H${x}V${BY + r}A${r} ${r} 0 0 1 ${x + r} ${BY}Z`;
+    o = `<path d="${d}" fill="${lit ? '#12344a' : '#0a182c'}"/>${lit ? `<ellipse cx="${cx}" cy="${FLOOR - 2}" rx="54" ry="13" fill="${c}" opacity=".45"/>` : ''}` + num + st(d, 5, '#ffd680') + st(d, 3.2, '#071524') + (lit ? st(d, 1.6, c) : ''); }
+  if (lit || m) o += `<ellipse cx="${cx}" cy="${FLOOR - 1}" rx="42" ry="6" fill="#04060f" opacity=".5"/>`;
+  return o;
+}
+const badge = (th, s, i, m) => { const x = boxX(s, i) + BW - 14, y = BY + 15; return `<g transform="translate(${x} ${y})">${th === 'panel' ? '<path d="M-11 -10L11 -11 10 10 -10 11Z" fill="#080815" stroke="#fcfcff" stroke-width="2"/>' : th === 'chrome' ? '<path d="M-8 -11H11V7L7 11H-11V-8Z" fill="#080815" stroke="#a9c4e6" stroke-width="1.5"/>' : '<circle r="11" fill="#071524" stroke="#ffd680" stroke-width="1.4"/>'}${word(Kit.ASSISTS[m.assist].sign, 0, 5, 17, { font: 'Georgia', fill: SIGN[m.assist], w: 700 })}</g>`; };
+function tag(th, s, x, y) {
+  const c = PC[th][s], t = s ? '2P' : '1P', f = th === 'jazz' ? 'Georgia' : th === 'panel' ? 'Impact' : 'Arial Black';
+  const b = th === 'jazz' ? '<rect x="-14" y="-9" width="28" height="17" rx="8.5"' : th === 'chrome' ? '<path d="M-10 -9H15L11 8H-15Z"' : '<path d="M-14 -9L15 -11 13 8 -15 10Z"';
+  return `<g transform="translate(${r1(x)} ${r1(y)})">${b} fill="${c}" stroke="#080815" stroke-width="2.5"/>${word(t, 0, 4.5, th === 'panel' ? 14 : 12, { font: f, w: th === 'panel' ? 400 : 900, fill: th === 'jazz' ? '#041123' : '#fff', edge: th === 'jazz' ? '' : '#080815', sw: 2 })}</g>`;
+}
+function cursors(th, state) {
+  let o = '';
+  for (const [name, q] of Object.entries(quad)) for (const s of [0, 1]) if (state.side[s].team.some(m => m.name === name)) {     // taken: a corner in the player's colour
+    const c = s ? q[2] : q[3], k = s ? -1 : 1, x = c[0], y = c[1];
+    const n = s ? q[3] : q[2], u = s ? q[1] : q[0], f = 25 / Math.hypot(n[0] - x, n[1] - y), h = .62;     // along the cell's own two edges
+    o += `<path d="${pth([c, [lerp(x, n[0], f), lerp(y, n[1], f)], [lerp(x, u[0], h), lerp(y, u[1], h)]])}" fill="${PC[th][s]}" stroke="#080815" stroke-width="1.5"/>` + word(s + 1, r1(lerp(x, n[0], f * .3) + (u[0] - x) * .13), r1(y - 3), 14, { font: FONT[th], w: th === 'panel' ? 400 : 900, st: 'normal', fill: th === 'jazz' ? '#041123' : '#fff' });
+  }
+  const live = [0, 1].filter(s => state.side[s].phase !== 'done'), same = live.length === 2 && state.side[0].cur === state.side[1].cur;
+  for (const s of live) {
+    const p = state.side[s], q = quad[p.cur], c = PC[th][s], [a, b, d, e] = q, wide = th === 'panel' ? 7.5 : 4;
+    const path = same ? pth(s ? [[lerp(a[0], b[0], .5), a[1]], b, d, [lerp(e[0], d[0], .5), d[1]]] : [[lerp(a[0], b[0], .5), a[1]], a, e, [lerp(e[0], d[0], .5), e[1]]], true) : pth(q), j = `stroke-linejoin="${th === 'jazz' ? 'round' : 'miter'}"`;
+    o += st(path, wide + 5, '#080815', j) + (th === 'panel' ? st(path, wide + 1.5, '#fcfcff', j) : '') + st(path, th === 'panel' ? 5.5 : wide, c, `${j} ${p.phase === 'browse' ? 'class="pulse"' : ''}`) + (th === 'jazz' ? st(path, 1, '#041123', j) : '');
+    if (th === 'chrome' && !same) o += `<path d="${Themes.star}" transform="translate(${r1(s ? a[0] : b[0])} ${r1(b[1])}) scale(9)" fill="#fff"/>`;
+    o += tag(th, s, s ? b[0] - (same ? 2 : 12) : a[0] + (same ? 2 : 12), (s ? b[1] : a[1]) - 5);
+  }
+  return o;
+}
+function names(th, p, s) {          // the three names at the foot of the solid banners
+  return p.team.map((m, i) => {
+    const y = 356 * K, z = T43 ? 1.3 : 1, h = 13 * z, k = s ? 2 - i : i, at = n => { const l = G.line[n]; for (let j = 1; j < l.length; j++) if (l[j][1] >= y) return lerp(l[j - 1][0], l[j][0], (y - l[j - 1][1]) / (l[j][1] - l[j - 1][1])); };
+    let a = at(k), b = at(k + 1); if (s) [a, b] = [W - b, W - a]; const x = (a + b) / 2, w = b - a - 16, t = Kit.label(m.name).toUpperCase(), size = (th === 'panel' ? 19 : 15) * z;
+    cx2d.font = `italic ${th === 'panel' ? 400 : 900} ${size}px ${th === 'chrome' ? 'Arial' : FONT[th]}`; const tw = cx2d.measureText(t).width, max = w - 22;
+    const d = th === 'chrome' ? `M${x - w / 2 + 8} ${y - h}H${x + w / 2}L${x + w / 2 - 8} ${y + h}H${x - w / 2}Z` : th === 'panel' ? `M${x - w / 2} ${y - h}L${x + w / 2} ${y - h - 3} ${x + w / 2 - 3} ${y + h + 1} ${x - w / 2 + 3} ${y + h + 2}Z` : `M${x - w / 2 + h} ${y - h}H${x + w / 2 - h}A${h} ${h} 0 0 1 ${x + w / 2 - h} ${y + h}H${x - w / 2 + h}A${h} ${h} 0 0 1 ${x - w / 2 + h} ${y - h}Z`;
+    return `<g class="s${s}">${th === 'chrome' ? st(d, 6, '#080815') + `<path d="${d}" fill="#0d1636"/>` + st(d, 2.5, 'url(#steelH)') : th === 'panel' ? st(d, 7, '#080815') + `<path d="${d}" fill="#fcfcff"/>` : st(d, 5, '#041123') + `<path d="${d}" fill="#071524"/>` + st(d, 1.5, '#ffd680')}${word(t, r1(x), y + (th === 'panel' ? 6.5 : 5.5) * z, size, { font: th === 'chrome' ? 'Arial' : FONT[th], w: th === 'panel' ? 400 : 900, fill: th === 'panel' ? '#080815' : th === 'jazz' ? '#fff4d9' : '#fcfcff', x: tw > max ? `textLength="${r1(max)}" lengthAdjust="spacingAndGlyphs"` : '' })}</g>`;
+  }).join('');
+}
+const cx2d = document.createElement('canvas').getContext('2d');
+
+// ---- the elements
+const el = (par, tag, cls, css) => { const e = document.createElement(tag); e.className = cls; e.style.cssText = 'position:absolute;' + css; par.append(e); return e; };
+$('stage').classList.toggle('still', calm);
+$('cells').innerHTML = Kit.cells(Kit.MARVEL, 0) + Kit.cells(Kit.CAPCOM, 1);
+// the name's plate, the assists', the clock, the 1P and 2P over the names
+const NAME = T43 ? [[392, 774, 440], [448, 880, 440]] : [[390, 634, 242], [648, 634, 242]], PLATE = T43 ? [590, 408] : [440, 326], CLOCK = T43 ? [552, 226, 176] : [572, 172, 136], TAG = T43 ? [[420, 760, 1.7], [860, 866, 1.7]] : [[414, 622, 1.35], [866, 622, 1.35]];
+const half = [0, 1].map(() => el($('bands'), 'div', 'band', ''));        // cut to the portrait section
+const P = [0, 1].map(s => ({
+  band: [0, 1, 2].map(() => { const b = el(half[s], 'div', 'band', ''); b.cv = el(b, 'canvas', 'ban', ''); return b; }),
+  flash: el(half[s], 'div', 'flash', ''),
+  art: el($('arts'), 'canvas', 'art', s ? 'left:780px' : 'left:0'),
+  spr: [0, 1, 2].map(i => el($('top'), 'canvas', 'spr', `left:${boxX(s, i) + BW / 2 - 230}px;top:${FLOOR - 316}px`)),
+  name: el($('top'), 'div', 'plate nm', `left:${NAME[s][0]}px;top:${NAME[s][1]}px`),
+  assist: el($('top'), 'div', 'plate gone', `left:${s ? 1266 - PLATE[0] : 14}px;top:${PLATE[1]}px`),
+}));
+const signs = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); signs.setAttribute('width', 1280); signs.setAttribute('height', 960); signs.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none'; $('top').append(signs); signs.innerHTML = '<g></g><g></g>';
+const clock = el($('top'), 'div', 'plate', `left:${CLOCK[0]}px;top:${CLOCK[1]}px`); let sec = 42;
+const tickTock = () => Themes.timer(clock, Kit.state.theme, String(sec).padStart(2, '0'), CLOCK[2]);
+if (!Kit.still) setInterval(() => { if (!Kit.state.full && sec > 0) { sec--; tickTock(); } }, 1000);
+
+function look(th) {
+  G = shape(th); backdrop(th); frames(th); layCells(th); tickTock();
+  P.forEach((e, s) => { half[s].style.clipPath = `polygon(${G.sect[s].map(q => r1(q[0]) + 'px ' + r1(Math.max(0, q[1])) + 'px').join()})`;
+    e.band.forEach((b, i) => { const q = G.bands[s][i], xs = q.filter(v => v[1] < 420).map(v => v[0]), x = Math.floor(Math.min(...xs)), w = Math.ceil(Math.max(...xs)) - x; b.style.clipPath = `polygon(${q.map(v => r1(v[0]) + 'px ' + r1(v[1]) + 'px').join()})`; b.cv.style.left = x + 'px'; b.cv.style.width = w + 'px'; }); });
+}
+// how a banner enters, and how the whole team comes up when the third member is in
+const ENTER = {
+  chrome: i => [[{ transform: `translateY(${i % 2 ? 620 : -620}px)`, filter: 'brightness(2.4)' }, { transform: 'none', filter: 'brightness(1.9)', offset: .6 }, { transform: 'none', filter: 'none' }], { duration: 560, easing: 'cubic-bezier(.16,.9,.3,1)' }],
+  panel: i => [[{ transform: `scale(1.5) rotate(${i % 2 ? 7 : -7}deg)`, opacity: 0 }, { transform: 'scale(.97)', opacity: 1, offset: .65 }, { transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.3,0,.2,1)' }],
+  jazz: () => [[{ transform: 'translateY(46px)', opacity: 0 }, { transform: 'none' }], { duration: 850, easing: 'cubic-bezier(.2,.7,.2,1)' }],
+};
+let drawn = '';
+Kit.run({ size: [1280, HT], update(state, why, side) {
+  const th = state.theme, start = why === 'start' || why === 'scene';
+  if (drawn !== th) { look(th); drawn = th; }
+  if (why === 'start') { sec = 60; tickTock(); }
+  state.side.forEach((p, s) => {
+    const e = P[s], mine = side === s, done = p.phase === 'done', act = mine && !start;
+    if (start) [e.art, e.flash, ...e.spr, ...e.band.map(b => b.cv)].forEach(halt);
+    // the big painting
+    if (!done) { const was = e.cur; e.cur = p.cur;
+      Kit.paint(e.art, p.cur, p.colour, { side: s, align: [s ? .61 : .39, 1], ...(act && why === 'pick' ? { wipe: 500 } : {}) }).then(() => {
+        if (act && e.cur === p.cur && was !== p.cur) anim(e.art, th === 'panel' ? [{ transform: 'scale(1.05)' }, { transform: 'none' }] : [{ transform: `translateX(${s ? 34 : -34}px)`, opacity: .2 }, { transform: 'none', opacity: 1 }], { duration: th === 'jazz' ? 320 : th === 'panel' ? 110 : 170, easing: 'cubic-bezier(.2,.8,.2,1)' }); }); }
+    e.art.classList.toggle('gone', done);
+    if (act && why === 'full') anim(e.art, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: th === 'panel' ? 'scale(1.12)' : `translateX(${s ? 420 : -420}px)` }], { duration: th === 'jazz' ? 420 : 220, easing: 'ease-in' });
+    // the banners
+    e.band.forEach((b, i) => {
+      const m = p.team[i]; b.classList.toggle('on', !!m); b.classList.toggle('solid', !!m && done);
+      if (!m) return Kit.clear(b.cv); Kit.paint(b.cv, m.name, m.colour, { fit: 'banner', side: s, face: [.5, .2], zoom: .92 });
+      if (!act) return; const [k, o] = ENTER[th](i);
+      if (why === 'full') anim(b.cv, k, { ...o, delay: (th === 'jazz' ? 380 : 200) + i * (th === 'jazz' ? 260 : 150) });
+      else if (why === 'join' && i === p.slot - 1) anim(b.cv, k, o);
+    });
+    if (act && why === 'full' && th !== 'jazz') anim(e.flash, [{ opacity: 0 }, { opacity: .85, offset: .1 }, { opacity: 0 }], { duration: 420, delay: th === 'panel' ? 760 : 720 });
+    // the sprites
+    e.spr.forEach((c, i) => { const m = p.team[i] ?? (i === p.slot ? { name: p.cur, colour: p.colour } : null);
+      Kit.show(c, m && { name: m.name, colour: m.colour, side: s, mode: done ? 'pose' : 'stand', scale: SPR, foot: [.5, 316 / 340] });
+      if (act && why === 'full') anim(c, [{ transform: 'none' }, { transform: 'translateY(-26px)', offset: .4 }, { transform: 'none' }], { duration: 340, delay: 250 + i * 150, easing: 'ease-out' }); });
+    // the plates
+    Themes.nameplate(e.name, th, done ? 'Player ' + (s + 1) : Kit.label(p.cur), s, NAME[s][2]);
+    const up = p.phase === 'assist', hid = e.assist.classList.contains('gone');
+    if (up) Themes.assist(e.assist, th, p.cur, p.assist, s, PLATE[0]); e.assist.classList.toggle('gone', !up); if (!up) halt(e.assist);
+    if (up && hid && act) anim(e.assist, th === 'panel' ? [{ transform: 'scale(.6) rotate(-3deg)', opacity: 0 }, { transform: 'scale(1.05)', opacity: 1, offset: .7 }, { transform: 'none' }] : [{ transform: th === 'jazz' ? 'translateY(24px)' : `translateX(${s ? 460 : -460}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, delay: 160, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  });
+  $('dyn').innerHTML = state.side.map((p, s) => [0, 1, 2].map(i => box(th, s, i, p)).join('')).join('') + [0, 1].map(s => `<g transform="translate(${TAG[s][0]} ${TAG[s][1]}) scale(${TAG[s][2]})">${tag(th, s, 0, 0)}</g>`).join('') + cursors(th, state);
+  state.side.forEach((p, s) => { const h = p.team.map((m, i) => badge(th, s, i, m)).join('') + (p.phase === 'done' ? names(th, p, s) : ''), g = signs.children[s]; if (g._h !== h) g.innerHTML = g._h = h; });
+  if (why === 'full' && side >= 0) signs.querySelectorAll(`.s${side}`).forEach((g, i) => anim(g, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 220, delay: (th === 'jazz' ? 900 : 640) + i * 90, easing: 'ease-out' }));
+} });
+</script></body></html>

@@ -4,6 +4,7 @@ ASSIST	alpha	EM Disruptor (H)	Projectile	Magnetic Shockwave	Pos:+96,Dmg:18,Mid,L
 ASSIST	beta	Hyper Grav (H)	Capture	Magnetic Tempest	Pos:-16,Dmg:4,Mid,Projectile
 ASSIST	gamma	Crouching HP (H)	Launcher	Magnetic Tempest	Pos:-48,Dmg:15,Mid,Launch
 TRAIT	Flight (214+KK) lets him fly for up to 600F; his jump attacks are not limited while he flies, and pressing it again ends the flight.
+TRAIT	Unfly (22+KK, ground or air): takes off in half the time of the normal flight, with unfly on; in a flight it only turns unfly on. While it is on, air normals are not counted, in any jump and after a flight cancel. It takes a gauge level every 300 frames; assist calls cost 25% of a level more. 22+KK again ends it, and so do a hit and an empty gauge.
 TRAIT	Hyper Grav cannot be used again while one is still out.
 TRAIT	Magnetic Forcefield is a grab: if the opponent hits it, he catches and throws him.
 TRAIT	5MP fires a shot; crouching HK slides and standing HK hits twice.

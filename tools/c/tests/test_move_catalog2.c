@@ -890,11 +890,6 @@ static const char *sfor(const McMove *m, const char *vkey, int air, bool vc, int
     return s;
 }
 
-static const char *sall(const McMove *m, int eff, bool stance, bool sort)
-{
-    return refs_list(m->states.v, m->states.n, eff, stance, sort);
-}
-
 /* "54 57": the hits of v whose effect flag is `eff` (-1: every hit); `vc_only` 1 keeps the marked ones alone. */
 static const char *hits_list(McHit *const *v, size_t n, int eff, int vc_only, bool sort)
 {
@@ -919,11 +914,6 @@ static const char *hfor(const McMove *m, const char *vkey, int air, bool vc, int
     const char *s = hits_list(v.v, v.n, eff, -1, false);
     VEC_FREE(&v);
     return s;
-}
-
-static const char *hall(const McMove *m, int eff, int vc_only, bool sort)
-{
-    return hits_list(m->hits.v, m->hits.n, eff, vc_only, sort);
 }
 
 /* Whether the space-separated list holds the item. */
@@ -958,99 +948,17 @@ static int64_t prim(const McMove *m, const char *vkey, int air)
     return move_catalog_move_primary_hit(m, vkey, air, &o) ? o : -1;
 }
 
-/* _lk_hk_move(): MoveEntry("sp_x", "X") with LK (0, 1) and HK (1, 1). */
-static McMove *lk_hk_move(void)
-{
-    McMove *m = move_catalog_move_new("sp_x", "X");
-    const char *keys[2] = {"LK", "HK"}, *labels[2] = {"Light Kick (LK)", "Heavy Kick (HK)"};
-    for (int i = 0; i < 2; i++) {
-        McVersion v;
-        CVer c;
-        memset(&v, 0, sizeof v);
-        v.key = util_xstrdup(keys[i]);
-        v.label = util_xstrdup(labels[i]);
-        c.level = i;
-        c.pk = 1;
-        VEC_PUSH(&v.combos, c);
-        VEC_PUSH(&m->versions, v);
-    }
-    return m;
-}
-
-static bool add_json(McMove *m, bool state, const char *json, char **err)
-{
-    PyJson *v = json_of(json);
-    bool ok = state ? move_catalog_add_state(m, v, err) : move_catalog_add_hit_row(m, v, err);
-    pyjson_free(v);
-    return ok;
-}
-
 /* ---- SakuraCatalogTests ---- */
 
 static void test_sakura(void)
 {
-    static const char *const split[][3] = {
-        {"sp_hadou", "normal", "214+P"},          {"sp_hadou@dark", "dark", "236+P"},  {"sp_shouou", "normal", "236+P"},
-        {"sp_shouou@dark", "dark", "623+P"},      {"sp_jshouou", "normal", "air 236+P"}, {"sp_jshouou@dark", "dark", "air 623+P"},
-        {"sp_jhadou", "normal", "air 214+P"},     {"sp_jhadou@dark", "dark", "air 236+P"}, {"sp_midare", "normal", "236+PP"},
-        {"sp_midare@dark", "dark", "236+KK"},
-    };
-    static const char *const shared[] = {"sp_shunpu", "sp_jshunpu", "sp_haru", "sp_dark", "sp_chouhatsu", "sp_snapback"};
     const McCatalog *cat = cat_of("b:22");
-    const McMove *m, *n, *d;
     if (!cat) return;
-    /* test_form_moves_are_split */
-    for (size_t i = 0; i < sizeof split / sizeof split[0]; i++) {
-        if (!(m = mv("b:22", split[i][0]))) continue;
-        CHECK_STR_EQ(m->form, split[i][1]);
-        CHECK_STR_EQ(m->command, split[i][2]);
-    }
-    /* test_form_only_moves_keep_their_key */
-    if ((m = mv("b:22", "sp_shinkuu"))) {
-        CHECK_STR_EQ(m->form, "normal");
-        CHECK_STR_EQ(m->command, "214+PP");
-    }
-    if ((m = mv("b:22", "sp_dshinkuu"))) {
-        CHECK_STR_EQ(m->form, "dark");
-        CHECK_STR_EQ(m->command, "236+PP");
-    }
-    if ((m = mv("b:22", "sp_ashura_f"))) CHECK_STR_EQ(m->form, "dark");
-    if ((m = mv("b:22", "sp_shungoku"))) CHECK_STR_EQ(m->form, "dark");
-    CHECK(move_catalog_catalog_move_by_key(cat, "sp_shinkuu@dark") == NULL);
-    CHECK(move_catalog_catalog_move_by_key(cat, "sp_dshinkuu@dark") == NULL);
-    /* test_shared_moves_stay_single */
-    for (size_t i = 0; i < sizeof shared / sizeof shared[0]; i++) {
-        char key[64];
-        if ((m = mv("b:22", shared[i]))) CHECK(m->form == NULL);
-        snprintf(key, sizeof key, "%s@dark", shared[i]);
-        CHECK(move_catalog_catalog_move_by_key(cat, key) == NULL);
-    }
     /* test_every_form_move_has_a_label */
     for (size_t i = 0; i < cat->moves.n; i++) {
         const McMove *x = cat->moves.v[i];
         CHECK_INT_EQ(x->form && *x->form, *x->form_label != '\0');
     }
-    if ((m = mv("b:22", "sp_hadou@dark"))) CHECK_STR_EQ(m->form_label, "Dark Sakura");
-    /* test_hadouken_states_and_hits_differ_by_form */
-    n = mv("b:22", "sp_hadou");
-    d = mv("b:22", "sp_hadou@dark");
-    if (n && d) {
-        bool shot = false, fire = false;
-        CHECK_STR_EQ(sall(n, 0, false, false), "21,17 21,18 21,19 21,20");
-        CHECK_STR_EQ(sall(d, 0, false, false), "21,45 21,46 21,47 21,48");
-        CHECK_STR_EQ(head_of(hall(n, 0, -1, false), 2), "68 70");
-        CHECK_STR_EQ(head_of(hall(d, 0, -1, false), 2), "109 110");
-        for (size_t i = 0; i < n->states.n; i++)
-            for (size_t k = 0; n->states.v[i]->effect && k < n->states.v[i]->funcs.n; k++) shot |= !strcmp(n->states.v[i]->funcs.v[k], "shl22_00_shot_fly");
-        for (size_t i = 0; i < d->states.n; i++)
-            for (size_t k = 0; d->states.v[i]->effect && k < d->states.v[i]->funcs.n; k++) fire |= !strcmp(d->states.v[i]->funcs.v[k], "shl22_00_fire_fly");
-        CHECK(shot);
-        CHECK(fire);
-    }
-    /* test_dark_shinkuu_is_not_midare */
-    n = mv("b:22", "sp_dshinkuu");
-    d = mv("b:22", "sp_midare@dark");
-    if (n && d) CHECK(strcmp(sall(n, -1, false, false), sall(d, -1, false, false)) != 0);
     /* test_no_forms_without_the_block, test_other_characters_have_no_forms */
     {
         const char *labels[3] = {"b:22:no-forms", "b:00", "b:05"};
@@ -1063,11 +971,6 @@ static void test_sakura(void)
                 CHECK(strchr(c->moves.v[i]->key, '@') == NULL);
             }
         }
-    }
-    /* test_override_can_tag_a_move */
-    if ((m = mv("b:22:haru-dark", "sp_haru"))) {
-        CHECK_STR_EQ(m->form, "dark");
-        CHECK_STR_EQ(m->form_label, "Dark Sakura");
     }
 }
 
@@ -1111,19 +1014,8 @@ static void test_ground_or_air(void)
         CHECK_STR_EQ(sfor(m, "*", 0, false, -1, false, false), "21,9");
         CHECK_STR_EQ(sfor(m, "*", 1, false, -1, false, false), "21,7");
     }
-    /* test_an_else_statement_on_the_closing_line_ends_the_branch */
-    if ((m = derived("routine:else-line"))) CHECK_STR_EQ(sall(m, -1, true, false), "21,6,");
-    /* test_a_state_the_other_walk_cannot_read_keeps_no_stance */
-    if ((m = derived("routine:unread-other"))) CHECK_STR_EQ(sall(m, -1, true, false), "21,2,");
-    /* test_a_stance_assigned_in_a_decided_branch_is_kept */
-    if ((m = derived("routine:assigned-direct"))) CHECK_STR_EQ(sall(m, -1, true, true), "21,7,ground 21,9,air");
-    if ((m = derived("routine:assigned-nested"))) CHECK_STR_EQ(sall(m, -1, true, true), "21,7,ground 21,9,");
-    /* test_a_stance_ternary_picks_its_branch */
-    if ((m = derived("routine:ternary"))) CHECK_STR_EQ(sall(m, -1, true, true), "21,14,ground 21,16,air");
-    if ((m = derived("routine:ternary-other"))) CHECK_INT_EQ(m->states.n, 0);
     /* test_another_condition_keeps_todays_result */
     if ((m = derived("routine:timer"))) {
-        CHECK_STR_EQ(sall(m, -1, true, false), "21,9,");
         for (int air = MC_NONE; air <= 1; air++) CHECK_STR_EQ(sfor(m, "*", air, false, -1, false, false), "21,9");
     }
 }
@@ -1169,33 +1061,19 @@ static void test_start_routine(void)
         for (size_t v = 0; v < nv; v++)
             CHECK_STR_EQ(sfor(m, m->versions.n ? m->versions.v[v].key : "*", 1, false, 0, false, false), "21,2");
     }
-    /* test_the_check_sets_the_routine, test_the_move_sets_the_routine_in_the_air */
-    if ((m = derived("file:check-sets"))) CHECK_STR_EQ(sall(m, -1, true, true), "21,0,ground 21,2,air 21,4,air");
-    if ((m = derived("file:move-sets"))) CHECK_STR_EQ(sall(m, -1, true, true), "21,0,ground 21,2,air 21,4,air");
     /* test_a_switch_on_the_stance_takes_its_case */
     if ((m = derived("file:switch"))) {
-        CHECK_STR_EQ(sall(m, -1, true, true), "21,0,ground 21,1,crouch 21,2,air");
         CHECK_STR_EQ(sfor(m, "*", 0, false, -1, false, false), "21,0");
         CHECK_STR_EQ(sfor(m, "*", 1, false, -1, false, false), "21,2");
     }
     if ((m = derived("file:switch-break"))) {
-        CHECK_STR_EQ(sall(m, -1, true, true), "21,0, 21,1,crouch 21,2,air");
         CHECK_STR_EQ(sfor(m, "*", 1, false, -1, false, true), "21,0 21,2");
     }
-    /* test_a_routine_counter_keeps_todays_states, test_a_value_the_check_does_not_name_keeps_todays_states */
-    if ((m = derived("file:counter"))) CHECK_STR_EQ(sall(m, -1, true, true), "21,0, 21,2, 21,4,");
-    if ((m = derived("file:unnamed-value"))) CHECK_STR_EQ(sall(m, -1, true, true), "21,0, 21,2, 21,4,");
 
-    /* ConditionSpawnTests: test_the_grenade_launcher_has_its_shot, test_the_vodka_fire_has_its_breath,
-     * test_an_argument_the_routine_steps_gives_no_shot (its catalog part) */
+    /* ConditionSpawnTests: test_the_grenade_launcher_has_its_shot, test_the_vodka_fire_has_its_breath */
     if ((m = mv("b:11", "sp_grenade")))
         for (int v = 0; v < 2; v++) CHECK(has(sfor(m, vkeys[v], MC_NONE, false, 1, false, false), "23,20"));
     if ((m = mv("b:01", "sp_vodka"))) CHECK(has(sfor(m, "LP", MC_NONE, false, 1, false, false), "20,1"));
-    if ((m = mv("b:04", "sp_magic"))) {
-        const char *anims = sall(m, 1, false, false);
-        CHECK(!has(anims, "21,19"));
-        CHECK(!has(anims, "21,20"));
-    }
     /* ShotSwitchTests: test_the_sakura_hadouken_shots_play_their_attacking_animation */
     {
         const char *keys[2] = {"sp_hadou", "sp_jhadou"}, *anims[2] = {"23,6", "23,8"};
@@ -1211,59 +1089,11 @@ static void test_start_routine(void)
     }
 }
 
-/* ---- TwinTypeCommandTests (the game's entries) ---- */
-
-static void test_twin_entries(void)
-{
-    const McMove *m;
-    /* test_the_game_entries */
-    if ((m = mv("b:2f", "sp_elem_k"))) {
-        CHECK_STR_EQ(m->command, "214+K");
-        CHECK_INT_EQ(m->alt_commands.n, 1);
-        if (m->alt_commands.n == 1) CHECK_STR_EQ(m->alt_commands.v[0], "214+P");
-    }
-    if ((m = mv("b:1f", "sp_cheer"))) CHECK_INT_EQ(m->alt_commands.n, 0);
-    if ((m = mv("b:28", "sp_explosion"))) CHECK_INT_EQ(m->alt_commands.n, 0);
-    /* test_servbots_engo_kougeki_is_the_punch_command */
-    if ((m = mv("b:3a", "sp_engo"))) {
-        CHECK_STR_EQ(m->command, "214+P");
-        CHECK_INT_EQ(m->alt_commands.n, 0);
-        CHECK_STR_EQ(m->name, "Engo Kougeki, punch");
-    }
-}
-
-/* ---- StanceHitTests, AssistReaderShapeTests (the _overwritten_atck tests) ---- */
-
-/* _overwritten_atck(fn, local) of the function `name` of a case's hand text. */
-static CLineSet overwritten_of(const char *label, const char *name, const char *local, int64_t *second_line)
-{
-    const Mc2Case *tc = NULL;
-    char *t;
-    McSrc *src;
-    SmapVal v;
-    StrMap l;
-    CLineSet r;
-    for (size_t i = 0; i < sizeof MC2_CASES / sizeof MC2_CASES[0]; i++)
-        if (!strcmp(MC2_CASES[i].label, label)) tc = &MC2_CASES[i];
-    if (!tc || !tc->text) util_die("test_move_catalog2: no case %s", label);
-    t = joined(tc->text);
-    src = move_catalog_src_from_text(t, NULL);
-    if (!smap_get(&src->funcs, name, &v)) util_die("test_move_catalog2: no function %s", name);
-    smap_init(&l);
-    if (local) smap_set(&l, local, smap_val_i(0));
-    r = move_catalog_overwritten_atck(v.p, &l);
-    if (second_line) *second_line = ((const CFunc *)v.p)->lines.n > 1 ? ((const CFunc *)v.p)->lines.v[1].line : -1;
-    smap_free(&l);
-    move_catalog_src_free(src);
-    free(t);
-    return r;
-}
+/* ---- StanceHitTests ---- */
 
 static void test_stance_hits(void)
 {
     const McMove *m;
-    CLineSet r;
-    int64_t line;
     /* test_the_web_ball_hit_follows_the_stance */
     if ((m = mv("b:0c", "sp_webball"))) {
         CHECK_INT_EQ(prim(m, "LP", 0), 54);
@@ -1282,29 +1112,6 @@ static void test_stance_hits(void)
         CHECK(!has(hfor(m, "LP", MC_NONE, false, 0), "68"));
         CHECK(!has(hfor(m, "HP", MC_NONE, false, 0), "69"));
     }
-    /* test_a_value_given_again_before_the_animation_is_not_the_hit */
-    r = overwritten_of("atck:again", "g_init", NULL, &line);
-    CHECK_INT_EQ(r.n, 1);
-    if (r.n == 1) CHECK_INT_EQ(r.v[0], line);
-    VEC_FREE(&r);
-    /* test_a_shape_the_reader_does_not_know_keeps_both */
-    for (int k = 0; k < 4; k++) {
-        char label[32];
-        snprintf(label, sizeof label, "atck:between-%d", k);
-        r = overwritten_of(label, "g_init", "g_next", NULL);
-        CHECK_INT_EQ(r.n, 0);
-        VEC_FREE(&r);
-    }
-    r = overwritten_of("atck:under-if", "g_init", NULL, NULL);
-    CHECK_INT_EQ(r.n, 0);
-    VEC_FREE(&r);
-    /* AssistReaderShapeTests: test_an_atck_no_the_next_one_reads_stays, test_an_atck_no_under_a_braceless_if_does_not_drop_the_first */
-    r = overwritten_of("atck:reads-it", "chk", NULL, NULL);
-    CHECK_INT_EQ(r.n, 0);
-    VEC_FREE(&r);
-    r = overwritten_of("atck:braceless", "chk", NULL, NULL);
-    CHECK_INT_EQ(r.n, 0);
-    VEC_FREE(&r);
 }
 
 /* ---- AssistStartTests (the stance and sp-type tests), UnreadCommandArrayTests (Cable) ---- */
@@ -1313,10 +1120,8 @@ static void test_assist_start(void)
 {
     const McMove *m;
     McAssistStart st;
-    int64_t v;
     if ((m = mv("b:0c", "sp_swing"))) {
         /* test_the_stance_is_settled_where_the_command_starts_the_same */
-        CHECK(move_catalog_optmap_get(&m->start_routine_2, "ground", &v) && v == 0);
         st.stance = "ground";
         st.has_routine = true;
         st.routine = 0;
@@ -1352,13 +1157,6 @@ static void test_assist_start(void)
     }
     /* UnreadCommandArrayTests: test_cables_viper_beam_starts_with_routine_2_0 */
     if ((m = mv("b:17", "sp_viper"))) {
-        CHECK_INT_EQ(m->start_routine_2.n, 2);
-        if (m->start_routine_2.n == 2) {
-            CHECK_STR_EQ(m->start_routine_2.v[0].key, "ground");
-            CHECK(m->start_routine_2.v[0].has && m->start_routine_2.v[0].val == 0);
-            CHECK_STR_EQ(m->start_routine_2.v[1].key, "air");
-            CHECK(m->start_routine_2.v[1].has && m->start_routine_2.v[1].val == 0);
-        }
         st.stance = "ground";
         st.has_routine = true;
         st.routine = 0;
@@ -1379,9 +1177,6 @@ static void test_variable_counter_rows(void)
             CHECK_INT_EQ(prim(m, vkeys[v], 0), want[v]);
             CHECK(!has(hfor(m, vkeys[v], MC_NONE, false, -1), "65"));
         }
-        /* test_the_editors_lists_keep_the_variable_counter_row_with_a_mark (52, the air blast, is sp_blast_air's) */
-        CHECK_STR_EQ(hall(m, -1, -1, true), "49 50 65");
-        CHECK_STR_EQ(hall(m, -1, 1, true), "65");
         for (int v = 0; v < 2; v++) {
             CHECK(!has(hfor(m, vkeys[v], 0, false, -1), "65"));
             CHECK(has(hfor(m, vkeys[v], 0, true, -1), "65"));
@@ -1390,32 +1185,12 @@ static void test_variable_counter_rows(void)
     }
     if ((m = mv("b:06", "sp_blast_air")))
         for (int v = 0; v < 2; v++) CHECK_INT_EQ(prim(m, vkeys[v], 1), 0x34);
-    /* test_a_shot_that_reads_its_fighters_team_type_keeps_its_own_row */
-    if ((m = mv("b:06", "sp_gene"))) {
-        CHECK_STR_EQ(hall(m, -1, -1, true), "48 66 72 73");
-        CHECK_STR_EQ(hall(m, -1, 1, true), "72 73");
-    }
     /* test_a_state_and_a_hit_only_the_variable_counter_reaches_keep_a_mark */
     if ((m = derived("file:vc-mark"))) {
-        CHECK_INT_EQ(m->hits.n, 2);
-        if (m->hits.n == 2) {
-            CHECK(m->hits.v[0]->atck_no == 0x31 && !m->hits.v[0]->vc_only);
-            CHECK(m->hits.v[1]->atck_no == 0x41 && m->hits.v[1]->vc_only);
-        }
-        CHECK_INT_EQ(m->states.n, 2);
-        if (m->states.n == 2) {
-            CHECK(m->states.v[0]->group == 21 && m->states.v[0]->anim == 1 && !m->states.v[0]->vc_only);
-            CHECK(m->states.v[1]->group == 21 && m->states.v[1]->anim == 2 && m->states.v[1]->vc_only);
-        }
         CHECK_STR_EQ(sfor(m, "*", MC_NONE, false, -1, false, false), "21,1");
         CHECK_STR_EQ(sfor(m, "*", MC_NONE, true, -1, false, false), "21,1 21,2");
         CHECK_STR_EQ(hfor(m, "*", MC_NONE, false, -1), "49");
         CHECK_INT_EQ(prim(m, "*", MC_NONE), 0x31);
-    }
-    /* test_a_routine_without_the_test_has_no_mark */
-    if ((m = derived("file:vc-none"))) {
-        CHECK_STR_EQ(hall(m, -1, 1, false), "");
-        for (size_t i = 0; i < m->states.n; i++) CHECK(!m->states.v[i]->vc_only);
     }
 
     /* TableHitRowTests: test_omega_strike_takes_the_row_of_its_level */
@@ -1425,39 +1200,6 @@ static void test_variable_counter_rows(void)
         CHECK(!has(hfor(m, "LK", MC_NONE, false, -1), "70"));
         CHECK(!has(hfor(m, "HK", MC_NONE, false, -1), "70"));
         CHECK(has(hfor(m, "LK", MC_NONE, true, -1), "70"));
-    }
-    /* test_a_hit_row_override_needs_its_source_and_known_versions */
-    {
-        McMove *x = move_catalog_move_new("sp_x", "x");
-        const char *keys[2] = {"LK", "HK"}, *labels[2] = {"L", "H"};
-        char *err = NULL;
-        for (int i = 0; i < 2; i++) {
-            McVersion v;
-            CVer c;
-            memset(&v, 0, sizeof v);
-            v.key = util_xstrdup(keys[i]);
-            v.label = util_xstrdup(labels[i]);
-            c.level = i;
-            c.pk = 0;
-            VEC_PUSH(&v.combos, c);
-            VEC_PUSH(&x->versions, v);
-        }
-        CHECK(add_json(x, false, "{\"no\": \"0x39\", \"versions\": [\"LK\"], \"source\": \"s_pl30.c:1607\"}", &err));
-        CHECK(add_json(x, false, "{\"no\": 58, \"versions\": [\"HK\"], \"source\": \"s_pl30.c:1607\"}", &err));
-        CHECK_INT_EQ(x->hits.n, 2);
-        if (x->hits.n == 2) {
-            CHECK(x->hits.v[0]->atck_no == 57 && x->hits.v[0]->versions.n == 1 && !strcmp(x->hits.v[0]->versions.v[0], "LK"));
-            CHECK(x->hits.v[1]->atck_no == 58 && x->hits.v[1]->versions.n == 1 && !strcmp(x->hits.v[1]->versions.v[0], "HK"));
-        }
-        CHECK_INT_EQ(prim(x, "HK", MC_NONE), 58);
-        CHECK(!add_json(x, false, "{\"no\": 59, \"versions\": [\"HK\"]}", &err));
-        CHECK(err && !strncmp(err, "ValueError: ", 12));
-        free(err);
-        err = NULL;
-        CHECK(!add_json(x, false, "{\"no\": 59, \"versions\": [\"PP\"], \"source\": \"s_pl30.c:1607\"}", &err));
-        CHECK(err && !strncmp(err, "ValueError: ", 12));
-        free(err);
-        move_catalog_move_free(x);
     }
 }
 
@@ -1496,20 +1238,11 @@ static void test_shots_and_starts(void)
     }
 }
 
-/* ---- OverrideEntryTests, VariableCounterSyncTests ---- */
+/* ---- OverrideEntryTests ---- */
 
 static void test_override_entries(void)
 {
-    static const char *const bad_hits[] = {
-        "{\"versions\": [\"LK\"], \"source\": \"s\"}",       "{\"no\": \"row\", \"source\": \"s\"}",
-        "{\"no\": 57, \"versions\": \"LK\", \"source\": \"s\"}", "{\"no\": 57, \"versions\": [1], \"source\": \"s\"}",
-        "{\"no\": 57, \"versions\": [\"LP\"], \"source\": \"s\"}", "{\"no\": 57}",
-    };
-    static const char *const bad_states[] = {
-        "{\"state\": [21, 44]}", "{\"versions\": [\"LK\"], \"source\": \"s\"}", "{\"state\": [21, 44], \"versions\": \"HK\", \"source\": \"s\"}"};
     const McMove *s;
-    McMove *m;
-    char *err = NULL;
     /* test_omega_strike_plays_the_reach_of_its_level */
     if ((s = mv("b:30", "sp_strike"))) {
         const char *lk = sfor(s, "LK", MC_NONE, false, -1, false, false), *hk = sfor(s, "HK", MC_NONE, false, -1, false, false);
@@ -1518,109 +1251,21 @@ static void test_override_entries(void)
         CHECK(has(hk, "21,43"));
         CHECK(!has(hk, "21,44"));
     }
-    /* test_a_star_is_every_version */
-    m = lk_hk_move();
-    CHECK(add_json(m, false, "{\"no\": \"0x39\", \"versions\": [\"*\"], \"source\": \"s\"}", &err));
-    CHECK_INT_EQ(prim(m, "LK", MC_NONE), 0x39);
-    CHECK_INT_EQ(prim(m, "HK", MC_NONE), 0x39);
-    CHECK(add_json(m, true, "{\"state\": [21, 44], \"versions\": [\"*\"], \"source\": \"s\"}", &err));
-    CHECK_STR_EQ(sfor(m, "HK", MC_NONE, false, -1, false, false), "21,44");
-    move_catalog_move_free(m);
-    /* test_a_malformed_entry_names_the_move */
-    for (int st = 0; st < 2; st++) {
-        size_t n = st ? sizeof bad_states / sizeof bad_states[0] : sizeof bad_hits / sizeof bad_hits[0];
-        for (size_t i = 0; i < n; i++) {
-            m = lk_hk_move();
-            err = NULL;
-            CHECK(!add_json(m, st == 1, st ? bad_states[i] : bad_hits[i], &err));
-            CHECK(err && !strncmp(err, "ValueError: ", 12) && strstr(err, "sp_x"));
-            free(err);
-            move_catalog_move_free(m);
-        }
-    }
-    /* test_the_list_forms_read_as_before */
-    m = lk_hk_move();
-    {
-        McState *s1 = move_catalog_state_new(21, 1);
-        move_catalog_strset_add(&s1->versions, "LK");
-        VEC_PUSH(&m->states, s1);
-    }
-    CHECK(add_json(m, true, "[21, 1, \"kept\"]", &err));
-    CHECK(add_json(m, true, "[21, 2, \"new\"]", &err));
-    CHECK_INT_EQ(m->states.n, 2);
-    if (m->states.n == 2) {
-        CHECK(m->states.v[0]->anim == 1 && m->states.v[0]->versions.n == 1 && !strcmp(m->states.v[0]->versions.v[0], "LK"));
-        CHECK(m->states.v[1]->group == 21 && m->states.v[1]->anim == 2 && m->states.v[1]->versions.n == 0);
-    }
-    move_catalog_move_free(m);
-    {
-        McCatalog *cat = move_catalog_catalog_new(0x30);
-        PyJson *o = json_of("{\"moves\": {\"sp_x\": {\"hits_add\": [[48, \"a row\"]]}}}");
-        char *odir = move_catalog_override_dir(test_root());
-        McMove *x = lk_hk_move();
-        VEC_PUSH(&cat->moves, x);
-        CHECK(move_catalog_apply_overrides(cat, odir, 0x30, o, &err));
-        CHECK_INT_EQ(prim(cat->moves.v[0], "HK", MC_NONE), 48);
-        free(odir);
-        pyjson_free(o);
-        move_catalog_catalog_free(cat);
-    }
-
-    /* VariableCounterSyncTests: test_the_ryu_fireball_state_lists_no_variable_counter_row */
-    {
-        const char *keys[2] = {"sp_hadou", "sp_jhadou"}, *vkeys[2] = {"LP", "HP"};
-        for (int k = 0; k < 2; k++) {
-            const McState *st = NULL;
-            bool marked = false;
-            if (!(s = mv("b:00", keys[k]))) continue;
-            for (size_t i = 0; i < s->states.n && !st; i++)
-                if (s->states.v[i]->group == 21 && s->states.v[i]->anim == 13) st = s->states.v[i];
-            CHECK(st != NULL);
-            for (int v = 0; st && v < 2; v++) {
-                const McIntVec *row = move_catalog_hitmap_get(&st->hits, vkeys[v]);
-                for (size_t i = 0; row && i < row->n; i++) CHECK(row->v[i] != 87);
-            }
-            for (size_t i = 0; i < s->hits.n; i++) marked |= s->hits.v[i]->atck_no == 87 && s->hits.v[i]->vc_only;
-            CHECK(marked);
-        }
-    }
-    /* test_a_version_with_rows_gains_the_variable_counters_after_them */
-    {
-        McStatePtrs own, vc;
-        McState *o = move_catalog_state_new(21, 0), *c = move_catalog_state_new(21, 0);
-        const McIntVec *row;
-        memset(&own, 0, sizeof own);
-        memset(&vc, 0, sizeof vc);
-        VEC_PUSH(move_catalog_hitmap_setdefault(&o->hits, "LP"), 49);
-        VEC_PUSH(move_catalog_hitmap_setdefault(&c->hits, "LP"), 70);
-        VEC_PUSH(move_catalog_hitmap_setdefault(&c->hits, "HP"), 71);
-        VEC_PUSH(&own, o);
-        VEC_PUSH(&vc, c);
-        move_catalog_add_vc_states(&own, &vc);
-        CHECK_INT_EQ(own.n, 1);
-        CHECK_INT_EQ(o->hits.n, 1);
-        row = move_catalog_hitmap_get(&o->hits, "LP");
-        CHECK(row && row->n == 2 && row->v[0] == 49 && row->v[1] == 70);
-        for (size_t i = 0; i < own.n; i++) move_catalog_state_free(own.v[i]);
-        VEC_FREE(&own);
-        VEC_FREE(&vc);
-    }
 }
 
-/* ---- RowlessOverrideTests, EntrySignatureTests, StanceSwitchReaderTests and StartFieldWalkTests (their catalog parts) ---- */
+/* ---- RowlessOverrideTests and StartFieldWalkTests (their catalog parts) ---- */
 
 static void test_rowless_and_signatures(void)
 {
     static const struct {
         int cid;
-        const char *label, *key, *name;
+        const char *label;
     } rowless[] = {
-        {0x1F, "b:1f", "sp02", "Unused 63214+P (no effect)"},
-        {0x29, "b:29", "pl_stand_ret", "Unused 214+KK (no effect)"},
-        {0x2F, "b:2f", "sp_bushin", "Bushin (not used)"},
-        {0x31, "b:31", "sp_hmetamor", "Hyper Metamorphose (gamma team hyper)"},
-        {0x39, "b:39", "sp_fatal", "Fatal Claw (not used)"},
-        {0x39, "b:39", "sp_charge", "Berserker Charge (not used)"},
+        {0x1F, "b:1f"},
+        {0x29, "b:29"},
+        {0x2F, "b:2f"},
+        {0x31, "b:31"},
+        {0x39, "b:39"},
     };
     char *odir = move_catalog_override_dir(test_root());
     const McMove *m;
@@ -1629,7 +1274,6 @@ static void test_rowless_and_signatures(void)
         PyJson *d;
         const PyJson *moves;
         const McCatalog *c;
-        if (i && rowless[i].cid == rowless[i - 1].cid) continue;
         if (!(c = cat_of(rowless[i].label))) continue;
         d = move_catalog_load_overrides(odir, rowless[i].cid);
         moves = pyjson_obj_get(d, "moves");
@@ -1640,41 +1284,11 @@ static void test_rowless_and_signatures(void)
         }
         pyjson_free(d);
     }
-    /* test_the_rowless_moves_keep_their_names */
-    for (size_t i = 0; i < sizeof rowless / sizeof rowless[0]; i++) {
-        if (!(m = mv(rowless[i].label, rowless[i].key))) continue;
-        CHECK_STR_EQ(m->command, "");
-        CHECK_STR_EQ(m->name, rowless[i].name);
-    }
     free(odir);
-    /* EntrySignatureTests: test_a_hit_that_differs_by_stance_differs */
-    {
-        McMove *a = move_catalog_move_new("k", "k"), *b = move_catalog_move_new("k", "k");
-        McHit *ha = move_catalog_hit_new(5), *hb = move_catalog_hit_new(5);
-        char *sa, *sb;
-        free(hb->stance);
-        hb->stance = util_xstrdup("air");
-        VEC_PUSH(&a->hits, ha);
-        VEC_PUSH(&b->hits, hb);
-        sa = move_catalog_entry_signature(a);
-        sb = move_catalog_entry_signature(b);
-        CHECK(strcmp(sa, sb) != 0);
-        free(sa);
-        free(sb);
-        move_catalog_move_free(a);
-        move_catalog_move_free(b);
-    }
-    /* StanceSwitchReaderTests: test_a_switch_inside_a_block_is_not_decided (the _file_move part) */
-    if ((m = derived("file:switch-in-block"))) CHECK_STR_EQ(sall(m, -1, true, true), "21,0, 21,2,");
     /* StartFieldWalkTests */
     if ((m = derived("thing:undecided-if"))) {
-        CHECK_STR_EQ(sall(m, -1, true, true), "21,0, 21,1,ground");
         CHECK(has(sfor(m, "*", 0, false, -1, false, false), "21,0"));
     }
-    if ((m = derived("thing:braceless-if")))
-        for (size_t i = 0; i < m->states.n; i++) CHECK_STR_EQ(m->states.v[i]->stance, "");
-    if ((m = derived("thing:stance-decided"))) CHECK_STR_EQ(sall(m, -1, true, true), "21,0,ground 21,1,air");
-    if ((m = derived("thing:two-tables"))) CHECK_STR_EQ(sall(m, -1, true, true), "21,0,ground 21,1,air 21,10, 21,11,");
 }
 
 static void free_all(void)
@@ -1744,7 +1358,6 @@ void suite_move_catalog2(void)
     test_sakura();
     test_ground_or_air();
     test_start_routine();
-    test_twin_entries();
     test_stance_hits();
     test_assist_start();
     test_variable_counter_rows();

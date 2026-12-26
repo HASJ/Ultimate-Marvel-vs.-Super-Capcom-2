@@ -326,11 +326,28 @@ bool gen_outputs_shared_stamp_put(const char *out_root, bool trusted)
     return ok;
 }
 
+static int cmp_id(const void *a, const void *b)
+{
+    int64_t x = *(const int64_t *)a, y = *(const int64_t *)b;
+    return (x > y) - (x < y);
+}
+
+GenCharIds gen_outputs_all_chars(void)
+{
+    GenCharIds ids = gen_page_parse_chars(getenv("MVC2_GEN_TEST_ALL")); /* never set outside the tests; empty or unset: the 59 */
+    size_t n = 0;
+    qsort(ids.v, ids.n, sizeof *ids.v, cmp_id);
+    for (size_t i = 0; i < ids.n; i++)
+        if (!n || ids.v[n - 1] != ids.v[i]) ids.v[n++] = ids.v[i];
+    ids.n = n;
+    return ids;
+}
+
 GenCharIds gen_outputs_changed_chars(const char *out_root, const char *repo_root, const char *disc, const char *exe,
                                      const GenCharIds *extra)
 {
     char *own = util_xmalloc(32768); /* the longest path Windows gives */
-    GenCharIds out = {0};
+    GenCharIds out = {0}, cast = gen_outputs_all_chars();
     char *index = util_path_join(out_root, "docs/movelists/INDEX.md"), *bounce = util_path_join(repo_root, src_region_path(SRC_REGION_BOUNCE_RULES));
     char *disc_dir = disc && *disc ? util_xstrdup(disc) : frame_data_default_disc_dir(repo_root);
     char *dat = frame_data_pl_dat_path(0, disc_dir); /* the first read of every build: the reference damage */
@@ -346,7 +363,8 @@ GenCharIds gen_outputs_changed_chars(const char *out_root, const char *repo_root
     /* nothing is written while the stamps are checked: a file, a folder listing or a value that several stamps hold is looked at once */
     input_log_check_run_begin();
     all = !util_file_exists(index) || !gen_outputs_shared_current(out_root);
-    for (int64_t id = 0; id < GEN_ALL_CHARS; id++) {
+    for (size_t c = 0; c < cast.n; c++) {
+        int64_t id = cast.v[c];
         bool take = all;
         for (size_t i = 0; i < (extra ? extra->n : 0) && !take; i++) take = extra->v[i] == id;
         if (!take) {
@@ -365,6 +383,7 @@ GenCharIds gen_outputs_changed_chars(const char *out_root, const char *repo_root
         if (!seen) VEC_PUSH(&out, extra->v[i]);
     }
     gen_stamp_check_spans_note();
+    VEC_FREE(&cast);
     free(canon);
     free(own);
     free(ml_dir);

@@ -133,7 +133,7 @@ Input `236+PP`, status OK.
 
 Harness note: st_from_hit
 - code timer: `royal_init:1664 timer0 {'LP': 0, 'HP': 0}`
-- code timer: `royal_wait:1700 timer1 {'LP': 3, 'HP': 3}`
+- code timer: `royal_wait:1696 timer1 {'LP': 3, 'HP': 3}`
 - code timer: `royal_move:1730 timer0 {'LP': 1, 'HP': 1}`
 
 ## Gambit (28): Cajun Explosion `sp_explosion:*`

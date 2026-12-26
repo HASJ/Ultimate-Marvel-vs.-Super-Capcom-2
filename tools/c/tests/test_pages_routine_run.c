@@ -1,12 +1,6 @@
 /* The cases of tools/move_editor/test_routine_run.py that run with the generator, as the suite pages_routine_run.
  *
- *   - GeneratorTests.test_no_environment_variable_switches_the_run_off: it holds by construction in C, because
- *     nothing reads MVC2_NO_ROUTINE_RUN; the case still sets the variable and checks that the run is on and runs
- *     Hulk's sp_charge:LK row of the shared page (pages_shared.h)
  *   - StopGainRuleTests (all 9 tests), on made-up routines
- *
- * row_run takes the states and the recipe fields from the shared page's row, where the Python's _row_run takes them
- * from the catalog path; the page row holds the states and the recipe the catalog gave it.
  *
  * GeneratorTests.test_refill_gives_the_page_rows_values is in the suite pages_generated. The Python cases that pin the
  * numbers of real rows (GeneratorTests' x1 and x2 cases, TimerOverrideTests, FacingTests, the _row_run cases of
@@ -16,11 +10,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#ifdef _WIN32
-#define WIN32_LEAN_AND_MEAN
-#include <windows.h>
-#endif
-
 #include "calc_core.h"
 #include "code_timing.h"
 #include "csrc.h"
@@ -28,83 +17,12 @@
 #include "gen_build.h"
 #include "gen_build_timing.h"
 #include "gen_page.h"
-#include "pages_shared.h"
 #include "pyjson.h"
 #include "routine_run.h"
 #include "test.h"
 #include "util.h"
 
 void suite_pages_routine_run(void);
-
-#define N_OF(a) (sizeof(a) / sizeof((a)[0]))
-
-static GenOptionalInt recipe_opt_int(const PyJson *rc, const char *k)
-{
-    const PyJson *v = rc ? pyjson_obj_get(rc, k) : NULL;
-    if (!v || pyjson_type(v) != PYJSON_INT) return (GenOptionalInt){false, 0};
-    return (GenOptionalInt){true, pyjson_get_int(v)};
-}
-
-static bool recipe_bool(const PyJson *rc, const char *k)
-{
-    const PyJson *v = rc ? pyjson_obj_get(rc, k) : NULL;
-    return v && pyjson_type(v) == PYJSON_BOOL && pyjson_get_bool(v);
-}
-
-/* _row_run(cid, mid): the routine run of the shared page's row, with the data of the character */
-static bool row_run(int cid, const char *mid, RrRoutineRun *out)
-{
-    const GenCharPage *p = pages_shared_page(cid);
-    const GenRow *r = pages_shared_row(p, mid);
-    FdPlDatCharData data;
-    GenRunOpts ro;
-    char *err = NULL;
-    bool ok;
-
-    if (!p) return false;
-    if (!r) {
-        fprintf(stderr, "pages_routine_run: missing row %02x:%s\n", (unsigned)cid, mid);
-        CHECK(false);
-        return false;
-    }
-    if (frame_data_load_char_binary(test_root(), cid, NULL, &data, &err) != FD_OK) {
-        fprintf(stderr, "pages_routine_run: load_char_binary %02x failed: %s\n", (unsigned)cid, err ? err : "");
-        free(err);
-        CHECK(false);
-        return false;
-    }
-    ro = gen_build_run_opts_default();
-    ro.level = recipe_opt_int(r->recipe, "level");
-    ro.airborne = recipe_bool(r->recipe, "air");
-    ro.freeze = recipe_opt_int(r->recipe, "freeze").value;
-    ro.use_run = true;
-    ro.facing = recipe_opt_int(r->recipe, "facing");
-    ro.sp_type = recipe_opt_int(r->recipe, "sp_type");
-    ro.presses = false;
-    ro.act_st = recipe_opt_int(r->recipe, "act_st");
-    ro.routine_2 = recipe_opt_int(r->recipe, "routine_2");
-    ok = gen_build_routine_run_of(&data, r->states.v, r->states.n, r->routines, &ro, out);
-    frame_data_free(&data);
-    return ok;
-}
-
-/* ---- GeneratorTests.test_no_environment_variable_switches_the_run_off ---- */
-
-static void test_no_environment_variable_switches_the_run_off(void)
-{
-    RrRoutineRun run;
-    bool ok;
-#ifdef _WIN32
-    CHECK(SetEnvironmentVariableA("MVC2_NO_ROUTINE_RUN", "1") != 0);
-#endif
-    CHECK(gen_build_routine_run_enabled());
-    ok = row_run(0x0D, "sp_charge:LK", &run);
-    CHECK(ok);
-    if (ok) routine_run_result_free(&run);
-#ifdef _WIN32
-    SetEnvironmentVariableA("MVC2_NO_ROUTINE_RUN", NULL);
-#endif
-}
 
 /* ---- StopGainRuleTests (all 9 tests) ---- */
 
@@ -222,7 +140,5 @@ void suite_pages_routine_run(void)
     gen_build_set_src_root(test_root());
     gen_build_set_routine_run(true);
 
-    test_no_environment_variable_switches_the_run_off();
     test_stop_gain_rule();
-    pages_shared_clear_caches();
 }

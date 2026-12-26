@@ -254,9 +254,11 @@ static int add_tri(int list, int state, const RD_VTX* a, const RD_VTX* b, const 
     return 1;
 }
 
-int rd_discard;
+int rd_discard, rd_lead_in;
 #if !defined(__PSP__) && !defined(__3DS__)
 const RD_TEXTURE* rd_ahead[RD_AHEAD];
+uint32_t rd_ahead_whole[RD_AHEAD];
+uint32_t rd_ahead_bytes = RD_AHEAD_BYTES;
 #endif
 int rd_invert;
 int rd_wide_cull;

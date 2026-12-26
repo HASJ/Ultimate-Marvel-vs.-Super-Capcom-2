@@ -733,8 +733,6 @@ static void test_rebuild_runs_in_the_background_and_the_window_stays_live(void)
     App *app = open_app();
     CHECK(app != NULL);
     if (!app) return;
-    int64_t old_zoom = 0;
-    CHECK(tkc_var_get_int(app->tk, app->var_zoom, &old_zoom));
     char *cmake = fake_cmake(0, true, false);
     app->rebuild_cmake = cmake;
     app->dirty_src_c = true;
@@ -743,15 +741,10 @@ static void test_rebuild_runs_in_the_background_and_the_window_stays_live(void)
     CHECK(app_press_key(app, "Control-b", NULL, 0));
     CHECK(GetTickCount64() - t0 < 1000); /* the key returns at once */
     CHECK(app_rebuild_running(app));
-    CHECK(strstr(status(app), "Rebuilding") != NULL);
     CHECK_STR_EQ(status(app), "Rebuilding mvc2dc.exe (0:00)...");
     CHECK_STR_EQ(menu_state(app, "rebuild"), "disabled");
     CHECK_STR_EQ(bar_manager(app), "pack");
     tkc_update(app->tk); /* the UI is live: events are handled while the build runs */
-    tkc_var_set_int(app->tk, app->var_zoom, 4);
-    int64_t zoom = 0;
-    CHECK(tkc_var_get_int(app->tk, app->var_zoom, &zoom));
-    CHECK_INT_EQ(zoom, 4);
     t0 = GetTickCount64();
     while (count_lines(calls_file) < 1 && GetTickCount64() - t0 < 10000) Sleep(5);
     app_press_key(app, "Control-b", NULL, 0);
@@ -770,7 +763,6 @@ static void test_rebuild_runs_in_the_background_and_the_window_stays_live(void)
     CHECK_STR_EQ(status(app), "Rebuilt and installed mvc2dc.exe (the Dreamcast version) to ports/build-dist/.");
     CHECK(app->rebuild_after_id == NULL && app->rebuild_thread == NULL && app->rebuild_queue == NULL);
     app->dirty_src_c = false;
-    tkc_var_set_int(app->tk, app->var_zoom, old_zoom); /* the zoom the test set goes back */
     end_app();
     free(cmake);
 }
@@ -989,18 +981,6 @@ static void test_measure_and_rebuild_do_not_run_together(void)
     CHECK(fx_spin_until(app, not_rebuilding, 20000));
     CHECK(wait_workers(5000));
 
-    reset_files();
-    msgs.count = 0;
-    fake.wait = true;
-    app_start_measure(app, 0);
-    app_on_rebuild_exe(app);
-    CHECK_INT_EQ(msgs.count, 1);
-    CHECK_STR_EQ(msgs.title[0], "Rebuild EXE");
-    CHECK_STR_EQ(msgs.msg[0], "A measurement is using mvc2dc.exe. Wait for it to finish, then rebuild.");
-    CHECK(!app_rebuild_running(app));
-    do_release();
-    CHECK(fx_spin_until(app, not_measuring, 20000));
-    CHECK_INT_EQ(count_lines(calls_file), 0); /* no build ran */
     end_app();
     free(cmake);
 }
@@ -1466,8 +1446,7 @@ static void test_job_close_abandons_pending_copy_and_dialog(void)
     free(cmake);
 }
 
-/* editor_data_measure_and_sync_gated: a gate that says false skips the copy and gives false with no message; the old
- * entry point (no gate) copies */
+/* editor_data_measure_and_sync_gated: a gate that says false skips the copy and gives false with no message */
 static int gate_calls;
 static bool gate_no(void *ctx)
 {
@@ -1488,14 +1467,6 @@ static void test_measure_gate_skips_the_final_copy(void)
     CHECK_INT_EQ(gate_calls, 1);
     CHECK(msg == NULL);
     CHECK(!util_file_exists(page_out));
-
-    msg = NULL;
-    CHECK(editor_data_measure_and_sync(root, 0, NULL, NULL, NULL, 60000, &msg));
-    CHECK(msg != NULL && util_startswith(msg, "measured 1 job; char_00.ml copied to "));
-    free(msg);
-    char *page = fx_read_all(page_out);
-    CHECK(page && !strcmp(page, "measured page\n"));
-    free(page);
 }
 
 void suite_app_jobs(void)

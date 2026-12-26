@@ -1,6 +1,8 @@
 # M. Bison
 
 - [] Randomly, display his name as "Bipson"
+- Flight
+  - [x] Unfly is a move, `22+KK`: a take-off in 10 frames, 20 in the normal flight (see [system.md](../system.md), Unfly)
 - Gameplay redesign is to take the Psycho in Psycho Power to it's ultimate limits
   - Jump scare teleports
   - Horizontal vanishing ground and air dash

@@ -163,8 +163,8 @@ static Uint8 smr_ck( PLAYER_WORK *pl_w )
 static Uint8 moonsault_ck( PLAYER_WORK *pl_w )
 {
 	if( !com_nml_ck( pl_w, com_moonsault, &pl_w->com_w2 ) ) return 0 ;
-	com_sw_set( pl_w, &pl_w->com_w2 ) ;
 	if( pl_w->jump_com_cnt && !pl_w->sjump_flag ) return 0 ;
+	com_sw_set( pl_w, &pl_w->com_w2 ) ;
 	pl_w->jump_com_cnt ++ ;
 	pl_w->routine_1 = PL_NORM ;
 	pl_w->routine_2 = pl_w->routine_3 = 0 ;

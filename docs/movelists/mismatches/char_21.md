@@ -76,7 +76,7 @@ Input `236+KK`, status OK.
 | st | 23 | 23 |  |
 | act | 32 | 15 | -17 |
 | rec | - | 20 |  |
-| hit | DM5 | KD |  |
+| hit | DM5 | HKD |  |
 | blk | - | -3 |  |
 
 Harness note: far_whiff

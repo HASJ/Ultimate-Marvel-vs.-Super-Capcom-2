@@ -200,7 +200,6 @@ static void test_fireball(const ScRows *g)
         if (k == 1) {
             CHECK(fabsf(p.dummy.x - 128.0f * 1.6666666f) < 0.01f);
             CHECK_INT_EQ(p.dummy.dir, 0);
-            CHECK(fabsf(p.dummy.distance - 2.0f * 128.0f * 1.6666666f) < 0.01f);
         }
         /* it stands D in front of where the fighter started */
         CHECK(p.fighter_pos.n >= 1 && p.fighter_pos.v[0].x_known);

@@ -325,7 +325,7 @@ static int mip_level(const RD_STATE* s, float dudx, float dvdx, float dudy, floa
     float l = lx > ly ? lx : ly, lod;
     uint32_t bits;
     int k;
-    if (s->hires == 2) {
+    if (s->hires >= 2) {
         l *= 0.574349f;         /* 0.4 of a level finer, as rd_gpu.c and rd_gl1.c have it for this art */
     }
     memcpy(&bits, &l, 4);
@@ -3233,6 +3233,11 @@ void rd_end_frame565(uint16_t* frame, int pitch, int f) {
 static void end_frame(void) {
     double start = now_ms();
     int list, i;
+#ifdef RD_AHEAD
+    for (i = 0; i < RD_AHEAD; i++) {
+        rd_ahead_whole[i] = rd_ahead[i] != NULL ? rd_ahead[i]->serial : 0;     /* it reads the texels where they are */
+    }
+#endif
     if (zbuf == NULL && !make_tables()) {
         return;
     }

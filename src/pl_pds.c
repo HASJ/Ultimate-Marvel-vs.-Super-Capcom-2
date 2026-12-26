@@ -305,13 +305,47 @@ void pl_pds_work_alloc( const PLAYER_WORK *work )
 	}
 }
 
+/*==============================================================*/
+/*			Whether a snapback is taking the side's point off	*/
+/*			the screen (dm_snap, dm_snap_move)					*/
+/*==============================================================*/
+static int pds_snap_out( int side )
+{
+	const PLAYER_WORK *pw = vs_sys_work.team_w[side][0] ;
+
+	return pw->be_flag && pw->routine_1 == PL_DAMAGE && pw->dm_no == 12 && pw->snap_partner ;
+}
+
+/*==============================================================*/
+/*			A hit on dm_w for the snapback juggle's rule: the	*/
+/*			same move again makes the fighter fall faster		*/
+/*			(dm_blow_move), another one sets it back. key 0 is	*/
+/*			a hit PDS does not count, and is always another		*/
+/*			move; use says whether the hit is a new use			*/
+/*==============================================================*/
+static void pds_snap_hit( PLAYER_WORK *dm_w, const HIT_DATA *hd, Uint32 key, int use )
+{
+	Uint8 *k = dm_w->snap_fall_key ;
+
+	if( ( hd->damage_type & DM_NO_MASK ) == 12 || pds_snap_out( dm_w->pl_no ) ) dm_w->snap_fall_on = 1 ;
+	if( !dm_w->snap_fall_on ) return ;
+	if( !key || key != ( ( Uint32 )k[0] << 16 | ( Uint32 )k[1] << 8 | k[2] ) ){
+		dm_w->snap_fall_cnt = 0 ;
+		k[0] = ( Uint8 )( key >> 16 ) ;
+		k[1] = ( Uint8 )( key >> 8 ) ;
+		k[2] = ( Uint8 )key ;
+	} else if( use && dm_w->snap_fall_cnt < 255 ) dm_w->snap_fall_cnt ++ ;
+}
+
 /****************************************************************/
-/*			The combo on dm_w is over: its counts are cleared	*/
+/*			The combo on dm_w is over: its counts are cleared.	*/
+/*			keep_uses: the uses of each move stay (a doll's		*/
+/*			landing, pl_mod_combo_reset)						*/
 /****************************************************************/
-void pl_pds_combo_reset( PLAYER_WORK *dm_w )
+void pl_pds_combo_reset( PLAYER_WORK *dm_w, int keep_uses )
 {
 	if( dm_w->chain_no == CHAIN_PL && dm_w->work_no < 6 ){
-		memset( pds_victims[dm_w->work_no], 0, sizeof( pds_victims[dm_w->work_no] ) ) ;
+		if( !keep_uses ) memset( pds_victims[dm_w->work_no], 0, sizeof( pds_victims[dm_w->work_no] ) ) ;
 		memset( &pds_tech[dm_w->work_no], 0, sizeof( pds_tech[dm_w->work_no] ) ) ;
 	}
 	dm_w->pds_slot = 0 ;
@@ -319,6 +353,12 @@ void pl_pds_combo_reset( PLAYER_WORK *dm_w )
 	dm_w->pds_step = 0 ;
 	dm_w->pds_strip = 0 ;
 	dm_w->pds_tick = 0 ;
+	/* a snapback juggle goes on over the end of a combo while the point is on its way off the screen: the partner left behind can be hit again */
+	if( !dm_w->be_flag || !pds_snap_out( dm_w->pl_no ) ){
+		dm_w->snap_fall_on = 0 ;
+		dm_w->snap_fall_cnt = 0 ;
+		memset( dm_w->snap_fall_key, 0, sizeof( dm_w->snap_fall_key ) ) ;
+	}
 }
 
 /****************************************************************/
@@ -353,7 +393,7 @@ void pl_pds_on_hit( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, const HIT_DATA *hd )
 	PDS_VICTIM_SLOT *vs, *s ;
 	Uint32 key, seq ;
 	Uint8 owner, sp_type, pl_type, atck_no, kind, id, free_uses ;
-	int i, slot, n, pct, inst = 0, nml = 0 ;
+	int i, slot, n, pct, use, inst = 0, nml = 0 ;
 	Float f ;
 
 	dm_w->pds_pct = 0 ;
@@ -368,7 +408,11 @@ void pl_pds_on_hit( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, const HIT_DATA *hd )
 		if( PDS_TRACE ) host_log( "PDS f=%u techable on=%d", host_frame(), dm_w->work_no ) ;
 #endif
 	}
-	if( dm_w->chain_no != CHAIN_PL || dm_w->work_no >= 6 || ( hd->atck_kind & A_HYPER ) ) return ;
+	if( dm_w->chain_no != CHAIN_PL || dm_w->work_no >= 6 ) return ;
+	if( hd->atck_kind & A_HYPER ){
+		pds_snap_hit( dm_w, hd, 0, 0 ) ;
+		return ;
+	}
 
 	if( at_w->chain_no == CHAIN_PL && at_w->work_no < 6 ){
 		owner = at_w->work_no ;
@@ -397,7 +441,10 @@ void pl_pds_on_hit( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, const HIT_DATA *hd )
 
 	pl_type = ( owner < 6 ) ? pl_work[owner].pl_type : at_w->pl_type ;
 	atck_no = ( Uint8 )( dm_w->dm_atck_no & ATCK_NO_MASK ) ;
-	if( pds_exempt_find( pl_type, atck_no ) ) return ;
+	if( pds_exempt_find( pl_type, atck_no ) ){
+		pds_snap_hit( dm_w, hd, 0, 0 ) ;
+		return ;
+	}
 
 	opt = pds_opt_find( pl_type, atck_no ) ;
 	free_uses = ( opt && opt->free_uses ) ? opt->free_uses : nml ? PDS_FREE_USES_NML : PDS_FREE_USES ;
@@ -424,11 +471,13 @@ void pl_pds_on_hit( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, const HIT_DATA *hd )
 	s = &vs[slot] ;
 	s->key = key ;
 	s->free_uses = free_uses ;
-	if( s->last_seq != seq || s->last_owner != owner ){
+	use = s->last_seq != seq || s->last_owner != owner ;
+	if( use ){
 		s->last_seq = seq ;
 		s->last_owner = owner ;
 		if( s->cnt < 255 ) s->cnt ++ ;
 	}
+	pds_snap_hit( dm_w, hd, key, use ) ;
 	n = s->cnt ;
 	f = 100.0f ;
 	for( i = 1 ; i < n && f >= 1.0f ; i ++ ) f = f * PDS_DMG_PCT / 100.0f ;

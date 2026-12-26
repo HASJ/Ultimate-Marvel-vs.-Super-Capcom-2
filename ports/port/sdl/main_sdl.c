@@ -177,7 +177,7 @@ static void press_read(void) {
             e->skip = strncmp(rest, "p1:", 3) == 0 || strncmp(rest, "p2:", 3) == 0 ? 3 : 0;
             snprintf(e->key, sizeof e->key, "%s", rest);
             if (!timed && (strcmp(rest, "soft") == 0 || strcmp(rest, "gpu") == 0 || strcmp(rest, "minimize") == 0 ||
-                           strcmp(rest, "restore") == 0)) {
+                           strcmp(rest, "restore") == 0 || strcmp(rest, "nodraw") == 0)) {
                 press_renderer = 1;
             }
         }
@@ -1492,6 +1492,15 @@ static void renderer_press(void) {
         } else if (strcmp(e->key, "restore") == 0) {
             SDL_RestoreWindow(window);
             host_log("window: restored (MVC2_PRESS)");
+        } else if (strcmp(e->key, "nodraw") == 0) {
+            /* for the rest of the run: the game's drawing is dropped as it is asked for, so no picture can be had */
+            (void)shot_due(0);      /* reads the list */
+            if (shot_n > 0 || frame_log_hashes) {
+                host_log("nodraw: ignored, the run asks for pictures (MVC2_SHOT, or MVC2_FRAMELOG's hashes)");
+            } else {
+                rd_discard = RD_DISCARD_COUNTED;
+                host_log("nodraw: no frame is drawn from here (MVC2_PRESS)");
+            }
         }
     }
 }
@@ -1567,16 +1576,18 @@ void host_present(void) {
     SDL_Texture* t = screen;
     Uint64 start;
     int draw, gpu_work = 0;
-    if (rd_discard) {
+    if (rd_discard && rd_discard != RD_DISCARD_COUNTED) {
         rd_begin_frame();
         return;
     }
     start = SDL_GetPerformanceCounter();
     diag_at(DIAG_PRESENT);
-    draw = !skip_minimized_draw() || frame_log_hashes || shot_due(presented + 1);
+    draw = !rd_discard && (!skip_minimized_draw() || frame_log_hashes || shot_due(presented + 1));
     picture_stale = 0;
     if (draw) {
         t = draw_picture(presented + 1);
+        rd_begin_frame();
+    } else if (rd_discard) {
         rd_begin_frame();
     } else {
         picture_pending = presented + 1;
@@ -2574,6 +2585,9 @@ int main(int argc, char** argv) {
 #ifdef _WIN32
     console_read = console_start();
 #endif
+    if (checks_refused()) {     /* before the log's first line: the last run's log stays */
+        return 2;
+    }
     {
         time_t now = time(NULL);
         char when[40];

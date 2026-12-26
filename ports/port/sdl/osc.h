@@ -6,6 +6,7 @@
 
 void osc_init(void);    /* the socket, when mvc2.cfg's osc or MVC2_OSC names a host (after the start) */
 void osc_update(void);  /* after each frame of the game */
+const char* osc_fighter_name(int id);   /* by pl_type; "" for none */
 int osc_on(void);       /* sending */
 void osc_close(void);
 

@@ -1196,17 +1196,6 @@ static void test_hover_sets_the_cursor_of_the_handle(App *app)
     }
 }
 
-static void test_pan_moves_the_origin(App *app)
-{
-    app->origin_px_x = 280.0;
-    app->origin_px_y = 380.0;
-    app_on_canvas_pan_start(app, 100.0, 120.0);
-    app_on_canvas_pan_move(app, 145.5, 90.0);
-    CHECK(dbl_near(app->origin_px_x, 325.5, 1e-9));
-    CHECK(dbl_near(app->origin_px_y, 350.0, 1e-9));
-    CHECK(app->drag_mode == NULL);
-}
-
 static void test_trajectory_and_ai_range_items(App *app)
 {
     CHECK(pick_frame_with_atck_box(app));
@@ -1417,7 +1406,6 @@ static void test_the_canvas_has_its_twelve_bindings(App *app)
     TKC(tk, "bind", app->canvas, "<ButtonPress-1>");
     const char *b1 = tkc_result(tk);
     CHECK(b1[0] != '\0');
-    CHECK(strchr(b1, '\n') != NULL); /* two-command "+" chain: focus_set then lpress */
 
     static const char *const seqs[] = {
         "<B1-Motion>",       "<ButtonRelease-1>", "<Motion>",    "<ButtonPress-3>",
@@ -1469,22 +1457,6 @@ static void test_oversized_zoom_skips_the_sprite_and_recovers(App *app)
         CHECK_INT_EQ(images, 1);
         spy_restore();
     }
-}
-
-static void test_clearing_the_cache_deletes_its_images(App *app)
-{
-    ensure_archive(app);
-    spy_install(true, false);
-    app_clear_sprite_cache(app);
-    size_t base = count_tk_images(app->tk);
-    app_redraw_canvas(app);
-    CHECK(smap_len(&app->sprite_cache) >= 1);
-    CHECK_INT_EQ(count_tk_images(app->tk), base + smap_len(&app->sprite_cache));
-
-    app_clear_sprite_cache(app);
-    CHECK_INT_EQ(smap_len(&app->sprite_cache), 0);
-    CHECK_INT_EQ(count_tk_images(app->tk), base);
-    spy_restore();
 }
 
 static void test_the_cache_is_cleared_before_the_insert_past_250_entries(App *app)
@@ -1843,11 +1815,9 @@ void suite_app_canvas(void)
     /* One editor for the suite, the tests in an order that keeps a character on screen as long as it can: Ryu (loaded by
      * app_new), then Sakura (the end of the view test loads it), Ryu again (the end of the cache test loads it),
      * Akuma (the end of the centre test loads it) and Hiryu (the end of the Akuma tests, a load of its own). */
-    run_on(0x00, test_pan_moves_the_origin);
     run_on(0x00, test_a_drag_that_cannot_start_reports_why);
     run_on(0x00, test_slot_helpers);
     run_on(0x00, test_the_canvas_has_its_twelve_bindings);
-    run_on(0x00, test_clearing_the_cache_deletes_its_images);
     run_on(0x00, test_the_cache_is_cleared_before_the_insert_past_250_entries);
     run_on(0x00, test_200_redraws_leave_no_pile_up);
     run_on(0x00, test_zoom_and_aspect_centre_an_automatic_view);

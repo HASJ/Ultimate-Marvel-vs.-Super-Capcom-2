@@ -7,13 +7,14 @@ run      {runner} --reads {out} --declared {declared} --exact {parts}
 # The runner lists what each suite reads (tools/c/docs/tests.md, "What a suite reads"), and the suite is due when some of that
 # has changed. The declared ones have reads that such a list would miss, so they go by the reads lines below.
 # They start programs, whose reads nobody notes; the last line gets its pages from one.
-declared backup_git editor_data input_log measure mod_version proc runner_shares src_stage
+declared backup_git bead_push editor_data input_log measure mod_version proc runner_shares src_stage
 declared pages_changed pages_generated pages_movelists3 pages_movelists4
 declared pages_forms pages_movelists pages_routine_run
 declared app_dialogs app_jobs app_save app_test_game
 declared hit_audit                 # the module reads all of src/ with the notes suspended
 declared pl_dat_build              # it looks for a folder data/ above its scratch folder
 declared switch                    # it lists data/ and copies it by itself
+declared trace_compare             # it runs the built trace_compare
 # What the declared suites read: whole folders, too many rather than too few. VERSION is left out, as the suites that read one
 # make their own.
 reads    file:src/** file:include/** file:data/** file:docs/** file:tools/** file:ports/** file:assets/**
@@ -21,7 +22,7 @@ reads    file:README.md file:*.txt file:*.tsv
 reads    dist:disc/** dist:movelists/**
 reads    tool:tools_c_tests tool:move_editor_tests
 # programs that the suites start
-reads    tool:gen_movelists tool:measure_movelists tool:measure_cli_fixture
+reads    tool:gen_movelists tool:measure_movelists tool:measure_cli_fixture tool:trace_compare
 when     merge                     # they take minutes
 limit    900 s for all parts
 pc       alone                     # the runner itself fills the cores

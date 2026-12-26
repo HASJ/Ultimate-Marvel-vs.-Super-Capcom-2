@@ -1116,14 +1116,14 @@ static int check_all_char_states(void) {
         return 1;
     }
     api = training_api();
-    /* Negative [N/A] check: Sentinel unfly must return 0 when Ruby Heart is point char */
-    if (training_dummy_query_char_state(0, MVC2_CS_SENTINEL_UNFLY, &a, &b) != 0) {
-        return dc_fail("char_state_na", "Sentinel unfly did not return N/A on Ruby Heart");
+    /* Negative [N/A] check: Unfly must return 0 when Ruby Heart is point char */
+    if (training_dummy_query_char_state(0, MVC2_CS_UNFLY, &a, &b) != 0) {
+        return dc_fail("char_state_na", "Unfly did not return N/A on Ruby Heart");
     }
 
     if (exercise_char_state(api, 0, 0x13, MVC2_CS_RUBY_BUFF, 1, 300) != 0 ||
         exercise_char_state(api, 0, 0x13, MVC2_CS_RUBY_BUFF, 4, 300) != 0 ||
-        exercise_char_state(api, 0, 0x34, MVC2_CS_SENTINEL_UNFLY, 1, 0) != 0 ||
+        exercise_char_state(api, 0, 0x34, MVC2_CS_UNFLY, 1, 0) != 0 ||
         exercise_char_state(api, 0, 0x0a, MVC2_CS_ROGUE_BUFF, 1, 600) != 0 ||
         exercise_char_state(api, 0, 0x0a, MVC2_CS_ROGUE_BUFF, 9, 600) != 0 ||
         exercise_char_state(api, 1, 0x05, MVC2_CS_STRIDER_OUROBOROS, 1, 0) != 0 ||

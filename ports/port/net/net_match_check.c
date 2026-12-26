@@ -25,6 +25,8 @@
 #include "ggpo_glue.h"
 #include "replay.h"
 #include "replay_store.h"
+#include "playback.h"
+#include "savestate.h"
 #include "naomi_host.h"
 
 extern int rd_discard;
@@ -43,6 +45,43 @@ static int run_series(const GGPO_GLUE_OPTS* o, int max_frames, int* out_frames) 
     }
     *out_frames = f;
     return 1;
+}
+
+/* the first match's file does not play back: the replay and the series are each run again to the first check that failed,
+   and the words of the game's state they differ in are logged (STATE_DIFF lines) */
+static void log_difference(const char* path, uint32_t frame) {
+    SAVESTATE *replayed = NULL, *played = NULL;
+    GGPO_GLUE_OPTS o;
+    GGPO_GLUE_STATUS st;
+
+    if (frame == 0) return;
+    if (replay_session_open(path)) {
+        while (pb_cur() < frame && pb_step(0, 0)) {
+        }
+        replayed = savestate_alloc();
+        if (replayed != NULL && (pb_cur() != frame || !savestate_save(replayed))) {
+            savestate_free(replayed);
+            replayed = NULL;
+        }
+        replay_session_close();
+    }
+    ggpo_glue_opts_default(&o);
+    o.bot = 1;
+    o.record = 0;
+    rd_discard = 1;
+    if (replayed != NULL && ggpo_glue_start_synctest_series(3, &o, SEED)) {
+        do {
+            ggpo_glue_get_status(&st);
+        } while ((uint32_t)st.frames_run < frame && ggpo_glue_step_frame(0, 0));
+        played = savestate_alloc();
+        if (played != NULL && (uint32_t)st.frames_run == frame && savestate_save(played)) {
+            host_log("NETMATCH_CHECK: frame %u, the replay's state against the series' own:", frame);
+            savestate_diff_log(replayed, played, "netmatch", 40);
+        }
+        ggpo_glue_stop();
+    }
+    savestate_free(replayed);
+    savestate_free(played);
 }
 
 static int check_early(const char* root) {
@@ -132,6 +171,8 @@ static int check_bad_carries(void) {
         { "handicap 5", RMX(0, 5), { 5 }, 1 },
         { "stage 17", RM + 4u + 36u, { 17 }, 1 },
         { "stage 255", RM + 4u + 36u, { 255 }, 1 },
+        { "player 1's select layout 5", RM + 4u + 36u + 1u, { 5 }, 1 },
+        { "player 2's select layout 255", RM + 4u + 36u + 2u, { 255 }, 1 },
         { "a wrong version", 0, { 9 }, 1 },
         { "one byte short", 0, { 0 }, 0 },
         { "one byte too long", 0, { 0 }, -1 },
@@ -219,6 +260,7 @@ int net_match_check_cli(void) {
     for (m = 0; m < 3; m++) {
         if (!match_check_load_hdr(path[m], &h[m]) ||
             !match_check_resim("NETMATCH_CHECK", path[m], &kos[m], c[m], &c_len[m])) {
+            if (m == 0) log_difference(path[0], match_check_first_mismatch());
             goto done;
         }
         if (h[m].match_seed != ggpo_glue_match_seed(SEED, m)) {

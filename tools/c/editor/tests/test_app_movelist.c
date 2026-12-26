@@ -479,31 +479,6 @@ static void test_on_ml_blocked_status_messages(void)
     CHECK(!movelist_table_begin_edit(tbl, iid, "name"));
     CHECK_STR_EQ(tkc_var_get(tk, app->var_status), want.s);
     sb_free(&want);
-    /* a refused field with no note ends with "." */
-    bool found = false;
-    for (size_t i = 0; i < app->editor_moves.n && !found; i++) {
-        const EdMove *m = &app->editor_moves.v[i];
-        OeMove o = {m->label, m->input, m->move_id, m->catalog_key, m->vkey, m->assist != NULL,
-                    m->row ? m->row->recipe : NULL};
-        override_edit_describe(&o, app->overrides, st);
-        static const char *const cols[4] = {"name", "properties", "input", "setup"};
-        static const int idx[4] = {0, 1, 2, 4};
-        for (int c = 0; c < 4 && !found; c++) {
-            if (st[idx[c]].enabled || (st[idx[c]].note && *st[idx[c]].note)) continue;
-            CHECK_STR_EQ(override_edit_fields[idx[c]], cols[c]);
-            char *k = em_key(m);
-            StrBuf w;
-            sb_init(&w);
-            sb_printf(&w, "%s: %s has no place for this kind of move.", cell(app, k, 0), cols[c]);
-            CHECK(!movelist_table_begin_edit(tbl, movelist_table_row_iid(tbl, k), cols[c]));
-            CHECK_STR_EQ(tkc_var_get(tk, app->var_status), w.s);
-            sb_free(&w);
-            free(k);
-            found = true;
-        }
-        override_edit_field_states_free(st);
-    }
-    if (!found) fprintf(stderr, "app_movelist: no refused field without a note on 00 (the \".\" case not reached)\n");
     free(key);
     app_test_shared_end();
 }

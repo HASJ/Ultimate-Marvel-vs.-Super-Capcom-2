@@ -345,7 +345,7 @@ bool test_registry_loud(const TestDef *t, const char *part)
 
 static bool read_line(Reader *r, TestDef *t, const char *word, const char *value)
 {
-    static const char *const KINDS[] = {"check", "measurement"}, *const WHENS[] = {"change", "merge", "release"};
+    static const char *const KINDS[] = {"check", "measurement"}, *const WHENS[] = {"change", "merge", "release", "asked"};
     if (strcmp(word, "name") == 0) return set_text(r, &t->name, word, value);
     if (strcmp(word, "asks") == 0) return set_text(r, &t->asks, word, value);
     if (strcmp(word, "run") == 0) return set_text(r, &t->run, word, value);

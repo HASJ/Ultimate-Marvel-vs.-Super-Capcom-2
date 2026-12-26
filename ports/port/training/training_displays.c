@@ -822,7 +822,9 @@ static int check_replay_displays(void) {
         goto done;
     }
     replay_session_get_status(&st);
-    for (f = 0; f < st.duration_frames && fight_steps < 30; f++) {
+    /* 30 frames of the fight at least, and on to the first the meter records: it holds while everyone is idle (fm_step),
+       as the scripted players can be for the fight's first frames */
+    for (f = 0; f < st.duration_frames && (fight_steps < 30 || td_fm.slots[0].count <= 0); f++) {
         if (!replay_session_step_frame(0, 0) || !pb_ran()) {
             break;
         }

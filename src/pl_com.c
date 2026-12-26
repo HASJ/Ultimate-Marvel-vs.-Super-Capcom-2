@@ -10,8 +10,10 @@
 #include "pl1e_def.h"
 #include "pl03_def.h"
 #include "pl05_def.h"
+#include "pl2d_def.h"
 #include "pl2f_def.h"
 #include "pl_act.h"
+#include "pl_unfly.h"
 
 /* each character's least height for an air dash, in 256ths of 2.142857 */
 extern Sint16 air_dash_y_tbl[];
@@ -37,6 +39,7 @@ static Uint8 cancel_rule_flags( const PLAYER_WORK *pl_w );
 #define CANCEL_JUMP	0x01
 #define CANCEL_SJUMP	0x08
 #define CANCEL_ANY_JUMP	( CANCEL_JUMP | CANCEL_SJUMP )
+#define CANCEL_STICK_NJUMP	0x10
 static Uint8 assist_ok_ck( PLAYER_WORK *pl_w );
 static Uint8 cpu_partner_sel( PLAYER_WORK *pl_w );
 static Uint8 cpu_snapback_sel( PLAYER_WORK *pl_w );
@@ -65,6 +68,7 @@ static Uint8 com_hold_release( PLAYER_WORK *pl_w, Uint16 *com, COM_WORK *cw, Uin
 static Uint8 com_hold_retry( PLAYER_WORK *pl_w, Uint16 *com, COM_WORK *cw, Uint16 sw );
 static Uint8 com_sw_ok( PLAYER_WORK *pl_w, Uint16 *com, COM_WORK *cw, Uint16 sw );
 static Uint8 com_ok( PLAYER_WORK *pl_w, Uint16 *com, COM_WORK *cw, Uint16 sw );
+static Uint8 sp_ok_common_ck( PLAYER_WORK *pl_w, int allow_fly_screen );
 static Uint8 sp_ok_cut_ck( PLAYER_WORK *pl_w );
 static void com_timer_set( PLAYER_WORK *pl_w, COM_WORK *cw );
 static int cpu_renda_ck( PLAYER_WORK *pl_w );
@@ -368,8 +372,10 @@ Uint8 pl_sjump_ck( PLAYER_WORK *pl_w )
 {
 	COM_WORK *cw = &pl_w->sjump_w ;
 	Uint16 sw ;
+	Uint8 stick_njump ;
 
 	if( pl_w->routine_1 != PL_NORM ) return sjump_ukemi_ck( pl_w ) ;
+	stick_njump = ( Uint8 )( pl_w->hit_flag && !( pl_w->hit_flag & HR_GUARD ) && ( cancel_rule_flags( pl_w ) & CANCEL_STICK_NJUMP ) ) ;
 	if( !pl_w->hit_stop ){
 		/* a super jump input made in the hitstop of a move with a custom jump cancel is kept for the frame the hitstop
 		   ends, when the cancel can first come out (pl_sjump_set) */
@@ -384,14 +390,18 @@ Uint8 pl_sjump_ck( PLAYER_WORK *pl_w )
 #endif
 		cw->step = 0 ;
 		cw->ok_flag = 2 ;
+		cw->sw = 0 ;
 		return 1 ;
 	}
 #endif
 	if( host_sjump_now( pl_w ) || action_pair_ck( pl_w, KEY_KICK ) ){
 		cw->step = 0 ;
 		cw->ok_flag = 2 ;
+		cw->sw = KEY_KICK ;
 		return 1 ;
 	}
+	/* the stick finished a super jump input on the frame the move hit: it would come out when the hitstop ends */
+	if( stick_njump && cw->ok_flag == 2 && cw->sw == KEY_UP ) cw->ok_flag = 0 ;
 	if( !cw->step ){
 		if( pl_w->pl_sw_now & KEY_DOWN ){
 			cw->step = 1 ;
@@ -405,7 +415,9 @@ Uint8 pl_sjump_ck( PLAYER_WORK *pl_w )
 	}
 	if( !( pl_w->pl_sw_now & KEY_UP ) ) return 0 ;
 	cw->step = 0 ;
+	if( stick_njump ) return 0 ;	/* up gives the normal jump (pl_cancel_jump_ck); the down still counts for an up after the move */
 	cw->ok_flag = 2 ;
+	cw->sw = KEY_UP ;
 	return 1 ;
 }
 
@@ -436,7 +448,9 @@ static Uint8 sjump_ukemi_ck( PLAYER_WORK *pl_w )
 }
 
 /* Custom per-move cancel overrides (bit 0: Jump, bit 1: Special, bit 2: Hyper, bit 3: Super Jump only: the jump cancel's
-   super jump on a super jump input, with no normal jump on up alone) */
+   super jump on a super jump input, with no normal jump on up alone, bit 4: with bit 0, for a crouching normal: once the
+   move has hit, unguarded, and until it ends, the stick's down then up is not a super jump input, so up gives the normal
+   jump; KK still super jumps) */
 typedef struct CANCEL_RULE {
 	Uint8 pl_type;
 	Uint8 act_kind;	/* 0 = atck_no, 1 = pl_sp_type */
@@ -952,6 +966,7 @@ cpu :
 		Sint8 extra = -1 ;
 		if( excal_assist ) cost += 29 ;
 		else if( throw_assist || pl_w->act_st == N_SPECIAL ) cost += 36 ;
+		if( pl_w->unfly_on ) cost += UNFLY_ASSIST_COST ;
 		if( !pl_w->cpu_flag ){
 			Uint16 dir = latched_dir ? latched_dir : live_dir ;
 			assist_dir_latched[pl_w->pl_no][slot] = 0 ;
@@ -1051,13 +1066,12 @@ Uint8 pl_assist_ck( PLAYER_WORK *pl_w )
 static Uint16 com_vcounter[] = { 3, COM_GROUND | COM_CUT, 0x007d, 0, KEY_BACK, KEY_DOWN | KEY_BACK, KEY_DOWN, KEY_ASSIST } ;
 
 /*==============================================================*/
-static int vcounter_ck( PLAYER_WORK *pl_w, int no )
+static int vcounter_ck( PLAYER_WORK *pl_w )
 {
 	Uint8 tm ;
 
 	if( pl_w->act_st != N_GUARD ) return 0 ;
 	if( vs_sys_work.vs_st >= VS_END_WAIT ) return 0 ;
-	if( vs_sys_work.team_w[pl_w->pl_no][no]->vital_red_wait ) return 0 ;
 	if( vs_sys_work.be_cnt[pl_w->pl_no] != 1 ) return 0 ;
 	if( !com_nml_ck( pl_w, com_vcounter, &pl_w->vcounter_w ) ) return 0 ;
 	if( !*pl_w->gauge_level ) return 0 ;
@@ -1067,9 +1081,9 @@ static int vcounter_ck( PLAYER_WORK *pl_w, int no )
 	else tm = 2 ;
 	if( !vs_sys_work.team_w[pl_w->pl_no][tm]->vital_new ){
 		tm ^= 3 ;
-		if( vs_sys_work.team_w[pl_w->pl_no][tm]->vital_red_wait ) return 0 ;
 		if( !vs_sys_work.team_w[pl_w->pl_no][tm]->vital_new ) return 0 ;
 	}
+	if( vs_sys_work.team_w[pl_w->pl_no][tm]->vital_red_wait ) return 0 ;	/* the partner who comes in, not always the first */
 	pl_w->hit_stop = 0 ;
 	pl_w->partner_no = tm ;
 	pl_w->change_type = 4 ;
@@ -1083,7 +1097,7 @@ static int vcounter_ck( PLAYER_WORK *pl_w, int no )
 /****************************************************************/
 Uint8 pl_vcounter_ck( PLAYER_WORK *pl_w )
 {
-	if( vcounter_ck( pl_w, 1 ) ) return 1 ;
+	if( vcounter_ck( pl_w ) ) return 1 ;
 	return 0 ;
 }
 
@@ -1100,7 +1114,9 @@ int pl_snapback_ck( PLAYER_WORK *pl_w )
 	if( pl_w->cpu_flag ) no = cpu_snapback_sel( pl_w ) ;
 	else if( pl_w->snapback_w.sw & 0x0080 ) no = 1 ;
 	else no = 2 ;
-	pl_w->atck_level = no ;
+	if( !*pl_w->gauge_level ) return 0 ;	/* before the writes: a refused snapback leaves the move under way as it is */
+	pl_w->snap_no = no ;
+	pl_w->atck_level = 1 ;	/* the heavy version with either button: only 0 and 1 index the moves' tables */
 	return 1 ;
 }
 
@@ -1150,7 +1166,8 @@ static Uint8 com_nml_start( PLAYER_WORK *pl_w, Uint16 *com, COM_WORK *cw )
 {
 	cw->cnt = 0 ;
 	if( ( pl_w->pl_sw_new & KEY_LEVER ) == com[4] ){
-		com_timer_set( pl_w, cw ) ;
+		if( com[1] & COM_FIX_TIME ) cw->timer = 15 + COM_TIME_ADD( pl_w ) ;	/* and no Rnd(): see COM_FIX_TIME */
+		else com_timer_set( pl_w, cw ) ;
 		cw->step = 1 ;
 		cw->cnt = 1 ;
 	}
@@ -1162,7 +1179,8 @@ static Uint8 com_nml_lever( PLAYER_WORK *pl_w, Uint16 *com, COM_WORK *cw )
 {
 	if( -- cw->timer <= 0 ) return cw->step = 0 ;
 	if( ( pl_w->pl_sw_new & KEY_LEVER ) == com[cw->cnt + 4] ){
-		com_timer_set( pl_w, cw ) ;
+		if( com[1] & COM_FIX_TIME ) cw->timer = 15 + COM_TIME_ADD( pl_w ) ;	/* and no Rnd(): see COM_FIX_TIME */
+		else com_timer_set( pl_w, cw ) ;
 		if( ++ cw->cnt == com[0] ){
 			if( com[1] & COM_NO_SW ) return com_ok( pl_w, com, cw, pl_w->pl_sw_new ) ;
 			cw->step = 2 ;
@@ -1260,20 +1278,30 @@ static Uint8 com_tame_release( PLAYER_WORK *pl_w, Uint16 *com, COM_WORK *cw )
 /*==============================================================*/
 static Uint8 com_tame_lever( PLAYER_WORK *pl_w, Uint16 *com, COM_WORK *cw )
 {
+	Uint16 sw ;
+
 	if( -- cw->timer <= 0 ) return cw->step = 0 ;
-	if( com[5] == 0x0800 ){
-		if( pl_w->pl_sw_new != com[5] ) return 0 ;
+	if( com[5] == KEY_FORWARD ){	/* so are down-forward and up-forward */
+		sw = pl_w->pl_sw_new & ~KEY_DOWN ;
+		/* with up-forward the buttons may come on the same frame, as for an up charge: the jump leaves no time after */
+		if( sw & KEY_UP ) sw &= ~( KEY_UP | KEY_BUTTON ) ;
+		if( sw != com[5] ) return 0 ;
 	} else {
 		if( !( pl_w->pl_sw_new & com[5] ) ) return 0 ;
 	}
 	cw->step ++ ;
 	cw->timer = 15 + COM_TIME_ADD( pl_w ) ;
+	cw->cnt = pl_w->pl_sw_new != com[5] ;	/* read with a diagonal: see com_tame_sw */
 	return com_tame_sw( pl_w, com, cw ) ;
 }
 
 /*==============================================================*/
 static Uint8 com_tame_sw( PLAYER_WORK *pl_w, Uint16 *com, COM_WORK *cw )
 {
+	if( com[5] == KEY_FORWARD && cw->cnt && pl_w->pl_sw_new == com[5] ){	/* rolled on to forward: the button's time counts from there */
+		cw->cnt = 0 ;
+		cw->timer = 15 + COM_TIME_ADD( pl_w ) ;
+	}
 	if( -- cw->timer <= 0 ) return cw->step = 0 ;
 	if( pl_w->pl_sw_new & com[6] ) return com_ok( pl_w, com, cw, pl_w->pl_sw_new & com[6] ) ;
 	return 0 ;
@@ -1564,7 +1592,7 @@ static Uint8 com_ok( PLAYER_WORK *pl_w, Uint16 *com, COM_WORK *cw, Uint16 sw )
 		} else if( attr & COM_HYPER ){
 			if( !sp_ok_hyper_ck( pl_w ) ) return 0 ;
 		} else {
-			if( !sp_ok_ck( pl_w ) ) return 0 ;
+			if( !sp_ok_common_ck( pl_w, pl_w->pl_type == PL_SHUMA_GORATH && pl2d_finisher_ck( pl_w, com[2] ) ) ) return 0 ;
 		}
 	}
 	if( ( attr & COM_AIR ) && pl_w->pl_stance != STANCE_AIR ) return 0 ;
@@ -1590,17 +1618,22 @@ static Sint8 com_time_tbl[32] = {
 static Uint8 sp_ok_common_ck( PLAYER_WORK *pl_w, int allow_fly_screen )
 {
 	Uint8 custom_sp = ( Uint8 )( cancel_rule_flags( pl_w ) & 0x02 ) ;
-	Uint8 akuma_sp = ( Uint8 )( pl_w->pl_type == PL_AKUMA && pl_w->act_st == N_SPECIAL ? pl1e_sp_cancel_ck( pl_w ) : 0 ) ;
+	Uint8 own_sp = 0 ;	/* a character's own windows: Akuma's (src/s_pl1e.c), Shuma-Gorath's (src/s_pl2d.c) */
 
+	if( pl_w->act_st == N_SPECIAL ){
+		if( pl_w->pl_type == PL_AKUMA ) own_sp = pl1e_sp_cancel_ck( pl_w ) ;
+		else if( pl_w->pl_type == PL_SHUMA_GORATH ) own_sp = pl2d_sp_cancel_ck( pl_w ) ;
+	}
+	if( pl_w->act_st == N_NML_ATCK && pl_w->pl_type == PL_SHUMA_GORATH ) own_sp = pl2d_sp_cancel_ck( pl_w ) ;	/* his dive */
 	if( pl_w->sp_ng_timer ) return 0 ;
 	if( pl_w->atck_ng_timer ) return 0 ;
 	if( ( pl_w->act_st == N_GUARD || pl_w->act_st == N_AIR_GUARD ) && pl_w->guard_timer ) return 0 ;
-	if( !custom_sp && akuma_sp != 2 && ( pl_w->cg_atck_flag & CG_ATCK_NG ) ) return 0 ;
+	if( !custom_sp && own_sp != 2 && ( pl_w->cg_atck_flag & CG_ATCK_NG ) ) return 0 ;
 	if( pl_w->routine_1 != PL_NORM ) return 0 ;
 	if( pl_w->act_st == N_SPECIAL ){
 		if( custom_sp && ( pl_w->hit_flag || pl_w->cancel_timer > 0 ) ){
 			/* custom special-cancellable special move */
-		} else if( !akuma_sp ) return 0 ;	/* Akuma's own windows (s_pl1e.c) */
+		} else if( !own_sp ) return 0 ;
 	}
 	if( pl_w->act_st == N_CHANGE ) return 0 ;
 	if( !allow_fly_screen && pl_w->target_w->fly_screen_flag ) return 0 ;

@@ -889,9 +889,11 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     {
         "hd_unk1a1",
         "The last byte of HIT_DATA (unk_1a[1], ex_flag in include/pl_data.h): this fork's extra rules. Bit 0x01 is "
-        "EX_PULL, set by the 'Pull on Grounded Hit/Block' box (which wins over this box's bit 0); the other bits are "
-        "not read. The Abyss's rows hold other bytes here, so an Abyss attacker's are not read.\n"
-        "Read by: src/pl_dmg.c:dm_back_move",
+        "EX_PULL, set by the 'Pull on Grounded Hit/Block' box (which wins over this box's bit 0). Bit 0x02 is "
+        "EX_DOWN_LOCK: the knockdown lasts all of the down time (sleep_time), mashing does not shorten it. Bit 0x04 "
+        "is EX_DOWN_HEAVY: only a hyper combo or a hit with bit 0x08, EX_LIFT_HEAVY, lifts one who lies in it. The other "
+        "bits are not read. The Abyss's rows hold other bytes here, so an Abyss attacker's are not read.\n"
+        "Read by: src/pl_dmg.c:dm_back_move, src/pl_dmg.c:dm_data_set",
     },
     {
         "hd_pull",

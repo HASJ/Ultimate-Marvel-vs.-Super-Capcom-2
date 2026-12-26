@@ -46,7 +46,8 @@ _Static_assert(sizeof(MVC2_MATCH_INFO) == 39, "MVC2_MATCH_INFO never changes (se
 
 /* the state a local versus match carries in from the one before it, which a canonical start would lose: the options
    (round time, speed, the button config), each side's versus record (wins, losses, draws, the wins in a row), and a
-   rematch picked at the prompt after the fight (the last select's teams and stage). The game owns the bytes; the host stores them in the replay and gives them back after the same canonical start */
+   rematch picked at the prompt after the fight (the last select's teams and stage), and how each side's cursor moves over
+   the select. The game owns the bytes; the host stores them in the replay and gives them back after the same canonical start */
 #define MVC2_CARRY_MAX 128
 
 typedef struct MVC2_MATCH_API {

@@ -13,6 +13,10 @@ cmake_minimum_required(VERSION 3.21)
 file(TOUCH ${CMAKE_BINARY_DIR}/CMakeFiles/configure_started)
 project(mvc2_ports C)
 
+# compile through ccache, when there is one
+get_filename_component(MVC2_CCACHE_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/.. ABSOLUTE)
+include(${CMAKE_CURRENT_SOURCE_DIR}/port/cmake/ccache.cmake)
+
 # the mod's training mode, netplay and measurement harness are built and tested on Windows only, so the 3DS, the PSP
 # and the Linux ARM ports are switched off: their sources and conditions stay, and this option builds them again
 option(MVC2_OTHER_PORTS "build the 3DS, PSP or Linux ARM port anyway (unsupported: the mod is built and tested on Windows only)" OFF)
@@ -708,8 +712,11 @@ function(mvc2_program NAME)
                 if(module IN_LIST FMAC_STEMS)
                     set(HDRS ${FMAC_HEADERS})
                 endif()
+                # the copy names its source in its first line, from the build folder: the same text in every checkout, so
+                # that ccache knows it
+                file(RELATIVE_PATH from_here ${CMAKE_CURRENT_BINARY_DIR} ${from})
                 add_custom_command(OUTPUT ${OUT}/fmac/${module}.c
-                    COMMAND Python3::Interpreter ${PORT}/tools/fmac.py rewrite ${SITES} ${from} ${OUT}/fmac/${module}.c
+                    COMMAND Python3::Interpreter ${PORT}/tools/fmac.py rewrite ${SITES} ${from_here} ${OUT}/fmac/${module}.c
                             --symbols=${MAP} ${EDITS}
                     DEPENDS ${from} ${HDRS} ${SITES} ${EDITS} ${MAP} ${PORT}/tools/fmac.py)
                 if(NOT module STREQUAL stem)
@@ -841,17 +848,21 @@ if(NOT PSP AND NOT NINTENDO_3DS AND NOT MVC2_MISTER)
                                     ${PORT}/nl/fight_hud_smoke.c ${PORT}/nl/fight_hud_aura.c)
     # it makes a picture anew in each frame that shows it: no part of the match, so its sums may be rounded any way
     set_source_files_properties(${PORT}/nl/fight_hud_aura.c PROPERTIES COMPILE_OPTIONS "-O3;-ffast-math")
+    # which select screen and theme were chosen, and the new screens' drawing, whose layers and motion are no part of the
+    # game's state: held when the game starts again
+    target_sources(mvc2_sys PRIVATE ${PORT}/nl/select_choice.c ${PORT}/nl/select_draw.c ${PORT}/nl/select_sheet.c
+                                    ${PORT}/nl/select_ribbon.c ${PORT}/nl/select_globe.c ${PORT}/nl/select_spread.c ${PORT}/nl/select_reels.c)
     target_include_directories(mvc2_sys PRIVATE ${GEN})
     # the paintings, with their thread and what it made: kept too, as the thread may be at work then
-    target_sources(mvc2_sys PRIVATE ${PORT}/nl/nl_painting_art.c)
-    set_source_files_properties(${PORT}/nl/nl_painting_art.c PROPERTIES COMPILE_OPTIONS -O3)
+    target_sources(mvc2_sys PRIVATE ${PORT}/nl/nl_painting_art.c ${PORT}/nl/select_art.c)
+    set_source_files_properties(${PORT}/nl/nl_painting_art.c ${PORT}/nl/select_art.c PROPERTIES COMPILE_OPTIONS -O3)
     if(MVC2_SDL3)
         target_compile_definitions(mvc2_sys PRIVATE RD_SDL3)
         target_link_libraries(mvc2_sys PRIVATE SDL3::SDL3)
     else()
         target_link_libraries(mvc2_sys PRIVATE SDL2::SDL2)
     endif()
-    target_compile_definitions(dc_game PRIVATE MVC2_FIGHT_HUD)
+    target_compile_definitions(dc_game PRIVATE MVC2_FIGHT_HUD MVC2_SELECT_LOOK)
 endif()
 # libchdr (port/ext/libchdr), for a disc image in a CHD: its codecs, with dr_flac, and its own LZMA, miniz and zstd;
 # only the sectors' data is read, so no ECC, subcode or CRC
@@ -1258,7 +1269,10 @@ endif()
 # end of every full build and only when it changed. It lists files of one repository, by one clock: not for a
 # decompilation or a build folder elsewhere
 cmake_path(IS_PREFIX GAME ${CMAKE_BINARY_DIR} NORMALIZE BUILD_IN_GAME)
-if(PORT_BUILD_INPUTS_EXE AND TARGET mvc2_dc_patch AND GAME STREQUAL DEFAULT_DECOMP AND BUILD_IN_GAME)
+# nor with a compiler launcher given from outside (CI's): such a build has no list, and mvc2_test records nothing about it.
+# The ccache of port/cmake/ccache.cmake is known to the list, which leaves it out
+if(PORT_BUILD_INPUTS_EXE AND TARGET mvc2_dc_patch AND GAME STREQUAL DEFAULT_DECOMP AND BUILD_IN_GAME
+        AND (NOT CMAKE_C_COMPILER_LAUNCHER OR MVC2_CCACHE_PROGRAM))
     add_custom_target(mvc2_build_inputs ALL
         COMMAND ${PORT_BUILD_INPUTS_EXE} --root ${GAME} --build ${CMAKE_BINARY_DIR}
                 --patch-id ${GEN}/patch_api/patch_id.txt --out ${CMAKE_BINARY_DIR}/build_inputs.txt
@@ -1295,15 +1309,21 @@ function(install_data_made FOLDER BUILT)
     game_data_line(M ${FOLDER}/${NAME} ${BUILT} ${ARGN})
 endfunction()
 
-# the fighters' paintings for the hyper cut-in, the tag freeze, the team hyper and the life bars, packed from their colour
-# maps (assets/portraits/maps/v2), the frames and the glow (assets/portraits/cutin) under the names the port reads; one
-# packed again only when its own map, the frames or the packer changed
+# the fighters' paintings (PLxx.PNT) and shouting drawings (PLxxS.PNT) for the game's pictures of them, packed from their
+# colour maps (assets/portraits/maps/v2 and assets/portraits/shout), the frames and the glow (assets/portraits/cutin)
+# under the names the port reads; one packed again only when its own map, the frames or the packer changed. A drawing
+# whose map (its .lut) is not there is left out: the port shows that fighter's painting in its places
+# The new select screens have each painting in its own colours too (PLxx.PNO, from assets/portraits), and the sheets of
+# the small ones and the faces (SELECT.PNS)
 if(NOT NINTENDO_3DS AND NOT PSP AND NOT MVC2_MISTER)
     set(PAINT_MAPS ${GAME}/assets/portraits/maps/v2)
+    set(PAINT_SHOUT ${GAME}/assets/portraits/shout)
+    set(PAINT_FIXED ${GAME}/assets/portraits/maps/fixed.json)
     set(PAINT_CUTIN ${GAME}/assets/portraits/cutin)
     set(PAINT_OUT ${CMAKE_BINARY_DIR}/paintings)
     set(PAINT_FILES ${PAINT_OUT}/GLOW.PNT)
     set(PAINT_PACKER ${GAME}/tools/c/cmd/paint_pack.c)
+    set(PAINT_PICTURE ${PORT}/nl/nl_picture.h)
     install_data_made(paintings ${PAINT_OUT}/GLOW.PNT ${PAINT_CUTIN}/glow.png ${PAINT_CUTIN}/glow_team.png ${PAINT_PACKER})
     file(MAKE_DIRECTORY ${PAINT_OUT})
     add_custom_command(OUTPUT ${PAINT_OUT}/GLOW.PNT
@@ -1312,7 +1332,7 @@ if(NOT NINTENDO_3DS AND NOT PSP AND NOT MVC2_MISTER)
         COMMENT "Packing the pictures' glow" VERBATIM)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${PAINT_MAPS}/roster.json)
     file(READ ${PAINT_MAPS}/roster.json PAINT_ROSTER)
-    file(GLOB PAINT_SECTIONS CONFIGURE_DEPENDS ${PAINT_MAPS}/*.sections.lut)
+    file(GLOB PAINT_LUTS CONFIGURE_DEPENDS ${PAINT_MAPS}/*.sections.lut ${PAINT_SHOUT}/*.lut)
     string(JSON PAINT_LAST LENGTH "${PAINT_ROSTER}")
     math(EXPR PAINT_LAST "${PAINT_LAST} - 1")
     foreach(_I RANGE ${PAINT_LAST})
@@ -1320,17 +1340,54 @@ if(NOT NINTENDO_3DS AND NOT PSP AND NOT MVC2_MISTER)
         file(READ ${PAINT_MAPS}/${_NAME}.json _MAP)
         string(JSON _ID GET "${_MAP}" id)
         string(TOUPPER ${_ID} _ID)
-        set(_IN ${PAINT_MAPS}/${_NAME}.json ${PAINT_MAPS}/${_NAME}.lut)
-        if(${PAINT_MAPS}/${_NAME}.sections.lut IN_LIST PAINT_SECTIONS)
-            list(APPEND _IN ${PAINT_MAPS}/${_NAME}.sections.lut)
-        endif()
-        add_custom_command(OUTPUT ${PAINT_OUT}/PL${_ID}.PNT
-            COMMAND ${PORT_PAINT_PACK_EXE} fighter ${PAINT_MAPS} ${_NAME} ${PAINT_CUTIN}/frames.json ${PAINT_CUTIN}/life.json ${PAINT_OUT}/PL${_ID}.PNT
-            DEPENDS ${_IN} ${PAINT_CUTIN}/frames.json ${PAINT_CUTIN}/life.json mvc2_port_generators ${PORT_PAINT_PACK_EXE}
-            COMMENT "Packing the painting of ${_NAME}" VERBATIM)
-        list(APPEND PAINT_FILES ${PAINT_OUT}/PL${_ID}.PNT)
-        install_data_made(paintings ${PAINT_OUT}/PL${_ID}.PNT ${PAINT_MAPS}/${_NAME}.json ${PAINT_MAPS}/${_NAME}.lut
-            ${PAINT_MAPS}/${_NAME}.sections.lut ${PAINT_CUTIN}/frames.json ${PAINT_CUTIN}/life.json ${PAINT_PACKER})
+        foreach(_KIND "" S)
+            if(_KIND STREQUAL S)
+                set(_FROM ${PAINT_SHOUT})
+                set(_FRAMES ${PAINT_CUTIN}/shout.json)
+                if(NOT ${_FROM}/${_NAME}.lut IN_LIST PAINT_LUTS)
+                    continue()
+                endif()
+            else()
+                set(_FROM ${PAINT_MAPS})
+                set(_FRAMES ${PAINT_CUTIN}/frames.json ${PAINT_CUTIN}/life.json)
+            endif()
+            set(_IN ${_FROM}/${_NAME}.json ${_FROM}/${_NAME}.lut)
+            if(${_FROM}/${_NAME}.sections.lut IN_LIST PAINT_LUTS)
+                list(APPEND _IN ${_FROM}/${_NAME}.sections.lut)
+            endif()
+            set(_FILE ${PAINT_OUT}/PL${_ID}${_KIND}.PNT)
+            add_custom_command(OUTPUT ${_FILE}
+                COMMAND ${PORT_PAINT_PACK_EXE} fighter ${_FROM} ${_NAME} ${PAINT_FIXED} ${_FRAMES} ${_FILE}
+                DEPENDS ${_IN} ${PAINT_FIXED} ${_FRAMES} mvc2_port_generators ${PORT_PAINT_PACK_EXE}
+                COMMENT "Packing PL${_ID}${_KIND}.PNT, ${_NAME}" VERBATIM)
+            list(APPEND PAINT_FILES ${_FILE})
+            install_data_made(paintings ${_FILE} ${_FROM}/${_NAME}.json ${_FROM}/${_NAME}.lut
+                ${_FROM}/${_NAME}.sections.lut ${_FRAMES} ${PAINT_FIXED} ${PAINT_PACKER})
+        endforeach()
+        set(_PNG ${GAME}/assets/portraits/${_NAME}.png)
+        add_custom_command(OUTPUT ${PAINT_OUT}/PL${_ID}.PNO
+            COMMAND ${PORT_PAINT_PACK_EXE} original ${PAINT_MAPS} ${_NAME} ${_PNG} ${PAINT_OUT}/PL${_ID}.PNO
+            DEPENDS ${PAINT_MAPS}/${_NAME}.json ${PAINT_MAPS}/${_NAME}.lut ${_PNG} mvc2_port_generators ${PORT_PAINT_PACK_EXE}
+            COMMENT "Packing the painting of ${_NAME} in its own colours" VERBATIM)
+        list(APPEND PAINT_ALL ${PAINT_MAPS}/${_NAME}.json ${PAINT_MAPS}/${_NAME}.lut ${_PNG})
+        list(APPEND PAINT_FILES ${PAINT_OUT}/PL${_ID}.PNO)
+        install_data_made(paintings ${PAINT_OUT}/PL${_ID}.PNO ${PAINT_MAPS}/${_NAME}.json ${PAINT_MAPS}/${_NAME}.lut ${_PNG}
+            ${PAINT_PACKER} ${PAINT_PICTURE})
+    endforeach()
+    add_custom_command(OUTPUT ${PAINT_OUT}/SELECT.PNS
+        COMMAND ${PORT_PAINT_PACK_EXE} select ${PAINT_MAPS} ${GAME}/assets/portraits ${PAINT_CUTIN}/frames.json
+                ${PAINT_CUTIN}/looks_right.json ${PAINT_OUT}/SELECT.PNS
+        DEPENDS ${PAINT_ALL} ${PAINT_MAPS}/roster.json ${PAINT_CUTIN}/frames.json ${PAINT_CUTIN}/looks_right.json
+                mvc2_port_generators ${PORT_PAINT_PACK_EXE}
+        COMMENT "Packing the select screens' small paintings and faces" VERBATIM)
+    list(APPEND PAINT_FILES ${PAINT_OUT}/SELECT.PNS)
+    install_data_made(paintings ${PAINT_OUT}/SELECT.PNS ${PAINT_ALL} ${PAINT_MAPS}/roster.json ${PAINT_CUTIN}/frames.json
+        ${PAINT_CUTIN}/looks_right.json ${PAINT_PACKER} ${PAINT_PICTURE})
+    # the select screens' layers, baked beforehand (tools/select_bake)
+    file(GLOB SELECT_SHEETS CONFIGURE_DEPENDS ${GAME}/tools/select_bake/selects/*.SEL)
+    foreach(_SEL ${SELECT_SHEETS})
+        get_filename_component(_NAME ${_SEL} NAME)
+        install_data_copy(selects ${_NAME} ${_SEL})
     endforeach()
     add_custom_target(mvc2_paintings ALL DEPENDS ${PAINT_FILES})
 endif()
@@ -1420,7 +1477,7 @@ if(WIN32 AND NOT NINTENDO_3DS AND NOT PSP)
             file(GLOB _DAT_CHARS \"${GAME}/data/char_??.c\")
             list(SORT _DAT_CHARS)
             set(_DAT_SEEN 0)
-            set(_DAT_WRITTEN 0)
+            set(_DAT_ARGS)
             foreach(_DAT_CHAR IN LISTS _DAT_CHARS)
                 get_filename_component(_DAT_NAME \"\${_DAT_CHAR}\" NAME_WE)
                 string(REGEX REPLACE \"^char_\" \"\" _DAT_ID \"\${_DAT_NAME}\")
@@ -1428,20 +1485,34 @@ if(WIN32 AND NOT NINTENDO_3DS AND NOT PSP)
                 if(_DAT_ID STREQUAL \"18\" OR _DAT_ID STREQUAL \"19\" OR _DAT_ID STREQUAL \"1a\")
                     continue()
                 endif()
-                execute_process(
-                    COMMAND \"\${_DAT_EXE}\" --char \"\${_DAT_ID}\" --root \"${GAME}\" --disc \"\${CMAKE_INSTALL_PREFIX}/disc\"
-                    RESULT_VARIABLE _DAT_RC OUTPUT_VARIABLE _DAT_OUT)
-                if(NOT _DAT_RC EQUAL 0)
-                    message(FATAL_ERROR \"char_dat_build --char \${_DAT_ID} failed with \${_DAT_RC}\")
-                endif()
+                list(APPEND _DAT_ARGS --char \"\${_DAT_ID}\")
                 math(EXPR _DAT_SEEN \"\${_DAT_SEEN} + 1\")
-                string(FIND \"\${_DAT_OUT}\" \"(written)\" _DAT_POS)
-                if(NOT _DAT_POS EQUAL -1)
-                    math(EXPR _DAT_WRITTEN \"\${_DAT_WRITTEN} + 1\")
-                    string(STRIP \"\${_DAT_OUT}\" _DAT_OUT)
-                    message(STATUS \"\${_DAT_OUT}\")
-                endif()
             endforeach()
+            # all of them in one run: a start of the program for each is most of the install on a busy PC
+            set(_DAT_OUT)
+            if(_DAT_SEEN)
+                execute_process(
+                    COMMAND \"\${_DAT_EXE}\" \${_DAT_ARGS} --root \"${GAME}\" --disc \"\${CMAKE_INSTALL_PREFIX}/disc\"
+                    RESULT_VARIABLE _DAT_RC OUTPUT_VARIABLE _DAT_OUT)
+            else()
+                set(_DAT_RC 0)
+            endif()
+            string(REPLACE \";\" \"<semicolon>\" _DAT_OUT \"\${_DAT_OUT}\")      # a line may hold them, and a list splits there
+            string(REGEX MATCHALL \"[^\\r\\n]*\\\\(written\\\\)\" _DAT_LINES \"\${_DAT_OUT}\")
+            list(LENGTH _DAT_LINES _DAT_WRITTEN)
+            foreach(_DAT_LINE IN LISTS _DAT_LINES)
+                string(REPLACE \"<semicolon>\" \";\" _DAT_LINE \"\${_DAT_LINE}\")
+                message(STATUS \"\${_DAT_LINE}\")
+            endforeach()
+            if(NOT _DAT_RC EQUAL 0)
+                message(FATAL_ERROR \"char_dat_build failed with \${_DAT_RC}: its message above says why\")
+            endif()
+            # a line for each: an older program takes the last character alone
+            string(REGEX MATCHALL \"PL[0-9A-F][0-9A-F]_DAT[.]BIN: \" _DAT_LINES \"\${_DAT_OUT}\")
+            list(LENGTH _DAT_LINES _DAT_SAID)
+            if(NOT _DAT_SAID EQUAL _DAT_SEEN)
+                message(FATAL_ERROR \"char_dat_build checked \${_DAT_SAID} of \${_DAT_SEEN} characters: build tools/c first, it is older than this checkout\")
+            endif()
             message(STATUS \"character data: \${_DAT_SEEN} characters checked, \${_DAT_WRITTEN} rebuilt\")
         endif()
     ")

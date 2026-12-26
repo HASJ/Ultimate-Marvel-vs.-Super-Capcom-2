@@ -38,7 +38,7 @@ static const struct {
     ModeMove moves[3];
     size_t n;
 } MODES[] = {
-    {0x01, "mecha", {{"sp_vodka", "mecha"}, {"sp_blizzard", "mecha"}, {"sp_banish", "normal"}}, 3},
+    {0x01, "mecha", {{"sp_vodka", "mecha"}, {"sp_blizzard", "mecha"}}, 2},
     {0x14, "giant", {{"sp_enou", "giant"}, {"sp_enou_auto", "giant"}}, 2},
     {0x22, "dark", {{"sp_dshinkuu", "dark"}, {"sp_shungoku", "dark"}}, 2},
     {0x37, "burning", {{"sp_shine", "burning"}}, 1},
@@ -152,7 +152,6 @@ static void test_the_app_previews_a_mode_only_move_in_the_mode_palette(void)
         CHECK_INT_EQ(want, 1);
         for (size_t m = 0; m < MODES[c].n; m++) {
             const ModeMove *mm = &MODES[c].moves[m];
-            if (strcmp(mm->form, MODES[c].fid)) continue;
             /* the model, as the Python picks it */
             app_set_form(app, 0);
             const EdMove *em = NULL;

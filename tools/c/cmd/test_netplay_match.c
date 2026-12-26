@@ -118,7 +118,7 @@ static bool pair_start(Pair *p, int side, char **err)
     const char *base[] = {"--p2p", sidestr, port, peer, "--net-bot", "--delay", "1", "--match-seed", "0x2468ACE1",
                           "--net-name", p->names[i], "--record", rec};
     const char **args = util_xcalloc(N(base) + p->nextra[i], sizeof *args);
-    const char **env = util_xcalloc(4 + 2 * p->nenv[i], sizeof *env);
+    const char **env = util_xcalloc(6 + 2 * p->nenv[i], sizeof *env);
     size_t ne = 0;
     bool ok;
     memcpy(args, base, sizeof base);
@@ -127,6 +127,8 @@ static bool pair_start(Pair *p, int side, char **err)
     env[ne++] = "1";
     env[ne++] = "MVC2_NET_TEST_ROUND30";
     env[ne++] = "1";
+    env[ne++] = "MVC2_PRESS"; /* the files and the logs are read, no picture; the bot plays */
+    env[ne++] = "0:nodraw";
     for (size_t k = 0; k < 2 * p->nenv[i]; k++) env[ne++] = p->env[i][k];
     ok = np_spawn_mvc2dc(p->exe, p->dist, p->cfg[i], args, N(base) + p->nextra[i], env, ne / 2, &p->proc[i], err);
     free(args);

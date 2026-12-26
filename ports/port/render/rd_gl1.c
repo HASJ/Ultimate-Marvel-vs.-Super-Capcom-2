@@ -936,9 +936,10 @@ static void take_ahead(void) {
         }
         e->used = frame_no;
         if (e->name != 0 && e->own && e->serial == t->serial) {
+            rd_ahead_whole[i] = t->serial;
             continue;
         }
-        while (sent < RD_AHEAD_BYTES) {
+        while (sent < rd_ahead_bytes) {
             GLenum format, type;
             RD_TEXTURE part = *t;
             const void* d;
@@ -984,6 +985,7 @@ static void take_ahead(void) {
                     gl_check("after a picture taken ahead");
                     e->serial = t->serial, e->pal_hash = 0;
                     e->own = 1, e->ahead = 0;
+                    rd_ahead_whole[i] = t->serial;
                     break;
                 }
             }
@@ -3598,8 +3600,36 @@ void rd_gl1_draw_frame(RD_FRAME* f, const uint32_t* palette, const RD_FOG* fog_o
     gl_check("after a frame");
 }
 
+/* nlInvertScreen: the picture's colours turned, by a white one over it times one less what is there */
+static void invert(void) {
+    static const int corner[6] = { 0, 1, 2, 0, 2, 3 };
+    int i, u;
+    if (!grow((void**)&verts, &maxverts, 6, sizeof *verts)) {
+        return;
+    }
+    for (u = 0; u < units && u < 3; u++) {
+        unit_on(u, 0);
+    }
+    set_blend(1, RD_INV_OTHER, RD_INV_OTHER);    /* with no alpha in the white one: the picture keeps its own */
+    set_alpha_test(0);
+    set_depth(RD_ALWAYS, 0);
+    vstride = (int)sizeof(GV);
+    for (i = 0; i < 6; i++) {
+        GV g;
+        memset(&g, 0, sizeof g);
+        g.x = (float)bg_cx[corner[i]], g.y = (float)bg_cy[corner[i]], g.w = 1.0f;
+        g.rgba = 0x00FFFFFFu;
+        put_vertex(VERT(i), &g);
+    }
+    pointers();
+    glDrawArrays(GL_TRIANGLES, 0, 6);
+}
+
 void rd_gl1_end_frame(void) {
     rd_gl1_draw_frame(rd_frame, rd_palette, &rd_fog);
+    if (rd_invert) {
+        invert();
+    }
 }
 
 /* drawn larger than the game's size: each of its pixels the average of those drawn whose centres are in it */

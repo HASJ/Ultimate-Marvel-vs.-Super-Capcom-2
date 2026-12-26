@@ -13,10 +13,10 @@ Dropped (17): rules the code writes on purpose (a second Web Ball in the same co
 - How: Cable close to the opponent; the opponent calls the Alpha Spider-Man assist; "immediately" (FAQ) or about a quarter second later (fan page) Cable throws the LK grenade. The Thanos capture assist does the same. In the runs the grenade held only a fighter in hit stun and it bursts above the target, so the victim was a jumping fighter (Ryu; a Hulk takes it with no reaction and is not held), and the assist was called 35 to 75 frames before the grenade caught him.
 - Sources: FAQ (Will Moose 2001, "Timelock Glitch"); warganic fan page, glitch 13 (KDX); the official-list summary; Joo's system sheet ("Web Ball: being hit by two at once freezes the opponent; famously with Electrap from an assist").
 - Versions in the sources: DC and arcade (fan page and list); not stated in the others.
-- Cause: the whole entry, with the cause and the fix idea, is on Cable's page, `17-cable.md`, item 17-G1. Spider-Man's half: the Web Ball catch writes the victim's pointers through `pl_ef_catch_set( ew, em )` and sets `em->catch_type = 6` (`src/shl0c_00.c:149-154`), the same shared fields the grenade uses. Confidence: medium (see 17-G1).
-- In our build: yes, shown in round 3: the Web Ball hits Cable inside the grenade's hold, Cable is let go after his own hold, and the opponent stays caught (`routine_1` 2, `catch_type` 6) for the rest of the 520-frame pass; without the assist the grenade lets him go after 60 frames.
-- The mod today: nothing.
-- Fix idea: the one on 17-G1. It lives in Cable's `shl17_01.c` and in `caught_hold`, not in Spider-Man's files.
+- Cause: the whole entry, with the cause and the fix idea, is on Cable's page, `17-cable.md`, item 17-G1. Spider-Man's half: the Web Ball catch writes the victim's pointers through `pl_ef_catch_set( ew, em )` and sets `em->catch_type = 6` (`shl0c_00_fly`, `src/shl0c_00.c`), which overwrites Cable's `catch_w`, the field the grenade read. Confidence: medium (see 17-G1).
+- In our build: it was, shown in round 3 (fixed with 17-G1, F9): the Web Ball hits Cable inside the grenade's hold, Cable is let go after his own hold, and the opponent stays caught (`routine_1` 2, `catch_type` 6) for the rest of the 520-frame pass; without the assist the grenade lets him go after 60 frames.
+- The mod today: see 17-G1.
+- Fix idea: the one on 17-G1. It lives in Cable's `shl17_01.c`.
 - Recommendation: **fix**: see 17-G1.
 
 ### 0c-G2 Web Swing freezes if its chain never shows

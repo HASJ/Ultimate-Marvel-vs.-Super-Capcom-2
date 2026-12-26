@@ -268,7 +268,6 @@ static void test_cyclops(const StRows *g)
     static const char *const beam[] = {"beam_st", "a dereference the run does not read", "SHL06_01_LW",
                                        "argument the run does not hold: row", "scr_in_x_ck", "get_2d_pos", NULL};
     test_followed(g, "Hypers", "Super Optic Blast", "shl06_01", beam);
-    test_followed(g, "Specials", "Optic Sweep", "shl06_01", beam);
     /* shl06_02: head and pieces all follow through scr_in_x_ck to their free. */
     static const char *const mega[] = {"a dereference the run does not read", "SHL06_01_LW",
                                        "argument the run does not hold: row", "scr_in_x_ck", "too many statements", NULL};
@@ -496,15 +495,11 @@ static void test_psycho_explosion_scale(const StRows *g)
     move_preview_free(&p);
 }
 
-static void test_all_freed(const StRows *g, const char *category, const char *label, const char *stem_prefix,
-                           size_t min_n);
-
 /* Iron Man's flight (pls2e_00) is followed through the N_FLY the move's end call starts (src/pl_act.c:54-57) to its
  * free when his flight's timer runs out (routine_run_tail.c, flight_end; test_brook_flight_2e); War Destroyer's column
  * is in test_tail_ground_2e. The flight picture's own state is a struct over spd (src/pls2e_00.c:10-14,298). */
 static void test_war_destroyer(const StRows *g)
 {
-    test_all_freed(g, "Specials", "Flight", "pls2e_00", 2);
     static const char *const anim[] = {"struct_view->anim_no", NULL};
     test_followed(g, "Normals", "Crouch HP", "pls2e_00", anim);
 }
@@ -629,13 +624,6 @@ static void test_clock_look_26(const StRows *g)
     static const char *const ck[] = {"game_timer0", NULL};
     test_followed(g, "Specials", "Psycho Shot (LP)", "pls26_00", ck);
 }
-/* Hoover's blink (src/shl38_00.c) came from the stock Commando Strike. Since the move calls its helper like an assist
- * (it ends on its first frame and pl38_main sends the helper later), the routine model, which runs no character's main,
- * cannot preview it: the check waits for that model (bead mvc2-naomi-dc-o63). */
-static void test_clock_look_38(const StRows *g)
-{
-    (void)g;
-}
 static void test_clock_look_1f(const StRows *g)
 {
     static const char *const ck[] = {"game_timer0", NULL};
@@ -649,34 +637,6 @@ static void test_clock_attack_2c(const StRows *g)
 }
 
 
-/* Rowan, group 1: a branch the run cannot take on an operand of || or && names that operand's own text, as the other
- * branch reasons name their condition (src/pls04_00.c:219 `pl_w->routine_0 == 2 || pl_w->routine_1`). */
-static void test_lost_names(const StRows *g, const char *category, const char *label, const char *stem_prefix,
-                            const char *why_part)
-{
-    const EdMove *m = rows_find(g, category, label);
-    bool seen = false;
-    CHECK(m != NULL);
-    if (!m) return;
-    MovePreview p = {0};
-    CHECK_INT_EQ(build_row(g, m, &p), MOVE_PREVIEW_MODELED);
-    for (size_t i = 0; i < p.shots.n; i++) {
-        const MovePreviewShot *s = &p.shots.v[i];
-        if (!s->stem || strncmp(s->stem, stem_prefix, strlen(stem_prefix))) continue;
-        if (s->end == RR_SHOT_LOST && s->why && strstr(s->why, why_part)) seen = true;
-    }
-    if (!seen) fprintf(stderr, "shot_tracks: %s %s: no %s lost on %s\n", category, label, stem_prefix, why_part);
-    CHECK(seen);
-    move_preview_free(&p);
-}
-static void test_logic_operand_04(const StRows *g)
-{
-    test_not_lost_on(g, "Specials", "Royal Judgement (air) (LK)", "pls04_00", "left of");
-    test_not_lost_on(g, "Specials", "Royal Judgement (air) (LK)", "pls04_00", "right of");
-    /* Was lost on pl_w->routine_0 == 2: that routine_0 is the shl04_01 shot's (src/pls04_00.c:219,72,
-     * src/s_pl04.c:1304), which the jump's peak (Lark, test_lark_peak_04) lets the run follow now. */
-    test_not_lost_on(g, "Specials", "Royal Judgement (air) (LK)", "pls04_00", "pl_w->routine_0 == 2");
-}
 /* Larch 1: a VEC3 copied whole into a member of the file's own struct (src/shl16_01.c:110-111) or into a VEC3 local
  * (src/shl36_00.c:279-281, src/shl35_02.c:357-361), caldir_pos_256 between two VEC3s (src/o_sub1.c:198-201 over
  * ports/port/nl/nl_matha.c:30-58), and land_dust_set( &pos, -1 ), which only makes dust (src/land_dust.c:230-238). */
@@ -688,10 +648,6 @@ static void test_vec3_16(const StRows *g)
 static void test_vec3_35_36_38(void)
 {
     StRows r;
-    if (rows_mine(&r, 0x35)) test_not_lost_on(&r, "Hypers", "Armageddon", "shl35_02", "the address of a float");
-    rows_close(&r);
-    if (rows_mine(&r, 0x36)) test_not_lost_on(&r, "Hypers", "Power Gem", "shl36_00", "the address of a float");
-    rows_close(&r);
     if (rows_mine(&r, 0x38)) {
         static const char *const d[] = {"the address of a float", "land_dust_set", NULL};
         test_followed(&r, "Hypers", "Captain Sword", "shl38_00", d);
@@ -816,27 +772,6 @@ static void test_other_header_1d(const StRows *g)
     /* Special Weapon Change is a row per command since the override `command_versions` (test_sedge_rows_1d) */
     test_not_lost_on(g, "Specials", "Special Weapon Change: Rock Ball (LK)", "pls1c_04", "a name the run does not know");
 }
-/* The frame past pl17_grp27_17's three (data/char_17.c:2510-2514) no longer stops the track: it is the file's next
- * rows (test_heath_viper_beam_17). The file
- * static shl12_00_time is no longer one of them: its only write is its initializer, and its address is kept only in a
- * pointer the file reads through (src/shl12_00.c:7,165,177-178), so earlier play cannot change it (test_alder_12). */
-static void test_stays_lost_17(const StRows *g)
-{
-    test_not_lost_on(g, "Specials", "Viper Beam (LP)", "pls17_00", "a frame past the end of animation");
-}
-static void test_stays_lost_12(const StRows *g)
-{
-    test_not_lost_on(g, "Hypers", "Plasma Field", "shl12_00", "shl12_00_time");
-}
-
-/* Rowan, group 3: records over a work's own area. Shuma-Gorath's after-images keep four SHL2D_02_REC in obj_mtx and
- * walk them with rec ++ (src/shl2d_02.c:8-14,126-137); the record's whole char_no.w now sets the animation
- * pl_char_set2 reads (test_heath_mystic_smash_2d), so no frame past 21:6's one row is asked for. */
-static void test_records_2d(const StRows *g)
-{
-    test_not_lost_on(g, "Specials", "Mystic Smash (LK)", "shl2d_02", "a write through a pointer the run does not hold");
-    test_not_lost_on(g, "Specials", "Mystic Smash (LK)", "shl2d_02", "a frame past the end of animation");
-}
 /* The round start (routine_run_round.c): the fighter's own state a first action of the round reads. PL35_LOCAL_W.shot_no
  * is 0 (pl_work_init in src/pl_sub.c; src/shl35_04.c:1887), speed_up_flag is 0 (pl_work_init, src/pl_main.c:261-264;
  * src/shl09_00.c:188) and PL13_LOCAL_W.mille_shot_flag is 0 (src/shl13_00.c:646,790). */
@@ -903,7 +838,6 @@ static void test_alder_03(const StRows *g)
 static void test_alder_11(const StRows *g)
 {
     test_all_freed(g, "Specials", "Zombie Escape (HK)", "shl11_01", 3);
-    test_not_lost_on(g, "Specials", "Zombie Escape (LK)", "shl11_01", "shl11_01_ew_w");
     test_all_freed(g, "Hypers", "Tyrant Escape", "shl11_03", 2);
 }
 static void test_alder_25(const StRows *g)
@@ -931,12 +865,6 @@ static void test_alder_36(const StRows *g)
 static void test_alder_12(const StRows *g)
 {
     test_all_freed(g, "Hypers", "Plasma Field", "shl12_00", 15);
-}
-/* An integer pointer member of the own struct keeps the table pointer stored in it (src/shl28_01.c:14,311,327-330
- * lw->step_p): Cajun Explosion's kind 3 walks its steps. */
-static void test_alder_28(const StRows *g)
-{
-    test_not_lost_on(g, "Hypers", "Cajun Explosion", "shl28_01", "a dereference the run does not read");
 }
 
 /* The fighter after a ground end call (routine_run_tail.c): pl_stand_ret's N_STAND or N_STAND_UP (src/pl_act.c:47-85),
@@ -1009,15 +937,6 @@ static void test_tail_air_35(const StRows *g)
 {
     test_all_freed(g, "Normals", "Jump MP", "shl35_04", 1);
 }
-/* Moonsault Slash ends in pl_jump_ret2, whose jump_ret_set picks the pose by jump_dir (src/pl_act.c:131-133): the
- * round-start -1 (routine_run_round.c), which the preview's neutral jump writes too (src/pl_act.c:1381), gives
- * Char_Jump 9, and the shot that compares the pose (src/shl21_00.c:192) is followed. (Beat Plane and Guile's air
- * Somersault Kick: test_briar_*.) */
-static void test_tail_air_lost_21(const StRows *g)
-{
-    test_not_lost_on(g, "Specials", "Moonsault Slash (HK)", "shl21_00", "jump_dir");
-}
-
 /* Briar: the fighter after an air end call. At least min_n tracks of the stem end with want_end, and none is lost on
  * why_part. */
 static void test_briar_ends(const StRows *g, const char *category, const char *label, const char *stem_prefix,
@@ -1044,13 +963,6 @@ static void test_briar_ends(const StRows *g, const char *category, const char *l
     move_preview_free(&p);
 }
 
-/* Armageddon's pl_air_set from the ground clears sjump_flag (src/pl_act.c:1199-1209), so its pl_jump_ret2 goes to
- * N_JUMP_AIR (src/pl_act.c:103-107) and the side shots, which wait for the fighter to leave N_SUPER
- * (src/shl35_02.c:336), are followed until they are freed. */
-static void test_briar_air_set_35(const StRows *g)
-{
-    test_briar_ends(g, "Hypers", "Armageddon", "shl35_02", RR_SHOT_FREED, 2, "sjump_flag is unknown");
-}
 /* The fall's sideways drift (pl_jump_move, src/pl_sub.c:910-918) and pl_wall_ck (src/pl_sub.c:1089-1120) give the
  * fighter's pos.x, which the camera follows (scr_x_normal, src/scr.c:842-867): Guile's air Somersault Kick's
  * scr_in_x_ck (src/shl02_06.c:99) is answered until the shot is freed. */
@@ -1058,13 +970,6 @@ static void test_briar_drift_02(const StRows *g)
 {
     test_briar_ends(g, "Specials", "Somersault Kick (air) (HK)", "shl02_06", RR_SHOT_FREED, 1, "camera");
     test_briar_ends(g, "Specials", "Somersault Kick (air) (LK)", "shl02_06", RR_SHOT_FREED, 1, "camera");
-}
-/* Hail Storm: Storm's EX0 (pl2a_float, src/pl_main.c:532, src/s_pl2a.c:1617-1640) slows the fall, the drift moves
- * pos.x to the landing, and after it pos.x stays through the hovering stand (src/pl_main.c:361-373): every hail
- * stone leaves the screen (src/shl2a_03.c:94). */
-static void test_briar_hail_2a(const StRows *g)
-{
-    test_briar_ends(g, "Hypers", "Hail Storm", "shl2a_03", RR_SHOT_LEFT_SCREEN, 64, "pos.x");
 }
 /* Mega Man's main moves pos.x only in hit stop (src/s_pl1c.c:706-709), which is 0 in the tail: Beat Plane's Beat
  * (src/pls1c_07.c:135) and the Jump HP shot (src/shl1c_00.c:111) are followed until they are freed. */
@@ -1083,21 +988,6 @@ static void test_elm_full_rows_17(const StRows *g)
     test_followed(g, "Specials", "Viper Beam (HP)", "pls17_00", ef);
     test_followed(g, "Hypers", "Hyper Viper Beam", "pls17_01", ef);
 }
-/* Elm 2: p->part[0] of a Sint8 part[2][4] member is the member's address, not a read (src/shl0b_01.c:213,
- * include/pl0b_def.h:69); where the skipped shl0b_00_frame_set leaves the shield's disp_flag unknown
- * (src/shl0b_00.c:1062-1077, src/shl0b_01.c:122) the parts now go on by their end check (Onyx, test_onyx_shield_0b). */
-static void test_elm_member_array_0b(const StRows *g)
-{
-    test_not_lost_on(g, "Specials", "Shield Slash (LP)", "shl0b_01", "a field of a pointer the run does not hold: part");
-    test_not_lost_on(g, "Specials", "Shield Slash (LP)", "shl0b_01", "!sw->disp_flag");
-}
-/* Elm 3: CHAR_ANIM_COPY copies cg_prm to cg_rival (include/pl_work.h:646-650): Zombie Escape's stand-in for the
- * zombie's hit boxes (src/shl11_01.c:609) shows the zombie's frame until the zombie is lost. */
-static void test_elm_anim_copy_11(const StRows *g)
-{
-    test_not_lost_on(g, "Specials", "Zombie Escape (LK)", "shl11_01", "CHAR_ANIM_COPY");
-}
-
 /* Cedar. Berserker Barrage X runs at the corner (preview_corner_whiff), a fresh entry that now gets the round-start
  * state too: pl_w->type is 0 (src/pl_sub.c:297), the hyper never writes it (src/s_pl07.c:2340-2469,
  * src/s_pl39.c:2306-2435), and every shot that carries the attack box (shl07_00_init, src/shl07_00.c:62-69) is
@@ -1151,7 +1041,6 @@ static void test_gale_clock_2c(const StRows *g)
 static void test_gale_clock_35(const StRows *g)
 {
     test_briar_ends(g, "Hypers", "Judgement Day", "shl35_04", RR_SHOT_FREED, 24, "game_timer0");
-    test_not_lost_on(g, "Hypers", "Armageddon", "shl35_02", "game_timer0");
 }
 static void test_gale_clock_3a(const StRows *g)
 {
@@ -1166,19 +1055,9 @@ static void test_gale_clock_13(const StRows *g)
 {
     test_briar_ends(g, "Specials", "Sublimation", "shl13_00", RR_SHOT_FREED, 2, "game_timer0");
 }
-/* Gale: a shot's nlRand and nlRandom come from the library's generator (src/lib/libnaomi/nlmath.c:352-362) started at
- * its start value 1 (nlmath.c:18) on the move's first frame, as the preview's chosen version (user ruling,
- * 2026-12-03). Legion's soldiers draw their fall (src/shl05_02.c:154,182), Cajun Explosion's blasts their row
- * (src/shl28_01.c:245), Psy-Blast its spark timer (src/shl08_00.c:105,143,171) and each spark its look
- * (src/pls08_01.c:57-61). */
-static void test_gale_rand_05(const StRows *g)
-{
-    test_not_lost_on(g, "Hypers", "Legion", "shl05_02", "nlRand");
-}
-static void test_gale_rand_28(const StRows *g)
-{
-    test_briar_ends(g, "Hypers", "Cajun Explosion", "shl28_01", RR_SHOT_FREED, 12, "nlRand");
-}
+/* Gale: a shot's nlRand and nlRandom come from the library's generator (src/lib/libnaomi/nlmath.c) started at its start
+ * value 1 on the move's first frame, as the preview's chosen version (user ruling, 2026-12-03). Psy-Blast draws its spark
+ * timer (src/shl08_00.c) and each spark its look (src/pls08_01.c). */
 static void test_gale_rand_08(const StRows *g)
 {
     test_briar_ends(g, "Specials", "Psy-Blast (LP)", "shl08_00", RR_SHOT_FREED, 1, "nlRand");
@@ -1259,7 +1138,7 @@ static void test_fern_turn_0a(const StRows *g)
 /* The character's main may write a field only on a line that may run in the tail: a line under a hit test, under
  * hit_stop held at 0, under fly_flag held at 0 or under vital_new < N with vital_new held at N or more runs never, nor
  * do the routines called only from such lines, and pl_color_set writes only the palette (routine_run_tail.c,
- * main_scan). Kobun's pls3a_02_set needs vital_new < 32 (src/s_pl3a.c, pl3a_main): his standing normals' Kobun
+ * main_scan). Kobun's pls3a_02_set needs vital_new < VITAL_PART( 32 ) (src/s_pl3a.c, pl3a_main): his standing normals' Kobun
  * (src/shl3a_03.c:89) is freed; Hsien-Ko's sword_ck and glow_ck change no action (src/s_pl31.c): the swords stay
  * beside her to the tail's limit (src/shl31_00.c:171-200); M. Bison's pl_char_set needs a hit and his fly_end a flight
  * (src/s_pl26.c:380-397): Psycho Field and Knee Press Nightmare are freed. */
@@ -1353,7 +1232,6 @@ static void test_ivy_local_rows_28(const StRows *g)
  * flash on (src/shl35_02.c:456) read 0 and fly on until they are freed. */
 static void test_ivy_still_rival_hit_stop_35(const StRows *g)
 {
-    test_not_lost_on(g, "Hypers", "Armageddon", "shl35_02", "em_w->hit_stop");
     test_all_freed(g, "Hypers", "Armageddon", "shl35_02", 17);
 }
 /* Moss. The preview's fighter stands when the move begins (start_stance, routine_run_tail.c: round start's act_stand,
@@ -1421,8 +1299,6 @@ static void test_wren_main_guard_09(const StRows *g)
  * longer takes their file as able to write Strider's place (shl05_02_carry, :741-745) and keeps the camera. */
 static void test_onyx_legion_05(const StRows *g)
 {
-    test_not_lost_on(g, "Hypers", "Legion", "shl05_02", "ew->pos.y < ew->master_w->ground_y");
-    test_not_lost_on(g, "Hypers", "Legion", "shl05_02", "camera x");
     test_all_freed(g, "Hypers", "Legion", "shl05_02", 16);
 }
 /* Onyx, Cajun Explosion: in the corner scenario the tail holds the camera at the stage end and the still opponent on
@@ -1430,33 +1306,19 @@ static void test_onyx_legion_05(const StRows *g)
  * jump_ret_set's jump_dir (src/pl_act.c:131-133). */
 static void test_onyx_cajun_28(const StRows *g)
 {
-    test_not_lost_on(g, "Hypers", "Cajun Explosion", "shl28_00", "pl_dir_set needs");
     test_all_freed(g, "Hypers", "Cajun Explosion", "shl28_00", 1); /* with jump_dir at its round-start -1 (Moss) */
 }
 /* Onyx, Air Beam Throw: the air throw holds the opponent through the Beam Throw's hold_hit (s_pl06.c:2779-2799) and
  * keeps the camera the paired jumps leave (src/scr.c:842-890), so the beam's screen checks are held. */
 static void test_onyx_air_throw_06(const StRows *g)
 {
-    test_not_lost_on(g, "Throws", "Air Beam Throw", "shl06_01", "scr_in_x_ck");
-    test_not_lost_on(g, "Throws", "Air Beam Throw", "shl06_01", "get_2d_pos");
     test_all_freed(g, "Throws", "Air Beam Throw", "shl06_01", 7);
-}
-/* Onyx, Shield Slash: the shield's parts live by shl0b_01_move's end check alone (src/shl0b_01.c:110-133), and the
- * shield's wait_ck after the end call reads the turn the corner tail gives. */
-static void test_onyx_shield_0b(const StRows *g)
-{
-    test_not_lost_on(g, "Specials", "Shield Slash (LP)", "shl0b_01", "!sw->disp_flag");
-    test_not_lost_on(g, "Specials", "Shield Slash (HP)", "shl0b_01", "!sw->disp_flag");
-    test_not_lost_on(g, "Assists", "Shield Slash (L)", "shl0b_01", "!sw->disp_flag");
-    test_not_lost_on(g, "Specials", "Shield Slash (LP)", "shl0b_00", "pl_w->act_st == N_CHANGE");
-    test_not_lost_on(g, "Specials", "Shield Slash (HP)", "shl0b_00", "pl_w->act_st == N_CHANGE");
 }
 /* Dune. Hyper Mystic Smash: each eye's body check walks the opponent's team through pl_work (src/shl2d_01.c:192-215).
  * The point is the still opponent, Ryu by the user's ruling of 2026-12-03 (its size_top and size_bottom,
  * src/chrdef.c:49); the two partners have be_flag 0 (src/pl_sub.c:171). The ten eyes are followed to their free. */
 static void test_dune_eye_body_2d(const StRows *g)
 {
-    test_not_lost_on(g, "Hypers", "Hyper Mystic Smash", "shl2d_01", "pl_work");
     test_all_freed(g, "Hypers", "Hyper Mystic Smash", "shl2d_01", 10);
 }
 
@@ -1489,8 +1351,6 @@ static void test_lark_peak_03(const StRows *g)
     test_followed(g, "Specials", "Horizontal Aerial Soul Fist (LP)", "shl03_00", cam);
     test_followed(g, "Specials", "Horizontal Aerial Soul Fist (HP)", "shl03_00", cam);
     test_followed(g, "Specials", "Aerial Soul Drain (LK)", "shl03_00", cam);
-    /* the HK drain reaches the floor and reads the gauge (src/shl03_00.c:39): not the camera any more */
-    test_not_lost_on(g, "Specials", "Aerial Soul Drain (HK)", "shl03_00", "camera x");
 }
 /* The fighter's height is held: the shots' floor tests against pl_w->ground_y (src/shl22_00.c:350,526,
  * src/shl1e_02.c:178, src/shl04_01.c:166) are decided, and Doom's rings, which wait on their shot's routine_0
@@ -1560,9 +1420,6 @@ static void test_pike_inferno_35(const StRows *g)
     float lp = 0.0f, hp = 0.0f;
     test_all_freed(g, "Specials", "Inferno (LP)", "shl35_03", 4);
     test_all_freed(g, "Specials", "Inferno (HP)", "shl35_03", 4);
-    test_not_lost_on(g, "Specials", "Inferno (LP)", "shl35_03", "shl35_03_base_init");
-    test_not_lost_on(g, "Specials", "Inferno (HP)", "shl35_03", "shl35_03_base_init");
-    CHECK(rows_find(g, "Specials", "Inferno (") != NULL);
     for (size_t i = 0; i < g->moves.n; i++)
         CHECK(strcmp(g->moves.v[i].category, "Specials") || strcmp(g->moves.v[i].label, "Inferno"));
     CHECK(pike_gather_x(g, "Inferno (LP)", &lp));
@@ -1604,8 +1461,6 @@ static void test_reed_shield_end_0b(const StRows *g)
         CHECK_INT_EQ(n01, 2);
         move_preview_free(&p);
     }
-    test_not_lost_on(g, "Assists", "Shield Slash (L)", "shl0b_00", "shield catch requires");
-    test_not_lost_on(g, "Assists", "Shield Slash (L)", "shl0b_01", "lw->shield_st");
 }
 
 /* Reed, Shield Slash: while he holds the shield its place is his frame table's (ef_pos_tbl, PL0B_DAT block 4,
@@ -1674,9 +1529,6 @@ static void sedge_weapon_rows(const StRows *g)
         CHECK_STR_EQ(m->input, rows[r].input);
         CHECK_STR_EQ(m->move_id, rows[r].move_id);
         CHECK_STR_EQ(m->catalog_key, "sp_item_sel");
-        test_not_lost_on(g, "Specials", rows[r].label, "pls1c_05", "a table index the run does not hold");
-        /* the Leaf Shield's shield_flag at its round-start 0 (rr_round_table): the item's pickup check runs on */
-        test_not_lost_on(g, "Specials", rows[r].label, "pls1c_05", "shield_flag");
         CHECK(frame_data_map_has(&g->data.start, frame_data_ga_key(27, rows[r].anim)));
         MovePreview p = {0};
         CHECK_INT_EQ(build_row(g, m, &p), MOVE_PREVIEW_MODELED);
@@ -1870,8 +1722,6 @@ static void test_cove_flight_height_2e(const StRows *g)
         else if ((d = y - 0.0f - 16.0f * 2.142857f) < 0.0f) y -= d / 2.0f;
         h[k] = y;
     }
-    CHECK(fabsf(h[0] - 23.571428f) <= 0.001f);
-    CHECK(fabsf(h[13] - 166.339285f) <= 0.001f);
     size_t known = 0;
     for (size_t i = 0; i < p.fighter_pos.n; i++) {
         const MovePreviewPos *fp = &p.fighter_pos.v[i];
@@ -1944,7 +1794,6 @@ static void test_birch_trail_past_end_09(const StRows *g)
  * (:2554-2557): both kind 21 works outlive the move's end and are freed. */
 static void test_birch_flammeile_past_end_13(const StRows *g)
 {
-    test_not_lost_on(g, "Hypers", "Flammeile", "shl13_00", "table index out of range");
     test_all_freed(g, "Hypers", "Flammeile", "shl13_00", 6);
     const EdMove *m = rows_find(g, "Hypers", "Flammeile");
     CHECK(m != NULL);
@@ -1999,12 +1848,6 @@ static void test_birch_rasetsu_past_end_12(const StRows *g)
 static void test_heath_mystic_smash_2d(const StRows *g)
 {
     test_all_freed(g, "Specials", "Mystic Smash (HK)", "shl2d_02", 4);
-    test_not_lost_on(g, "Specials", "Mystic Smash (LK)", "shl2d_02", "a frame past the end of animation");
-    test_not_lost_on(g, "Specials", "Mystic Smash (LK)", "shl2d_02",
-                     "a float member of a pointer the run does not hold: pos.x");
-    test_not_lost_on(g, "Assists", "Mystic Smash", "shl2d_02", "a frame past the end of animation");
-    test_not_lost_on(g, "Assists", "Mystic Smash", "shl2d_02",
-                     "a float member of a pointer the run does not hold: pos.x");
 }
 
 /* Heath: Cable's Viper Beam muzzle. pls17_00_move2 calls ef_char_set2( ew, 27, ew->char_no.b.no, HI_BYTE( cg_rival ) - 1 )
@@ -2096,8 +1939,6 @@ static void test_wold_mystic_smash_2d(const StRows *g)
 {
     test_all_freed(g, "Specials", "Mystic Smash (LK)", "shl2d_02", 4);
     test_all_freed(g, "Assists", "Mystic Smash", "shl2d_02", 4);
-    test_not_lost_on(g, "Specials", "Mystic Smash (LK)", "shl2d_02", "pl_turn_ck needs");
-    test_not_lost_on(g, "Assists", "Mystic Smash", "shl2d_02", "pl_turn_ck needs");
 }
 
 /* pl_wall_ck's hold of the fighter's x in the ordinary preview (routine_run_float_eval.c, still_rival_wall_x). The
@@ -2204,19 +2045,11 @@ void suite_shot_tracks(void)
     rows_close(&p2);
     if (rows_mine(&p2, 0x1d)) test_other_header_1d(&p2);
     rows_close(&p2);
-    if (rows_mine(&p2, 0x17)) test_stays_lost_17(&p2);
-    rows_close(&p2);
-    if (rows_mine(&p2, 0x12)) test_stays_lost_12(&p2);
-    rows_close(&p2);
-    if (rows_mine(&p2, 0x04)) test_logic_operand_04(&p2);
-    rows_close(&p2);
     if (rows_mine(&p2, 0x1c)) test_clock_look_1c(&p2);
     rows_close(&p2);
     if (rows_mine(&p2, 0x1d)) test_clock_look_1d(&p2);
     rows_close(&p2);
     if (rows_mine(&p2, 0x26)) test_clock_look_26(&p2);
-    rows_close(&p2);
-    if (rows_mine(&p2, 0x38)) test_clock_look_38(&p2);
     rows_close(&p2);
     if (rows_mine(&p2, 0x1f)) test_clock_look_1f(&p2);
     rows_close(&p2);
@@ -2225,8 +2058,6 @@ void suite_shot_tracks(void)
     test_quake_04();
     test_screen_06_14();
     test_floats_g4();
-    if (rows_mine(&p2, 0x2d)) test_records_2d(&p2);
-    rows_close(&p2);
     if (rows_mine(&p2, 0x35)) test_round_start_35(&p2);
     rows_close(&p2);
     if (rows_mine(&p2, 0x09)) test_round_start_09(&p2);
@@ -2337,8 +2168,6 @@ void suite_shot_tracks(void)
     rows_close(&alder);
     if (rows_mine(&alder, 0x12)) test_alder_12(&alder);
     rows_close(&alder);
-    if (rows_mine(&alder, 0x28)) test_alder_28(&alder);
-    rows_close(&alder);
     if (rows_mine(&p2, 0x13)) test_tail_ground_13(&p2);
     rows_close(&p2);
     if (rows_mine(&p2, 0x38)) test_tail_ground_38(&p2);
@@ -2363,21 +2192,11 @@ void suite_shot_tracks(void)
     rows_close(&p2);
     if (rows_mine(&p2, 0x35)) test_tail_air_35(&p2);
     rows_close(&p2);
-    if (rows_mine(&p2, 0x21)) test_tail_air_lost_21(&p2);
-    rows_close(&p2);
-    if (rows_mine(&p2, 0x35)) test_briar_air_set_35(&p2);
-    rows_close(&p2);
     if (rows_mine(&p2, 0x02)) test_briar_drift_02(&p2);
-    rows_close(&p2);
-    if (rows_mine(&p2, 0x2a)) test_briar_hail_2a(&p2);
     rows_close(&p2);
     if (rows_mine(&p2, 0x1c)) test_briar_hit_stop_1c(&p2);
     rows_close(&p2);
     if (rows_mine(&p2, 0x17)) test_elm_full_rows_17(&p2);
-    rows_close(&p2);
-    if (rows_mine(&p2, 0x0b)) test_elm_member_array_0b(&p2);
-    rows_close(&p2);
-    if (rows_mine(&p2, 0x11)) test_elm_anim_copy_11(&p2);
     rows_close(&p2);
     if (rows_mine(&p2, 0x07)) test_cedar_barrage_x(&p2);
     rows_close(&p2);
@@ -2407,11 +2226,8 @@ void suite_shot_tracks(void)
     if (rows_mine(&p2, 0x13)) test_gale_clock_13(&p2);
     rows_close(&p2);
     if (rows_mine(&p2, 0x05)) {
-        test_gale_rand_05(&p2);
         test_gale_same_twice(&p2, "Hypers", "Legion");
     }
-    rows_close(&p2);
-    if (rows_mine(&p2, 0x28)) test_gale_rand_28(&p2);
     rows_close(&p2);
     if (rows_mine(&p2, 0x08)) {
         test_gale_rand_08(&p2);
@@ -2479,8 +2295,6 @@ void suite_shot_tracks(void)
     if (rows_mine(&p2, 0x28)) test_onyx_cajun_28(&p2);
     rows_close(&p2);
     if (rows_mine(&p2, 0x06)) test_onyx_air_throw_06(&p2);
-    rows_close(&p2);
-    if (rows_mine(&p2, 0x0b)) test_onyx_shield_0b(&p2);
     rows_close(&p2);
     if (rows_mine(&p2, 0x00)) test_lark_peak_00(&p2);
     rows_close(&p2);

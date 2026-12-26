@@ -115,8 +115,8 @@ void pl37_com_ck( PLAYER_WORK *pl_w )
 	if( vulcan_ck( pl_w ) ) return ;
 	if( blodia_ck( pl_w ) ) return ;
 	if( cyclone_ck( pl_w ) ) return ;
+	if( dynamite_ck( pl_w ) ) return ;	/* up charge first: it takes [1]9 too */
 	if( typhoon_ck( pl_w ) ) return ;
-	if( dynamite_ck( pl_w ) ) return ;
 	if( crush_ck( pl_w ) ) return ;
 	if( chouhatsu_ck( pl_w ) ) return ;
 	if( snapback_ck( pl_w ) ) return ;
@@ -269,7 +269,7 @@ void pl37_main( PLAYER_WORK *pl_w )
 	PL37_LOCAL_W *lw = ( PL37_LOCAL_W * )pl_w->tlocal ;
 
 	if( lw->burning_end_flag || lw->burning_flag ) return ;
-	if( pl_w->vital_new > 50 ) return ;
+	if( pl_w->vital_new > VITAL_PART( 50 ) ) return ;
 	if( vs_sys_work.ko_cnt[pl_w->pl_no] < 2 ) return ;
 	if( !sp_ok_ck( pl_w ) ) return ;
 	if( pl_w->pl_stance == STANCE_AIR ) return ;
@@ -2734,23 +2734,21 @@ static void chouhatsu_charge( PLAYER_WORK *pl_w, PL37_LOCAL_W *lw )
 	chouhatsu_color( pl_w, lw ) ;
 	if( pl_w->pl_sw_now & KEY_ATCK ) lw->press_cnt ++ ;
 	if( !pl_w->timer0 -- ){
-		if( lw->press_cnt >= 8 ){
-			if( lw->charge_level < 3 ){
-				lw->charge_level ++ ;
-				pl_char_set( pl_w, Char_Extra, lw->charge_level + 4 ) ;
-				switch( lw->charge_level ){
-				case 1:
-					no = 4 ;
-					break ;
-				case 2:
-					no = 6 ;
-					break ;
-				case 3:
-					no = 20 ;
-					break ;
-				}
-				pl_voice_req( pl_w, no ) ;
+		if( lw->press_cnt >= 8 && lw->charge_level < 3 ){	/* the top level lasts one run of the timer */
+			lw->charge_level ++ ;
+			pl_char_set( pl_w, Char_Extra, lw->charge_level + 4 ) ;
+			switch( lw->charge_level ){
+			case 1:
+				no = 4 ;
+				break ;
+			case 2:
+				no = 6 ;
+				break ;
+			case 3:
+				no = 20 ;
+				break ;
 			}
+			pl_voice_req( pl_w, no ) ;
 			lw->press_cnt = 0 ;
 			pl_w->timer0 = 60 ;
 		} else pl_w->routine_2 ++ ;

@@ -225,6 +225,12 @@ static const RrRoundEntry rr_round_table[] = {
      * What would make it false: a Leaf Shield of an earlier Weapon Activation still circling when the move begins. */
     {true, 0x1c, "shield_flag", 0, {NULL, NULL}, false, false},
     {true, 0x1d, "shield_flag", 0, {NULL, NULL}, false, false},
+    /* Sabretooth's PL2B_LOCAL_W.hbirdie_w (include/pl2b_def.h) is 0 by tlocal_clear (src/pl_sub.c). Only Hyper Birdie's
+     * own claw writes it (shl2b_00_init and shl2b_00_move, src/shl2b_00.c), so a partner that has not acted on point still
+     * has the 0. Read by shl2b_00_move as any claw leaves, Birdie's too, and by hbirdie_move (src/s_pl2b.c). What would
+     * make it false: the claw of an earlier Hyper Birdie still out. */
+    {true, 0x2b, "hbirdie_w", 0, {NULL, NULL}, false, false},
+    {true, 0x2b, "hbirdie_w", 0, {NULL, NULL}, false, true},
     /* pl_w->wall_ng_timer and wall_wide_timer (include/pl_work.h:210,315, offsets 0x1f4 and 0x324) are 0 by
      * pl_work_init's memset( &act_st, 0, 0x238 ) (src/pl_sub.c, act_st at 0x1d0). The common code before the first
      * action only counts them down while above 0 (src/pl_main.c:271-272); every other common write is a tag or an
@@ -252,6 +258,11 @@ static const RrRoundEntry rr_round_table[] = {
      * false: Zankuu Hadoukens played out earlier in the same jump, or a j236LK jump cancel just before the move. */
     {true, 0x1e, "zk_air", 0, {NULL, NULL}, true, false},
     {true, 0x1e, "kj_tk_tm", 0, {NULL, NULL}, true, false},
+    /* Anakaris's PL04_LOCAL_W.air_sp_cnt (include/pl04_def.h) is 0 by tlocal_clear (src/pl_sub.c). by_hand: before the
+     * first action pl04_main (src/s_pl04.c, run every frame) writes 0 while he is on the ground, which keeps it at 0. The
+     * only other write counts an air special as it starts (pl04_sp_atck, src/s_pl04.c), which also reads it. What would
+     * make it false: an air special earlier in the same jump. */
+    {true, 0x04, "air_sp_cnt", 0, {NULL, NULL}, true, false},
 };
 
 /* `->name = K ;` with K an integer constant, also at the end of a chain (`a->x = b->y = 0 ;`, src/pl_sub.c:480): the

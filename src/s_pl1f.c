@@ -134,9 +134,9 @@ void pl1f_com_ck( PLAYER_WORK *pl_w )
 	if( shyness_ck( pl_w ) ) return ;
 	if( cheer_ck( pl_w ) ) return ;
 	if( cheer_k_ck( pl_w ) ) return ;
+	if( missile_j_ck( pl_w ) ) return ;	/* up charge first: it takes [1]9 too */
 	if( missile_ck( pl_w ) ) return ;
 	if( happy_ck( pl_w ) ) return ;
-	if( missile_j_ck( pl_w ) ) return ;
 	if( tellme_ck( pl_w ) ) return ;
 	if( snapback_ck( pl_w ) ) return ;
 	if( chouhatsu_ck( pl_w ) ) return ;

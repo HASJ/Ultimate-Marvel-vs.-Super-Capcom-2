@@ -271,7 +271,7 @@ _Static_assert(offsetof(MVC2_TR_PUNISH_FIGHTER, pbgc_left) == 10 && offsetof(MVC
 
 typedef enum MVC2_TR_CHAR_STATE {
     MVC2_CS_RUBY_BUFF = 1,             /* a = 0 none / 1..4 buff type; b = timer/level */
-    MVC2_CS_SENTINEL_UNFLY = 2,        /* a = 0 off / 1 on */
+    MVC2_CS_UNFLY = 2,                 /* a = 0 off / 1 on; the eight fliers (src/pl_unfly.c) */
     MVC2_CS_ROGUE_BUFF = 3,            /* a = 0 off or stolen power preset */
     MVC2_CS_STRIDER_OUROBOROS = 4,     /* a = 0 off / 1 on */
     MVC2_CS_WOLVERINE_CHARGE = 5,      /* a = 0 off / 1 on */

@@ -925,7 +925,8 @@ static void read_command_acts(BuildPage *build)
 {
     if (!build->src) return;
     build->commands = move_catalog_parse_command_infos(build->src->stripped, build->defs, &build->src->funcs);
-    PyRe *next_check = pyre_cached("\\bcom_(nml|tame|seq|rot|renda|hold)_ck\\s*\\(\\s*\\w+\\s*,\\s*(com_\\w+)", 0);
+    /* the checks that move_catalog_cmd.c's CHECK_CALL_RE_TEXT reads, s_pl2d.c's tame_punch_ck among them */
+    PyRe *next_check = pyre_cached("\\b(?:com_)?(nml|tame|seq|rot|renda|hold)(?:_punch)?_ck\\s*\\(\\s*\\w+\\s*,\\s*(com_\\w+)", 0);
     PyRe *act_set = pyre_cached("\\bact_st_set\\s*\\(\\s*\\w+\\s*,\\s*(\\w+)\\s*\\)", 0);
     for (size_t i = 0; i < build->commands.n; i++) {
         const McCommandInfo *c = &build->commands.v[i];
@@ -936,7 +937,7 @@ static void read_command_acts(BuildPage *build)
             continue;
         }
         char *name = pyre_escape(c->name);
-        char *pattern = format("\\bcom_\\w+_ck\\s*\\(\\s*\\w+\\s*,\\s*%s\\b", name);
+        char *pattern = format("\\b(?:com_\\w+|tame_punch)_ck\\s*\\(\\s*\\w+\\s*,\\s*%s\\b", name);
         char *text = csrc_func_text(func.p);
         PyReMatch *first = pyre_search(pyre_cached(pattern, 0), text, 0, PYRE_END);
         free(pattern);

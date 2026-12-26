@@ -1110,6 +1110,10 @@ static void dm_freeze_air_bound( PLAYER_WORK *pl_w )
 /*==============================================================*/
 static void dm_down_hit_move( PLAYER_WORK *pl_w )
 {
+	if( ( pl_w->dm_down_time & DOWN_TIME_HEAVY ) && pl_w->down_hit_flag ){	/* out of a heavy knockdown (EX_DOWN_HEAVY) no second hit carries him up */
+		pl_w->catch_ng_timer = 2 ;
+		pl_w->dm_flag = 0 ;
+	}
 	if( !pl_w->routine_2 ){
 		pl_w->routine_2 ++ ;
 		pl_dir_set( pl_w ) ;

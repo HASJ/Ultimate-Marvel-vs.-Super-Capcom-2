@@ -2,10 +2,15 @@
    draw priority, and the screen fade. */
 #include "player.h"
 #include "pl2d_def.h"
+#include "pl2d_eye.h"
 #include "char_tbl.h"
 #ifdef MVC2_FIGHT_HUD
 #include "fight_hud.h"
 extern int gauge_hud_replace( PLAYER_WORK *w, const FightHud *hud ) ;
+#endif
+#ifdef MVC2_SELECT_LOOK
+#include "sel_look.h"
+extern void sel_look_disp( void ) ;	/* sel_look.c */
 #endif
 
 extern int gauge_bloom_draw( PLAYER_WORK *bar ) ;
@@ -35,6 +40,7 @@ static void obj_fade_set( PLAYER_WORK *w ) ;
 static void obj_func( PLAYER_WORK *w ) ;
 static void prio_disp( void ) ;
 static void pl_disp( PLAYER_WORK *w ) ;
+static void sniper_ready_disp( PLAYER_WORK *w, Float zoom ) ;
 static void ef_disp( PLAYER_WORK *w ) ;
 static void stage_disp( void ) ;
 static void stage_fade_set( void ) ;
@@ -239,6 +245,23 @@ static void obj_func( PLAYER_WORK *w )
 	w->disp_func( w ) ;
 }
 
+/*==============================================================*/
+/*			The classic select screen: its pieces, and the		*/
+/*			characters' previews								*/
+/*==============================================================*/
+static void select_disp( void )
+{
+	scr_matrix_set() ;
+	obj_calc_list( 5 ) ;
+	obj_disp_list( 5 ) ;
+	scr_far_matrix_set() ;
+	obj_calc_list( 7 ) ;
+	obj_disp_list( 7 ) ;
+	obj_calc_list( 1 ) ;
+	obj_disp_list( 1 ) ;
+	sel_preview_disp() ;
+}
+
 /****************************************************************/
 /*			Draw the front, and unless only the front is		*/
 /*			wanted the stage, the far stage and list 1, then	*/
@@ -255,15 +278,17 @@ void disp_all( void )
 	obj_calc_list( 11 ) ;
 	obj_disp_list( 11 ) ;
 	if( Sys->heart_step > 1 ) return ;
-	scr_matrix_set() ;
-	obj_calc_list( 5 ) ;
-	obj_disp_list( 5 ) ;
-	scr_far_matrix_set() ;
-	obj_calc_list( 7 ) ;
-	obj_disp_list( 7 ) ;
-	obj_calc_list( 1 ) ;
-	obj_disp_list( 1 ) ;
-	sel_preview_disp() ;
+#ifdef MVC2_SELECT_LOOK
+	if( host_select_on() ){
+		/* the host's screen. The classic one is still gone through, undrawn: its matrices, its works' draw routines and
+		   the library's state then leave the game as it is with the classic screen, and in a frame run again */
+		sel_look_disp() ;
+		host_select_hide( 1 ) ;
+		select_disp() ;
+		host_select_hide( 0 ) ;
+	} else
+#endif
+	select_disp() ;
 #ifdef TARGET_DC
 	vs_record_disp() ;
 #else
@@ -530,6 +555,7 @@ static void pl_disp( PLAYER_WORK *w )
 	n = sprite_disp( w ) ;
 	Sys->spr_cnt += n ;
 	prio_z[w->prio] += n * 0.001f ;
+	if( w->pl_type == PL_SHUMA_GORATH ) sniper_ready_disp( w, k ) ;
 }
 
 /*==============================================================*/
@@ -550,6 +576,86 @@ static void ray_glow( Float x, Float y, Float z, Float rx, Float ry, Uint32 colo
 		v[2*i+1].col = 0x00ff00b0 ;
 	}
 	nlDispStripTrnsl( 10, v ) ;
+}
+
+/* A flat ring of light around (x, y): from col_in at radius in to col_out at radius out. */
+static void ray_ring( Float x, Float y, Float z, Float in, Float out, Uint32 col_in, Uint32 col_out )
+{
+	NLVERTEX00 v[34] ;
+	int i ;
+
+	for( i = 0 ; i <= 16 ; i ++ ){
+		Float c = nlCos( i * 0x1000 ), s = nlSin( i * 0x1000 ) ;
+
+		v[2*i].x = x + in * c ;
+		v[2*i].y = y + in * s ;
+		v[2*i].z = z ;
+		v[2*i].col = col_in ;
+		v[2*i+1].x = x + out * c ;
+		v[2*i+1].y = y + out * s ;
+		v[2*i+1].z = z ;
+		v[2*i+1].col = col_out ;
+	}
+	nlDispStripTrnsl( 34, v ) ;
+}
+
+/* The glow of a ready Sniper (pl2d_ready_ck), a halo in Mystic Ray's colour around his pupil, thin in the middle so that
+   the eye shows through. The hyper's is wider and brighter, beats, and throws four turning rays. The pupil's place is
+   the sprite's (pl2d_eye_tbl), moved, mirrored and turned as sprite_put (src/sprite.c) does its cells. */
+static void sniper_ready_disp( PLAYER_WORK *w, Float zoom )
+{
+	int kind = pl2d_ready_ck( w ), no = w->spr_no & SPR_NO_MASK, tick = Sys->game_timer0, i, j ;
+	Float x, y, z, r, beat, side = w->disp_flip ? 1.0f : -1.0f ;
+	NLVERTEX00 v[6] ;
+	Uint32 a ;
+
+	if( !kind || w->spr_no == -1 || no >= sizeof( pl2d_eye_tbl ) / sizeof( pl2d_eye_tbl[0] ) ) return ;
+	if( !pl2d_eye_tbl[no][0] && !pl2d_eye_tbl[no][1] ) return ;
+	x = side * pl2d_eye_tbl[no][0] ;
+	y = -pl2d_eye_tbl[no][1] ;
+	if( w->disp_ang ){
+		int ang = w->disp_flip ? -w->disp_ang : w->disp_ang ;
+		Float ox = -side * w->disp_ofs_x, oy = w->disp_ofs_y ;
+		Float fx = ( x - ox ) * w->disp_zm_x, fy = ( y - oy ) * w->disp_zm_y ;
+
+		x = ox * w->disp_zm_x + fx * nlCos( ang ) + fy * nlSin( ang ) ;
+		y = oy * w->disp_zm_y - fx * nlSin( ang ) + fy * nlCos( ang ) ;
+	} else {
+		x *= w->disp_zm_x ;
+		y *= w->disp_zm_y ;
+	}
+	x += w->disp_x ;
+	y += w->disp_y ;
+	z = w->disp_z + 0.0005f ;	/* just before his first cell, behind what covers him (a larger z is further away) */
+	if( kind == 1 ){
+		beat = 0.5f + 0.5f * nlSin( tick * 0x300 ) ;
+		r = ( 30.0f + 3.0f * beat ) * w->scale.x / zoom ;
+		a = ( Uint32 )( 165 + 30 * beat ) << 24 ;
+		ray_ring( x, y, z, 0.0f, r * 0.45f, 0x30ff9cff, a | 0xff5ce4 ) ;
+		ray_ring( x, y, z, r * 0.45f, r, a | 0xff5ce4, 0x00f500c8 ) ;
+		return ;
+	}
+	beat = 0.5f + 0.5f * nlSin( tick * 0x0c00 ) ;
+	r = ( 42.0f + 12.0f * beat ) * w->scale.x / zoom ;
+	a = ( Uint32 )( 165 + 60 * beat ) << 24 ;
+	for( i = 0 ; i < 4 ; i ++ ){
+		int ang = i * 0x4000 + tick * 0x100 ;
+		Float c = nlCos( ang ), s = nlSin( ang ), wide = 5.0f * w->scale.x / zoom ;
+
+		for( j = 0 ; j < 3 ; j ++ ){	/* from the halo's bright ring out to a point */
+			v[2*j].x = x + c * r * 0.4f - s * wide * ( j - 1 ) ;
+			v[2*j].y = y + s * r * 0.4f + c * wide * ( j - 1 ) ;
+			v[2*j].z = z ;
+			v[2*j].col = j == 1 ? a | 0xffc5ff : 0x00f500c8 ;
+			v[2*j+1].x = x + c * r * 1.5f ;
+			v[2*j+1].y = y + s * r * 1.5f ;
+			v[2*j+1].z = z ;
+			v[2*j+1].col = 0x00f500c8 ;
+		}
+		nlDispStripTrnsl( 6, v ) ;
+	}
+	ray_ring( x, y, z, 0.0f, r * 0.4f, 0x28ffc5ff, a | 0xff9cff ) ;
+	ray_ring( x, y, z, r * 0.4f, r, a | 0xff9cff, 0x00f500c8 ) ;
 }
 
 static void ray_floor_disp( PLAYER_WORK *w, Float zoom )
@@ -587,8 +693,212 @@ static void ray_floor_disp( PLAYER_WORK *w, Float zoom )
 	if( n > 1 ) nlDispStripTrnsl( 2 * n, v ) ;
 }
 
-/* Outer glow, bright rails and a dark purple axis. Clip each edge of
-   the strip independently so even a shallow beam ends flush with the floor. */
+/* Mystic Sniper's gathering rays: seven thin beams from the pupil, timer1 to the outermost on each side of the aim.
+   They brighten as they close, and stop at the floor. */
+static void sniper_gather_disp( PLAYER_WORK *w, Float zoom )
+{
+	PL2D_RAY_W *trail = PL2D_RAY( w ) ;
+	Float scale = trail->radius / PL2D_SNIPER_RADIUS ;
+	Float floor_dist = ( w->pos.y - trail->floor_y ) / zoom ;
+	Float near_t = 1.0f - ( Float )w->timer1 / 0x2c00 ;
+	NLVERTEX00 v[6] ;
+	int i, j, layer ;
+
+	if( near_t < 0.0f ) near_t = 0.0f ;
+	for( i = -3 ; i <= 3 ; i ++ ){
+		/* each trembles a little around its own place in the fan */
+		int ang = i * w->timer1 / 3 + ( int )( nlSin( trail->tick * 0x1700 + i * 0x2900 ) * 0x120 ) ;
+		Float c = nlCos( ang ), s = nlSin( ang ) ;
+		Float dx = w->spd.x * c - w->spd.y * s, dy = -( w->spd.x * s + w->spd.y * c ) ;
+		Float full = ( 620.0f + 60.0f * nlCos( i * 0x3700 + trail->tick * 0x900 ) ) / zoom, end = full ;
+
+		if( dy > 0 && floor_dist < end * dy ) end = floor_dist / dy ;
+		for( layer = 0 ; layer < 2 ; layer ++ ){
+			Float r = ( layer ? 1.6f + near_t : 5.0f + 3.0f * near_t ) * scale / zoom ;
+			Uint32 col = layer ? 0xffc5ff : 0xf500c8 ;
+			Float a = layer ? 170 + 85 * near_t : 110 + 90 * near_t ;
+
+			for( j = 0 ; j < 3 ; j ++ ){
+				v[2*j].x = w->disp_x - dy * r * ( j - 1 ) ;
+				v[2*j].y = w->disp_y + dx * r * ( j - 1 ) ;
+				v[2*j].z = w->disp_z ;
+				v[2*j].col = col | ( j == 1 ? ( Uint32 )a << 24 : 0 ) ;
+				v[2*j+1] = v[2*j] ;
+				v[2*j+1].x += dx * end ;
+				v[2*j+1].y += dy * end ;
+				v[2*j+1].col = col | ( j == 1 ? ( Uint32 )( a * ( 1.0f - end / full ) ) << 24 : 0 ) ;
+			}
+			nlDispStripTrnsl( 6, v ) ;
+		}
+	}
+	ray_glow( w->disp_x, w->disp_y, w->disp_z, ( 10 + 22 * near_t ) * scale / zoom, ( 10 + 22 * near_t ) * scale / zoom, 0xd0ff9cff ) ;
+}
+
+/* The beam's body: a strip of ten columns that opens from a point at the pupil, round, to its full width. Each edge is
+   clipped on its own, so that even a shallow beam ends flush with the floor. */
+#define RAY_NOSE	1.7f	/* where it has its full width, in radii from the pupil */
+static void ray_beam( PLAYER_WORK *w, Float zoom, Float radius, const Float *offsets, const Uint32 *colors )
+{
+	static const Float at[] = { -0.12f, 0.06f, 0.2f, 0.4f, 0.65f, 1.0f, 0.0f } ;
+	static const Float open[] = { 0.0f, 0.3f, 0.52f, 0.76f, 0.93f, 1.0f, 1.0f } ;
+	Float floor_dist = ( w->pos.y - PL2D_RAY( w )->floor_y ) / zoom ;
+	Float dx = w->spd.x, dy = -w->spd.y ;
+	NLVERTEX00 v[20] ;
+	int i, j, k ;
+
+	for( k = 0 ; k < 6 ; k ++ ){
+		for( i = 0 ; i < 10 ; i ++ ){
+			for( j = 0 ; j < 2 ; j ++ ){
+				Float r = offsets[i] * radius * open[k + j] / zoom ;
+				Float t = k + j == 6 ? 1200.0f : at[k + j] * RAY_NOSE * radius / zoom ;
+
+				if( dy > 0 && floor_dist - dx * r < t * dy ) t = ( floor_dist - dx * r ) / dy ;
+				v[2*i+j].x = w->disp_x + dx * t - dy * r ;
+				v[2*i+j].y = w->disp_y + dy * t + dx * r ;
+				v[2*i+j].z = w->disp_z ;
+				v[2*i+j].col = colors[i] ;
+			}
+		}
+		nlDispStripTrnsl( 20, v ) ;
+	}
+}
+
+/* The light in the pupil that the beam comes out of: round, and little wider for a wide beam, so that the eye shows */
+static void ray_root_glow( PLAYER_WORK *w, Float zoom, Float scale )
+{
+	Float r = ( 13.0f + 5.0f * scale ) / zoom ;
+
+	ray_ring( w->disp_x, w->disp_y, w->disp_z, 0.0f, r * 0.4f, 0xffffffff, 0xe0ffe0ff ) ;
+	ray_ring( w->disp_x, w->disp_y, w->disp_z, r * 0.4f, r, 0xe0ffe0ff, 0x00f500c8 ) ;
+}
+
+/* A ring of air about (x, y), flat to the way (dx, dy) by squash: 1 is round */
+#define WIND_SEGS	40
+static void wind_ring( Float x, Float y, Float z, Float dx, Float dy, Float squash, Float in, Float out, Uint32 col_in, Uint32 col_out )
+{
+	NLVERTEX00 v[2 * WIND_SEGS + 2] ;
+	int i, k ;
+
+	for( i = 0 ; i <= WIND_SEGS ; i ++ ){
+		Float c = nlCos( i * 0x10000 / WIND_SEGS ) * squash, s = nlSin( i * 0x10000 / WIND_SEGS ) ;
+
+		for( k = 0 ; k < 2 ; k ++ ){
+			Float r = k ? out : in ;
+
+			v[2*i+k].x = x + ( dx * c - dy * s ) * r ;
+			v[2*i+k].y = y + ( dy * c + dx * s ) * r ;
+			v[2*i+k].z = z ;
+			v[2*i+k].col = k ? col_out : col_in ;
+		}
+	}
+	nlDispStripTrnsl( 2 * WIND_SEGS + 2, v ) ;
+}
+
+/* The air the shot blows away from the eye, in its first frames: a round front that runs outwards, three rings around the
+   beam that open as they go down it, seen from the side, and streaks that curl away between them. A drawing only. */
+#define WIND_TICKS	12	/* frames each part lasts */
+#define WIND_NONE	0x00d8ecff
+static void sniper_wind_disp( PLAYER_WORK *w, Float zoom )
+{
+	Float dx = w->spd.x, dy = -w->spd.y, z = w->disp_z ;
+	Float big = ( 0.6f + 0.4f * PL2D_RAY( w )->radius / PL2D_SNIPER_RADIUS ) / zoom ;
+	int i, j, k, t = w->timer0 > 1 ? w->timer0 - 1 : 0 ;
+
+	if( t < WIND_TICKS ){
+		Float fade = 1.0f - ( Float )t / WIND_TICKS, e = 1.0f - fade * fade, r = ( 24.0f + 150.0f * e ) * big ;
+		int way = nlAtan256( dy, dx ) * 0x100 ;
+
+		wind_ring( w->disp_x, w->disp_y, z, dx, dy, 1.0f, r * ( 0.55f + 0.3f * e ), r, WIND_NONE, ( Uint32 )( 105 * fade ) << 24 | 0xf4faff ) ;
+		wind_ring( w->disp_x, w->disp_y, z, dx, dy, 1.0f, r, r * 1.04f, ( Uint32 )( 170 * fade ) << 24 | 0xffffff, WIND_NONE ) ;
+		for( i = 0 ; i < 10 ; i ++ ){	/* all round but for the beam's own way */
+			int ang = way + 0x1c00 + i * 0x1400 + ( i * 7 % 5 - 2 ) * 0x140 ;
+			Float from = ( 40.0f + ( i * 5 % 4 ) * 12.0f + 130.0f * e ) * big, step = ( 4.0f + ( i * 3 % 4 ) * 1.5f ) * ( 0.4f + 0.6f * fade ) * big ;
+			NLVERTEX00 v[16] ;
+
+			for( j = 0 ; j < 8 ; j ++ ){
+				int a = ang + 0x1c0 * j ;
+				Float c = nlCos( a ), s = nlSin( a ), at = from + step * j, thick = ( j < 4 ? j : 7 - j ) * 0.8f * big ;
+
+				for( k = 0 ; k < 2 ; k ++ ){
+					Float d = k ? thick : -thick ;
+
+					v[2*j+k].x = w->disp_x + c * at - s * d ;
+					v[2*j+k].y = w->disp_y + s * at + c * d ;
+					v[2*j+k].z = z ;
+					v[2*j+k].col = ( Uint32 )( 210 * fade ) << 24 | 0xeef8ff ;
+				}
+			}
+			nlDispStripTrnsl( 16, v ) ;
+		}
+	}
+	for( i = 0 ; i < 3 ; i ++ ){
+		int age = t - 2 * i ;
+		Float fade, e, r, at ;
+		Uint32 rim ;
+
+		if( age < 0 || age >= WIND_TICKS ) continue ;
+		fade = 1.0f - ( Float )age / WIND_TICKS ;
+		e = 1.0f - fade * fade ;
+		r = ( 20.0f + ( 92.0f - 18.0f * i ) * e ) * big ;
+		at = ( 14.0f + ( 26.0f + 62.0f * i ) * e ) * big ;
+		rim = ( Uint32 )( 215 * fade ) << 24 | 0xf8fcff ;
+		wind_ring( w->disp_x + dx * at, w->disp_y + dy * at, z, dx, dy, 0.3f, r * 0.68f, r, WIND_NONE, rim ) ;	/* a soft inside and a sharp rim */
+		wind_ring( w->disp_x + dx * at, w->disp_y + dy * at, z, dx, dy, 0.3f, r, r * 1.05f, rim, WIND_NONE ) ;
+	}
+}
+
+/* Mystic Sniper's shot: a white-hot core in a bright shell, wider in its first frames and thin in its last, with two
+   filaments wound around it. */
+static void sniper_disp( PLAYER_WORK *w, Float zoom )
+{
+	static const Float offsets[] = { -1.9f, -1, -0.78f, -0.5f, -0.3f, 0.3f, 0.5f, 0.78f, 1, 1.9f } ;
+	static const Uint32 colors[] = { 0x00a000ff, 0xb0d000ff, 0xfff500c8, 0xffffa8ff, 0xffffffff,
+		0xffffffff, 0xffffa8ff, 0xfff500c8, 0xb0d000ff, 0x00a000ff } ;
+	PL2D_RAY_W *trail = PL2D_RAY( w ) ;
+	NLVERTEX00 v[128] ;
+	Float dx = w->spd.x, dy = -w->spd.y ;
+	Float floor_dist = ( w->pos.y - trail->floor_y ) / zoom ;
+	Float length = 1200.0f, scale, wide ;
+	int i, side, left = trail->hold - w->timer0 ;
+
+	if( trail->count ) ray_floor_disp( w, zoom ) ;
+	if( w->routine_2 == PL2D_SNIPER_GATHER ) sniper_gather_disp( w, zoom ) ;
+	if( w->routine_2 != PL2D_SNIPER_SHOT ) return ;
+	wide = w->timer0 <= 1 ? 0.7f : w->timer0 <= 3 ? 1.3f : 1.0f + 0.06f * nlSin( trail->tick * 0x5000 ) ;
+	if( left < 4 ) wide = 0.25f * ( left + 1 ) ;
+	scale = trail->radius / PL2D_RAY_RADIUS * wide ;
+	if( dy > 0 && floor_dist < length * dy ) length = floor_dist / dy ;
+	sniper_wind_disp( w, zoom ) ;
+	ray_beam( w, zoom, trail->radius * wide, offsets, colors ) ;
+	for( side = -1 ; side <= 1 ; side += 2 ){
+		int n = 0 ;
+
+		for( i = 0 ; i < 64 ; i++ ){
+			int phase = i * 0x0c00 - trail->tick * 0x1f00 ;
+			Float t = i * 20.0f ;
+			Float r = side * 15.0f * nlSin( phase ) * scale / zoom ;
+			Float width = ( 1.6f + 1.2f * nlCos( phase ) * side ) * scale / zoom ;
+
+			if( t > length ) t = length ;
+			if( t < RAY_NOSE * trail->radius / zoom ) r *= t * zoom / ( RAY_NOSE * trail->radius ) ;	/* they too start at the pupil */
+			if( dy * t + dx * r > floor_dist ) break ;
+			v[n].x = w->disp_x + dx * t - dy * r ;
+			v[n].y = w->disp_y + dy * t + dx * r ;
+			v[n].z = w->disp_z ;
+			v[n].col = 0xeaffc5ff ;
+			v[n+1] = v[n] ;
+			v[n+1].x -= dy * width ;
+			v[n+1].y += dx * width ;
+			v[n+1].col = 0x88ff00e2 ;
+			n += 2 ;
+			if( t >= length ) break ;
+		}
+		if( n >= 4 ) nlDispStripTrnsl( n, v ) ;
+	}
+	ray_root_glow( w, zoom, scale ) ;
+}
+
+/* Outer glow, bright rails and a dark purple axis. */
 static void ray_disp( PLAYER_WORK *w, Float zoom )
 {
 	static const Float offsets[] = { -2, -1, -0.55f, -0.24f, -0.15f, 0.15f, 0.24f, 0.55f, 1, 2 } ;
@@ -605,19 +915,7 @@ static void ray_disp( PLAYER_WORK *w, Float zoom )
 	if( trail->count ) ray_floor_disp( w, zoom ) ;
 	if( !w->atck_flag ) return ;
 	if( dy > 0 && floor_dist < length * dy ) length = floor_dist / dy ;
-	for( i = 0 ; i < 10 ; i++ ){
-		Float r = offsets[i] * trail->radius / zoom ;
-		Float end = 1200.0f ;
-		if( dy > 0 && floor_dist - dx * r < end * dy ) end = ( floor_dist - dx * r ) / dy ;
-		v[2*i].x = w->disp_x - dy * r ;
-		v[2*i].y = w->disp_y + dx * r ;
-		v[2*i].z = w->disp_z ;
-		v[2*i].col = colors[i] ;
-		v[2*i+1] = v[2*i] ;
-		v[2*i+1].x += dx * end ;
-		v[2*i+1].y += dy * end ;
-	}
-	nlDispStripTrnsl( 20, v ) ;
+	ray_beam( w, zoom, trail->radius, offsets, colors ) ;
 
 	/* Two moving, irregular filaments. Their phase follows simulation
 	   time, so pausing or redrawing a frame never advances the effect. */
@@ -629,6 +927,7 @@ static void ray_disp( PLAYER_WORK *w, Float zoom )
 			Float r = side * ( 15 + 6 * nlSin( phase ) + 3 * nlCos( phase * 3 ) ) * scale / zoom ;
 			Float width = side * ( 2 + 1.8f * nlCos( phase ) ) * scale / zoom ;
 			if( t > length ) t = length ;
+			if( t < RAY_NOSE * trail->radius / zoom ) r *= t * zoom / ( RAY_NOSE * trail->radius ) ;	/* they too start at the pupil */
 			if( dy * t + dx * r > floor_dist ) break ;
 			v[n].x = w->disp_x + dx * t - dy * r ;
 			v[n].y = w->disp_y + dy * t + dx * r ;
@@ -643,7 +942,7 @@ static void ray_disp( PLAYER_WORK *w, Float zoom )
 		}
 		if( n >= 4 ) nlDispStripTrnsl( n, v ) ;
 	}
-	ray_glow( w->disp_x, w->disp_y, w->disp_z, 40 * scale / zoom, 40 * scale / zoom, 0xffffffff ) ;
+	ray_root_glow( w, zoom, scale ) ;
 }
 
 static void ef_disp( PLAYER_WORK *w )
@@ -673,7 +972,8 @@ static void ef_disp( PLAYER_WORK *w )
 	w->disp_zm_x /= k ;
 	w->disp_zm_y /= k ;
 	if( PL2D_IS_RAY( w ) ){
-		ray_disp( w, k ) ;
+		if( PL2D_RAY( w )->kind == PL2D_RAY_SNIPER ) sniper_disp( w, k ) ;
+		else ray_disp( w, k ) ;
 		return ;
 	}
 	if( w->cg_zoom ){

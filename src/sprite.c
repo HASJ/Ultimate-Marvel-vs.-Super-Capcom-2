@@ -37,6 +37,8 @@ static Float unk_0C283058;
 static Uint32 tile_load_top;	/* the textures loaded this frame start here */
 static Uint32 tile_disp_top;	/* the textures drawn this frame start here */
 static Sint32 tile_cnt;	/* the tiles used this frame */
+static Sint32 tile_more;	/* 0x180 while the port works on the select scene's second run of tiles (sprite_host.c), or 0 */
+static Sint32 tile_more_cnt;	/* the tiles used of that */
 static Uint16 cell_no_buff[0x100];	/* the cells of a sprite set loaded so far */
 static SPR_TILE tile_buff[0x300];	/* the frame's tiles */
 static SPR_TILE *tile_p;	/* the next one */
@@ -44,7 +46,7 @@ extern const Uint8 *tile_row_tbl[];	/* the places of a cell's tiles, for each ro
 extern const Uint8 *tile_col_tbl[];	/* and for each column */
 extern Sint16 spr_set_cnt_tbl[];	/* each character's number of sprite sets */
 #ifdef HOST_PORT
-extern Uint8 sel_preview_shown( Uint8 side );	/* select.c: the side's live preview is up */
+extern Uint8 sel_preview_any( void );	/* select.c: a live preview is up */
 #endif
 
 static int sprite_mode_set( int mode ) ;
@@ -143,7 +145,7 @@ void col_send( void )
 	/* The count picks which half of the textures is loaded and which drawn, so while it stands still (a
 	   player joining) what is loaded is never drawn. The select scene's live previews load their sprites
 	   afresh each frame, and are drawn from the other half, so for them the count goes on. */
-	if( !Sys->stop_flag && ( !Sys->join_flag || sel_preview_shown( 0 ) || sel_preview_shown( 1 ) ) ){
+	if( !Sys->stop_flag && ( !Sys->join_flag || sel_preview_any() ) ){
 #else
 	if( !Sys->stop_flag && !Sys->join_flag ){
 #endif
@@ -168,6 +170,7 @@ void col_send( void )
 	prio_z[15] = 33.0f ;
 	for( n = 0 ; n < 8 ; n ++ ) prio_z[n] = prio_z_tbl[n] ;
 	tile_cnt = 0 ;
+	tile_more_cnt = 0 ;
 	tile_p = tile_buff ;
 	nlSetCommonTextureOffset( 0 ) ;
 	cw = col_work ;
@@ -285,7 +288,7 @@ int sprite_tex_set( PLAYER_WORK *w )
 			n = size / bytes ;
 			pos = tile_row_tbl[ny] ;
 		}
-		if( tile_cnt + n > 0x180 ) return -1 ;
+		if( tile_cnt + n > 0x180 + tile_more ) return -1 ;
 		for( j = 0 ; j < n ; j ++ ){
 			nlSpriteChangePalette( tex, col ) ;
 			nlCommonTextureReloadA( tex, dst ) ;
@@ -612,7 +615,7 @@ static int sprite_put( PLAYER_WORK *w )
 		cell = w->cell_adrs + ( ( Sint32 * )w->cell_adrs )[PART( p )->no] ;
 		n = tile->cnt + 1 ;
 		uv = tile->size / 32.0f ;
-		if( n + w->tile_top > 0x180 ) return -1 ;
+		if( n + w->tile_top > 0x180 + tile_more ) return -1 ;
 		spr.u0 = 0.0f ;
 		spr.v0 = 1.0f - uv ;
 		spr.u1 = uv ;

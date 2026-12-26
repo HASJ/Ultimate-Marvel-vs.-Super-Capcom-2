@@ -70,7 +70,6 @@ static void hit_ck_all( void )
 #define SHOT_CLASH_KEY		0x00ffffff
 #define SHOT_CLASH_N_ONE	0x01000000	/* the count, in bits 24 to 27 (0x01000000 is one, what a Soul Fist's one taken was) */
 #define SHOT_CLASH_N_MASK	0x0f000000
-#define SHOT_CLASH_BODY		0x10000000	/* the shot has struck a fighter (hit_set): it ends as it always did */
 #define SHOT_CLASH_GROW		0x20000000	/* each projectile taken adds SHOT_CLASH_GROW_PCT percent of the hit's damage (shot_clash_dmg_mul) */
 #define SHOT_CLASH_GROW_PCT	50
 #define SHOT_CLASH_MAX		7	/* the keys of the ones before the last: clash_key[0 .. 5] */

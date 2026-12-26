@@ -348,7 +348,7 @@ void pl34_main( PLAYER_WORK *pl_w )
 		return ;
 	}
 	if( !--lw->fly_timer ){
-		if( pl_w->act_st == N_SPECIAL ) lw->fly_timer = 1 ;
+		if( pl_w->act_st == N_SPECIAL || pl_w->act_st == N_SUPER ) lw->fly_timer = 1 ;
 		else flight_end( pl_w, lw ) ;
 	}
 }
@@ -2110,6 +2110,7 @@ void pl34_tlocal_init( PLAYER_WORK *pl_w )
 	PL34_LOCAL_W *lw = ( PL34_LOCAL_W * )pl_w->tlocal ;
 	Uint8 keep = lw->drone_cnt ;
 
+	if( lw->color_flag ) pl_color_set( pl_w, PC_DEFAULT ) ;	/* the flag goes: the flight's colour goes with it */
 	memset( pl_w->tlocal, 0, sizeof( pl_w->tlocal ) ) ;
 	lw->drone_cnt = keep ;
 }

@@ -60,6 +60,7 @@ static Uint8 guard_ck( PLAYER_WORK *dm_w, PLAYER_WORK *at_w );
 static int dummy_guard_ck( PLAYER_WORK *dm_w, PLAYER_WORK *at_w );
 #endif
 static int auto_guard_ck( PLAYER_WORK *dm_w, PLAYER_WORK *at_w );
+static int hray_guard_ck( PLAYER_WORK *dm_w, PLAYER_WORK *at_w );
 static int guard_ng_ck( PLAYER_WORK *dm_w );
 static int guard_prot_ck( PLAYER_WORK *dm_w, PLAYER_WORK *at_w );
 static void guard_prot_set( PLAYER_WORK *dm_w, PLAYER_WORK *at_w );
@@ -247,7 +248,8 @@ void pl_damage( PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
 			if( dm_w->vital_new ) return ;
 		}
 #endif
-		if( ( pl_guard_ok( dm_w ) && guard_ck( dm_w, at_w ) ) || auto_guard_ck( dm_w, at_w ) || guard_prot_ck( dm_w, at_w ) ){
+		if( ( pl_guard_ok( dm_w ) && guard_ck( dm_w, at_w ) ) || auto_guard_ck( dm_w, at_w ) || guard_prot_ck( dm_w, at_w )
+		 || hray_guard_ck( dm_w, at_w ) ){
 			guard_set( dm_w, at_w ) ;
 			if( dm_w->vital_new ) return ;
 		}
@@ -315,6 +317,18 @@ void pl_damage( PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
 		if( dm_w->routine_1 == PL_CAUGHT ){
 			if( dm_w->pos.y > dm_w->ground_y ) pl_jump_ret( dm_w ) ;
 			else pl_stand_ret( dm_w ) ;
+		} else if( dm_w->routine_1 == PL_DAMAGE ){
+			/* in the hit reaction a throw let him go into (Iceman's and Magneto's freeze, a bounce, a wall splat): the
+			   armour takes this hit and that ends here too. dm_data_set has already written this hit's dm_no over the
+			   reaction's, and pl_dm_move would run its routine at the old one's step */
+			pl_bounce_combo_reset( dm_w ) ;	/* a bounce or a wall splat in flight, and its pose */
+			if( dm_w->pl_stance == STANCE_DOWN ) pl_act_set( dm_w, N_DOWN ) ;	/* on the floor already: the knockdown goes on */
+			else if( dm_w->pos.y > dm_w->ground_y ) pl_jump_ret( dm_w ) ;
+			else {
+				dm_w->pos.y = dm_w->ground_y ;	/* a bounce starts below the floor */
+				dm_w->pl_stance = STANCE_STAND ;
+				pl_stand_ret( dm_w ) ;
+			}
 		}
 		goto armor ;
 	} else if( dm_w->armor_timer_flag && !armor_ck( dm_w ) ){
@@ -322,6 +336,7 @@ armor:
 #ifdef HOST_PORT	/* where the armour branch is decided: the hit line above is printed before the decision (armor_ck changes the armour's count) */
 		if( pl_guard_trace_on() ) host_log( "GUARDTRACE f=%u armor pl%d by_work=%d armor=1 via=%s", host_frame(), dm_w->pl_no, at_w->work_no, dm_w->armor_flag ? "flag" : "timer" ) ;
 #endif
+		if( !at_w->chain_no && at_w->pl_type == PL_SHUMA_GORATH && ( dm_w->dm_atck_no & ATCK_NO_MASK ) == pl2d_at_dive ) at_w->hit_flag |= HR_ARMOR ;	/* his dive: not a clean hit (dive_hit_ck, src/s_pl2d.c) */
 		armor_back_set( dm_w, at_w ) ;
 		dm_hitmark_set( dm_w, at_w ) ;
 		return ;
@@ -350,6 +365,7 @@ armor:
 	   || ( dm_w->dm_atck_no & ATCK_NO_MASK ) == pl29_at_headcrush_last ) ){
 		dm_w->pl_stance = STANCE_STAND ;
 		dm_w->down_hit_flag = 0 ;
+		dm_w->floor_no = at_w->work_no + 1 ;
 		pl_dir_set( dm_w ) ;
 	}
 	{
@@ -385,6 +401,33 @@ armor:
 	dm_hitmark_set( dm_w, at_w ) ;
 }
 
+/****************************************************************/
+/*			dm_w, on the floor, goes into the reaction at_w's	*/
+/*			attack gives one who stands, as pl_damage starts it	*/
+/*			(pl_floor_catch_ck: a hyper combo takes him up)		*/
+/****************************************************************/
+void pl_floor_react( PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
+{
+	dm_w->pl_stance = STANCE_STAND ;
+	pl_dir_set( dm_w ) ;	/* a hit on the floor leaves him facing as he fell */
+	dm_w->pos.y = dm_w->ground_y ;	/* the hop of a hit on the floor may have begun */
+	dm_w->down_hit_flag = 0 ;	/* or no later blow of the move could touch him */
+	dm_w->floor_no = at_w->work_no + 1 ;	/* at_w's fighter lifts him: if he falls again, it is that one's doing */
+	dm_w->dm_no = at_w->hit_data_tbl[at_w->atck_no & ATCK_NO_MASK].damage_type & DM_NO_MASK ;
+	dm_tbl[STANCE_STAND][dm_w->dm_no]( dm_w, at_w ) ;
+	dm_w->routine_2 = dm_w->routine_3 = 0 ;
+}
+
+/*==============================================================*/
+/*			Whether at_w's hit lifts dm_w, who lies on the		*/
+/*			floor												*/
+/*==============================================================*/
+static int down_lift_ck( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, HIT_DATA *hd )
+{
+	if( !( dm_w->dm_down_time & DOWN_TIME_HEAVY ) ) return ( Uint16 )at_w->atck_attr & ATR_DOWN_LIFT ;
+	return ( hd->atck_kind & A_HYPER ) || ( ( hd->ex_flag & EX_LIFT_HEAVY ) && !ABYSS_CK( dm_w->dm_at_w ) ) ;
+}
+
 /*==============================================================*/
 /*			Takes the hit's data: the damage, the stun, the		*/
 /*			reaction and the throw protection					*/
@@ -394,7 +437,7 @@ static void dm_data_set( register PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
 	HIT_DATA *hd = dm_w->hit_data_adrs ;
 	Sint16 dmg ;
 	Uint8 kind, stun ;
-	int no ;
+	int no, down, lift, heavy ;
 
 	dm_w->dm_kind = hd->damage_kind ;
 	dm_w->snap_partner = 0 ;
@@ -424,7 +467,14 @@ static void dm_data_set( register PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
 	if( vs_sys_work.vs_st == VS_FIGHT && dm_w->vital_new ) dm_life_take( dm_w, at_w, hd, dmg ) ;
 	dm_w->dm_guard_type = hd->atck_kind ;
 	dm_w->dm_recover_time = hd->sandbag_time ;
+	down = dm_w->pl_stance == STANCE_DOWN ;
+	lift = down && down_lift_ck( dm_w, at_w, hd ) ;
+	heavy = down && !lift ? dm_w->dm_down_time & DOWN_TIME_HEAVY : 0 ;	/* it stays on one whom the hit leaves lying */
+	if( dm_w->dm_down_time & DOWN_TIME_LOCK ) dm_w->down_timer = 0 ;	/* what was left of a locked knockdown is not the next one's */
 	dm_w->dm_down_time = hd->sleep_time ;
+	if( ( hd->ex_flag & EX_DOWN_LOCK ) && !ABYSS_CK( dm_w->dm_at_w ) ) dm_w->dm_down_time |= DOWN_TIME_LOCK | ( hd->ex_flag & EX_DOWN_HEAVY ? DOWN_TIME_HEAVY : 0 ) ;
+	dm_w->dm_down_time |= heavy ;
+	if( PL2D_IS_RAY( at_w ) ) pl2d_eyes_ray_hit( dm_w, at_w ) ;	/* Mystic Ray sets off the eyes stuck to him */
 	kind = hd->damage_type & DM_NO_MASK ;
 	if( ( Uint16 )at_w->atck_attr & ATR_FREEZE ) kind = 9 ;
 	if( kind == 9 ){
@@ -433,8 +483,11 @@ static void dm_data_set( register PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
 	if( kind == 20 ){
 		if( dm_w->routine_1 == PL_DAMAGE && dm_w->dm_no == 20 ) kind = 1 ;
 	}
+	if( heavy ) kind = 1 ;	/* the small hop (dm_air), whatever the hit's reaction: a snapback, 19 and 20 have routines of their own on the floor */
 	dm_w->dm_no = kind ;
-	if( dm_w->pl_stance == STANCE_DOWN && ( ( Uint16 )at_w->atck_attr & ATR_DOWN_LIFT ) ) dm_w->down_lift_flag = 0xff ;
+	if( lift ) dm_w->down_lift_flag = 0xff ;
+	if( dm_w->pl_stance != STANCE_DOWN || dm_w->pos.y > dm_w->ground_y	/* in the hop of a hit on the floor: struck in the air */
+	 || dm_w->down_lift_flag || dm_w->routine_1 == PL_CAUGHT ) dm_w->floor_no = dm_w->dm_at_w->work_no + 1 ;
 	if( hd->catch_ng_time ){
 		dm_w->catch_ng_timer = hd->catch_ng_time & CATCH_NG_MASK ;
 		dm_w->dm_flag = 0 ;
@@ -567,14 +620,17 @@ static Sint16 dm_calc( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, HIT_DATA *hd, Sint1
 	Uint8 *tbl ;
 	Uint8 lv ;
 	Float d, rate, def, f, rb_f ;
-	int i, ws_pct ;
+	int i, ws_pct, full ;
+	Uint8 pen ;
 
+	if( ( full = pl_full_hit_ck( dm_w, at_w ) ) ) dm_w->full_hits -- ;	/* one of the hits after a Plasma Combo is left: no scaling, no penalty */
+	pen = full || !dm_w->dm_hit_cnt ? 0 : dm_w->rb_pen ;
 	d = dmg ;
 	if( at_w->cpu_flag ) d *= cpu_atck_rate_tbl[vs_sys_w->cpu_level] / 32.0f ;
 	if( ( Uint8 )dm_w->dm_hit_cnt > 20 ){ }
 	if( ( lv = dm_w->dm_hit_cnt ) > 19 ) lv = 19 ;
 	rate = 32.0f ;
-	if( !( hd->hit_flag & NO_SCALE ) ){
+	if( !( hd->hit_flag & NO_SCALE ) && !full ){
 		if( hd->atck_kind & A_HYPER ) tbl = dm_lv_tbl[vs_sys_w->hyper_chain_cnt[at_w->pl_no]] ;
 		else tbl = dm_hit_rate_tbl[0] ;
 		rate = tbl[lv] ;
@@ -583,7 +639,7 @@ static Sint16 dm_calc( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, HIT_DATA *hd, Sint1
 	/* the move after a wall splat (src/pl_bounce.c): what the combo leaves this hit (this rate, the reverse beat's
 	   penalty and PDS's repeat percent, below) is raised to a step, which takes the place of all three */
 	ws_pct = pl_wall_splat_dmg_pct( dm_w, at_w, rate * 100.0f / 32.0f
-		* ( dm_w->rb_pen && dm_w->dm_hit_cnt ? dm_w->rb_pen / 100.0f : 1.0f )
+		* ( pen ? pen / 100.0f : 1.0f )
 		* ( dm_w->pds_pct && dm_w->pds_pct < 100 ? dm_w->pds_pct / 100.0f : 1.0f ), dmg ) ;
 	if( ws_pct ) rate = ws_pct * 32.0f / 100.0f ;
 	if( ( d = d * rate / 32.0f ) < 1.0f ) d = 1.0f ;
@@ -610,15 +666,15 @@ static Sint16 dm_calc( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, HIT_DATA *hd, Sint1
 	if( f < 1.0f ) f = 1.0f ;
 	rb_f = f ;
 	/* reverse beat (pl_act.c rbeat_mark): after a cancel into a lighter normal, the rest of the combo does rb_pen percent */
-	if( !ws_pct && dm_w->rb_pen && dm_w->dm_hit_cnt ){
-		if( ( f = f * dm_w->rb_pen / 100.0f ) < 1.0f ) f = 1.0f ;
+	if( !ws_pct && pen ){
+		if( ( f = f * pen / 100.0f ) < 1.0f ) f = 1.0f ;
 	}
 	if( ws_pct ) dm_w->pds_pct = 0 ;	/* the wall splat's step stands for the repeat's percent too: used up */
 	else f = pl_pds_dmg( dm_w, f ) ;	/* PDS: a repeat of a flagged move in the combo deals less */
 #ifdef HOST_PORT
 	{
 		if( host_env_on( "MVC2_RBEAT_TRACE" ) ) host_log( "RBEAT f=%u hit p%u atck=%02x row=%d hitcnt=%d pen=%u before=%d after=%d",
-			host_frame(), at_w->pl_no, dm_w->dm_atck_no & ATCK_NO_MASK, dmg, dm_w->dm_hit_cnt, dm_w->rb_pen, ( Sint16 )rb_f, ( Sint16 )f ) ;
+			host_frame(), at_w->pl_no, dm_w->dm_atck_no & ATCK_NO_MASK, dmg, dm_w->dm_hit_cnt, pen, ( Sint16 )rb_f, ( Sint16 )f ) ;
 	}
 #endif
 	return f ;
@@ -690,6 +746,17 @@ static int guard_prot_ck( PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
 #ifdef HOST_PORT
 	if( pl_guard_trace_on() ) host_log( "GUARDTRACE f=%u protected pl%d kind=%02x left=%d", host_frame(), dm_w->pl_no, dm_w->hit_data_adrs->atck_kind, dm_w->guard_prot_timer ) ;
 #endif
+	return 1 ;
+}
+
+/*==============================================================*/
+/*			Hyper Mystic Ray, guarded in the stop its flash		*/
+/*			leaves the player in								*/
+/*==============================================================*/
+static int hray_guard_ck( PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
+{
+	if( !PL2D_IS_RAY( at_w ) || !pl2d_hray_guard_ck( dm_w, at_w ) || guard_ng_ck( dm_w ) ) return 0 ;
+	guard_mark_set( dm_w, at_w ) ;
 	return 1 ;
 }
 
@@ -1610,7 +1677,7 @@ static void dm_snap( PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
 {
 	Uint8 no ;
 
-	if( !dm_w->snap_partner ) no = at_w->atck_level ;
+	if( !dm_w->snap_partner ) no = dm_w->dm_at_w->snap_no ;	/* the partner the attacker asked for */
 	else no = dm_w->snap_partner ;
 	if( vs_sys_w->ko_cnt[dm_w->pl_no] >= 2 || dm_w->team_no || !no ){
 		dm_w->snap_partner = 0 ;
@@ -1873,7 +1940,7 @@ static void dm_air( PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
 	Uint8 dir ;
 
 	dm_w->dm_no = 24 ;
-	if( !( ( Uint16 )at_w->atck_attr & ATR_DOWN_HIT_NG ) ) dm_w->down_hit_flag = 0xff ;
+	if( !( ( Uint16 )at_w->atck_attr & ATR_DOWN_HIT_NG ) || ( dm_w->dm_down_time & DOWN_TIME_HEAVY ) ) dm_w->down_hit_flag = 0xff ;	/* one hit ends a heavy knockdown (dm_down_hit_move) */
 	dm_w->recover_ng_flag = 0 ;
 	em = dm_w->dm_at_w ;
 	if( !em ) em = dm_w->target_w ;
@@ -2232,6 +2299,10 @@ void dm_blow_move( PLAYER_WORK *pl_w )
 	pl_w->spd.x += pl_w->acc.x ;
 	pl_w->pos.y += pl_w->spd.y ;
 	pl_w->spd.y += pl_w->acc.y ;
+	/* a snapback juggle's victim comes down faster with each repeat in a row of the same move (pds_snap_hit); the snapback's own flight does not change */
+	if( pl_w->snap_fall_cnt && pl_w->dm_no != 12 && pl_w->spd.y < 0.0f ){
+		pl_w->spd.y += pl_w->acc.y * ( Float )( pl_w->snap_fall_cnt * PDS_SNAP_FALL ) / 100.0f ;
+	}
 	dm_spd_y_limit( pl_w ) ;
 }
 

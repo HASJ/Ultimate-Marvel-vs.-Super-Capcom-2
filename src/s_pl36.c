@@ -136,11 +136,11 @@ void pl36_com_ck( PLAYER_WORK *pl_w )
 static int titan_ck( PLAYER_WORK *pl_w )
 {
 	if( !com_nml_ck( pl_w, com_titan, &pl_w->com_w ) ) return 0 ;
+	if( pl_w->pl_stance == STANCE_AIR && PL36_LW( pl_w )->titan_timer > 0 ) return 0 ;
 	if( pl_w->pl_stance == STANCE_AIR && !pl_w->sjump_flag ){
 		if( pl_w->jump_com_cnt ) return 0 ;
 		pl_w->jump_com_cnt ++ ;
 	}
-	if( pl_w->pl_stance == STANCE_AIR && PL36_LW( pl_w )->titan_timer > 0 ) return 0 ;
 	com_sw_set( pl_w, &pl_w->com_w ) ;
 	pl_w->routine_1 = PL_NORM ;
 	pl_w->routine_2 = pl_w->routine_3 = 0 ;

@@ -51,7 +51,7 @@ typedef struct MlAssist {
     char props[112];
 } MlAssist;
 
-#define ML_TEXT 512
+#define ML_TEXT 1024    /* a trait or a note: the longest shipped is a trait of Captain Commando's, 577 characters */
 
 typedef struct MlPage {
     int id;
@@ -504,6 +504,15 @@ void training_movelist_init(void) {
     ml_scroll = 0;
     ml_page = NULL;
     ml_nrows = 0;
+}
+
+int training_movelist_assist(int id, int no, const char** name, const char** kind) {
+    const MlPage* pg = ml_get(id);
+    if (pg == NULL || no < 0 || no >= pg->n_assists) {
+        return 0;
+    }
+    *name = pg->assists[no].name, *kind = pg->assists[no].type;
+    return 1;
 }
 
 int training_movelist_is_open(void) {

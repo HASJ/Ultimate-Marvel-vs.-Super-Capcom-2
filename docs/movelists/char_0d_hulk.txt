@@ -64,7 +64,7 @@ Hypers
   Move        | Input  | St | Act   | Rec | Hit | Blk | Src | Properties
   ------------+--------+----+-------+-----+-----+-----+-----+-----------
   Gamma Crush | 214+PP | 14 | 35    | -   | HKD | -48 | [M] |
-  Gamma Wave  | 236+PP | 24 | 1     | 59  | KD  | -26 | [M] | Projectile
+  Gamma Wave  | 236+PP | 24 | 1     | 59  | HKD | -26 | [M] | Projectile
   Gamma Quake | 236+KK | 7  | 14(5) | 80  | KD  | +0  | [M] |
 
 [M] = measured in game, [C] = computed from the character data, [-] = no frame data

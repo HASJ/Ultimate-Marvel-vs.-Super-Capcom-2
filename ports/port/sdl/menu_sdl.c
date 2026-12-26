@@ -14,6 +14,7 @@
 #include "naomi_host.h"
 #include "rd.h"
 #include "fight_hud.h"
+#include "select_choice.h"
 #include "input_sdl.h"
 #include "menu_sdl.h"
 #include "training.h"
@@ -488,6 +489,8 @@ enum {
     ROW_HUD_LIFE,
     ROW_HUD_METER,
     ROW_HUD_CLOCK,
+    ROW_SELECT_SCREEN,
+    ROW_SELECT_THEME,
 #ifdef MVC2_NETPLAY
     ROW_NETPLAY,
 #endif
@@ -507,6 +510,8 @@ enum {
     SYS_ROW_HUD_LIFE,
     SYS_ROW_HUD_METER,
     SYS_ROW_HUD_CLOCK,
+    SYS_ROW_SELECT_SCREEN,
+    SYS_ROW_SELECT_THEME,
 #ifdef MVC2_NETPLAY
     SYS_ROW_NETPLAY,
 #endif
@@ -823,6 +828,12 @@ static const char* setting(int a, char* buf, size_t size) {
     } else if (a >= ROW_HUD_LIFE && a <= ROW_HUD_CLOCK) {
         int style = find_mode(fight_hud_keys[a - ROW_HUD_LIFE], "chrome", fight_hud_modes, HUD_STYLE_COUNT);
         snprintf(buf, size, "%s", fight_hud_labels[style]);
+    } else if (a == ROW_SELECT_SCREEN) {
+        snprintf(buf, size, "%s",
+                 select_screen_labels[find_mode("select_screen", "classic", select_screen_modes, SELECT_SCREEN_MODES)]);
+    } else if (a == ROW_SELECT_THEME) {
+        snprintf(buf, size, "%s",
+                 select_theme_labels[find_mode("select_theme", "auto", select_theme_modes, SELECT_THEME_MODES)]);
     } else if (a == ROW_FULL) {
         static const char* const kinds[] = { "OFF", "DESKTOP", "EXCLUSIVE" };
         snprintf(buf, size, "%s", kinds[fullscreen_kind()]);
@@ -873,7 +884,7 @@ static const char* const dummy_sub_labels[DUMMY_SUBPAGES] = {
 
 static const char* const dummy_cs_labels[CS_KINDS] = {
     "RUBY BUFF",
-    "SENTINEL UNFLY",
+    "UNFLY",
     "ROGUE BUFF",
     "STRIDER OUROBOROS",
     "WOLVERINE CHARGE",
@@ -1240,7 +1251,7 @@ static void draw_bindings_line(int col, int line_num, const BINDING row_bindings
 static void draw_system_page(void) {
     static const char* const names[SYS_ROW_BACK] = {
         "FULL SCREEN", "SOUND OUTPUT", "SOUND MODE", "SOUND VOLUME", "UNLOCK ALL*", "REGION*",
-        "LIFE BARS", "HYPER METER", "CLOCK",
+        "LIFE BARS", "HYPER METER", "CLOCK", "SELECT SCREEN", "SELECT THEME",
 #ifdef MVC2_NETPLAY
         "NETPLAY",
 #endif
@@ -1260,7 +1271,7 @@ static void draw_system_page(void) {
                   color);
         if (r == SYS_ROW_REGION && sys_row_off(r)) {
             draw_text(15, row_line(r), "USA  (ARCADE ONLY)", color);
-        } else if (r <= SYS_ROW_HUD_CLOCK) {     /* the ones with a value */
+        } else if (r <= SYS_ROW_SELECT_THEME) {     /* the ones with a value */
             snprintf(line, sizeof line, "< %s >%s", setting(ROWS + r, one, sizeof one),
                      (r == SYS_ROW_UNLOCK && unlock_waiting()) || (r == SYS_ROW_REGION && region_waiting()) ? "  (NEW)" : "");
             draw_text(15, row_line(r), line, color);
@@ -1270,7 +1281,10 @@ static void draw_system_page(void) {
     }
     draw_text(0, row_line(SYS_ROWS), "* NEEDS A RESTART", GREY);
     draw_text(0, row_line(SYS_ROWS) + 1, "UP/DOWN CHOOSE   LEFT/RIGHT CHANGE   ENTER/A SET", GREY);
-    draw_text(0, row_line(SYS_ROWS) + 2, "ESC/B BACK   DEL/X RESET VOLUME OR HUD STYLE", GREY);
+    draw_text(0, row_line(SYS_ROWS) + 2, "ESC/B BACK   DEL/X RESET VOLUME, HUD OR SELECT", GREY);
+    if (row == SYS_ROW_SELECT_SCREEN) {
+        draw_text(0, row_line(SYS_ROWS) + 3, "SHOWS AT THE NEXT SELECT; ONLINE, NEXT SESSION", GREY);
+    }
 }
 void menu_draw(uint32_t* frame, int w, int h) {
     char line[200], one[60];
@@ -1666,6 +1680,18 @@ static int system_row_act(int r, int left, int right, int enter, int reset, int 
             int style = find_mode(key, "chrome", fight_hud_modes, HUD_STYLE_COUNT);
             config_set(key, fight_hud_modes[(style + (left ? -1 : 1) + HUD_STYLE_COUNT) % HUD_STYLE_COUNT]);
         }
+    } else if (a == ROW_SELECT_SCREEN && (left || right || enter || reset)) {
+        if (reset) {
+            config_set("select_screen", "classic");
+        } else {
+            cycle_mode("select_screen", "classic", select_screen_modes, SELECT_SCREEN_MODES, left ? -1 : 1);
+        }
+    } else if (a == ROW_SELECT_THEME && (left || right || enter || reset)) {
+        if (reset) {
+            config_set("select_theme", "auto");
+        } else {
+            cycle_mode("select_theme", "auto", select_theme_modes, SELECT_THEME_MODES, left ? -1 : 1);
+        }
     } else if ((left || right || enter) && a == ROW_FULL) {
         fullscreen_set((fullscreen_kind() + (left ? 2 : 1)) % 3);     /* off, desktop, exclusive */
     } else if ((left || right || enter) && a == ROW_OUTPUT) {
@@ -1869,7 +1895,7 @@ int menu_test_bottom(int p) {
     case 5: last = SYS_ROWS; break;
     default: last = EXTRA_ROWS; break;
     }
-    last = row_line(last) + (p == 0 ? 1 : 2);
+    last = row_line(last) + (p == 0 ? 1 : p == 5 ? 3 : 2);
     return TOP + last * CH + 7 * SCALE;
 }
 

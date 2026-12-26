@@ -31,7 +31,10 @@ Test runs show no message boxes and run as fast as they can unless `MVC2_FPS` is
   later, carries on again (`P` or `Pause` pauses a play by hand, not in netplay or while a replay plays); `n:soft` and `n:gpu` change the renderer once
   frame n is shown, as the settings menu does; `n:minimize` and `n:restore` minimize the window and bring it back
   once frame n is shown, each with a line in the log (a test run's hidden window stays hidden and is only taken as
-  minimized; a window shown with `MVC2_SHOW_TEST_WINDOW` is put on screen by a restore);
+  minimized; a window shown with `MVC2_SHOW_TEST_WINDOW` is put on screen by a restore). On Windows no frame is drawn
+  while the window is minimized but those of `MVC2_SHOT`, which come out as they would have, and the game runs the
+  same: a test that looks at its shots alone starts with `1:minimize`; `n:nodraw` drops the game's drawing from frame n on, for
+  a test that looks at no picture (ignored with `MVC2_SHOT` or the hashes of `MVC2_FRAMELOG`);
 - `MVC2_SPLAT_TRACE=1` logs a `WALLSPLAT` line in `mvc2.log` for each step of a wall splat (`src/pl_bounce.c`): `start`
   at the hit or the throw's release (the attack, `throw=1` for a throw, the side, the units the screen could still
   scroll, the victim's place and launch), `stick` at the wall (with the count in the combo), `slide` when it starts
@@ -119,14 +122,19 @@ Test runs show no message boxes and run as fast as they can unless `MVC2_FPS` is
   nothing in the file is logged. A section keeps the game's colour through a flash, a burn or a glow, and is halved with the
   rest while a hyper darkens the fight. Only the picture changes: no save state or netplay check knows of it;
   `ports/tools/sections_test.ps1` is the end-to-end test of both (`mvc2_test run sections`);
-- `MVC2_PAINTINGS=folder` reads the fighters' packed paintings (`PL2A.PNT` and `GLOW.PNT`, made by the build with
-  `paint_pack`, `tools/c/docs/cmd/paint_pack.md`) from that folder in place of `paintings` beside the exe; `0` reads none.
-  A fighter's painting, in the colours he wears (his edited palette sections included), takes the place of the game's
-  picture of him in the hyper cut-in, the tag freeze and the team hyper, and its face in the life bars of the port's
-  looks (`port/nl/nl_painting.c`, `portrait` in `port/nl/fight_hud.c`); a fighter with no file
-  keeps the game's. The log names each painting made; a scripted run (`MVC2_FRAMES`) waits for them as a fight starts,
-  and a player's game does not: until one is made its fighter has the game's picture. Only the picture changes: no save
-  state or netplay check knows of it.
+- `MVC2_PAINTINGS=folder` reads the fighters' packed pictures (`PL2A.PNT`, the painting; `PL2AS.PNT`, the shouting
+  drawing; `GLOW.PNT`; made by the build with `paint_pack`, `tools/c/docs/cmd/paint_pack.md`) from that folder in place of
+  `paintings` beside the exe; `0` reads none. A fighter's shouting drawing, in the colours he wears, takes the place of
+  the game's picture of him in the hyper cut-in, the tag freeze, the team hyper and on the versus screen, and shows in a
+  variable counter's stop too, where the game has none; his painting's face takes it in the life bars, in all their
+  styles, over the flat colour of his assist type (`port/nl/nl_painting.c`, `portrait` in `port/nl/fight_hud.c`). His edited palette sections
+  (`MVC2_SECTION_COLOURS`) show in a map that has sections: today's paintings, not the drawings. A fighter without a
+  drawing, or whose drawing's file is not valid (the log says so), has his painting everywhere, and one with no file the game's picture. The pictures are made from the character
+  select on; the log says when each is made and when one goes up on the screen, and which one was not ready (the game's picture
+  then stays for as long as that one is up; in the life bars of the port's looks only the flat colour shows until the face is made). A scripted run (`MVC2_FRAMES`) waits for them unless it has a frame rate (`MVC2_FPS`), and a player's game does not. Only
+  the picture changes: no save state or netplay check knows of it.
+  The new select screens take the paintings and the faces from the same folder (`SELECT.PNS`, `PL2A.PNO`,
+  `port/nl/select_art.c`), and with `0` have none.
   `ports/tools/paintings_test.ps1` is its end-to-end test (`mvc2_test run paintings`);
 - `MVC2_TRAINING_KEYS=tick:name,...` (test runs only) fires training actions (`save`, `load`, `slotprev`,
   `slotnext`, `reset`, `resetleft`, `resetright`, `resetcenter`, `pause`, `step`, `slower`, `faster`, `speed100`,

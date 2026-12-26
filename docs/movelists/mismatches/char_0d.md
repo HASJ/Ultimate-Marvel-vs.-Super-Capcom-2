@@ -102,9 +102,9 @@ Input `236+PP`, status OK.
 | st | 24 | 24 |  |
 | act | - | 1 |  |
 | rec | 59 | 59 |  |
-| hit | KD | KD |  |
+| hit | KD | HKD |  |
 | blk | -36 | -26 | +10 |
-| vs air | KD | KD |  |
+| vs air | KD | HKD |  |
 | vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit

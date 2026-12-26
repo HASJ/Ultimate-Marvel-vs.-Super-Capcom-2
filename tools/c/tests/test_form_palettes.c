@@ -7,8 +7,7 @@
  *     (form_index) needs editor_data, which stays in Python (plan.md: the editor is not ported).
  *   test_the_app_previews_a_mode_only_move_in_the_mode_palette: in tools/c/editor/tests/test_app_forms.c.
  *
- * It writes <test_tmp>/form_palettes/char_XX.txt per mode character, which was compared once with
- * handoff/py/form_palettes_ref.py. The archives are ports/build-dist/disc/PLXX_DAT.BIN, as in the Python. */
+ * The archives are ports/build-dist/disc/PLXX_DAT.BIN, as in the Python. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -66,7 +65,7 @@ static int64_t form_order(const McForms *f, const char *fid)
     return -1;
 }
 
-static void check_char(const ModeChar *mc, StrBuf *dump)
+static void check_char(const ModeChar *mc)
 {
     char *odir = util_path_join(test_root(), "tools/move_editor/move_overrides");
     char *err = NULL, rel[48], *path;
@@ -74,7 +73,6 @@ static void check_char(const ModeChar *mc, StrBuf *dump)
     CharSourceData cd;
     PlDatArchive arc;
     char perr[256];
-    size_t checked = 0;
     free(odir);
     if (!cat) util_die("build_catalog(%02x): %s", (unsigned)mc->id, err ? err : "");
 
@@ -88,20 +86,13 @@ static void check_char(const ModeChar *mc, StrBuf *dump)
     CHECK(move_catalog_forms_get(cat->forms, mc->fid) != NULL);
     if (move_catalog_forms_get(cat->forms, mc->fid)) CHECK_INT_EQ(move_catalog_forms_get(cat->forms, mc->fid)->value, mc->value);
     CHECK_INT_EQ(cat->forms->forms.n, 2);
-    sb_printf(dump, "forms %s", cat->forms->var);
-    for (size_t i = 0; i < cat->forms->forms.n; i++)
-        sb_printf(dump, " %s=%lld:%s", cat->forms->forms.v[i].id, (long long)cat->forms->forms.v[i].value, cat->forms->forms.v[i].name);
-    sb_puts(dump, "\n");
     for (size_t k = 0; k < mc->n; k++) {
         bool in = false;
-        sb_printf(dump, "move %s:", mc->moves[k].key);
         for (size_t i = 0; i < cat->moves.n; i++) {
             const McMove *m = cat->moves.v[i];
             if (!key_is(m, mc->moves[k].key)) continue;
-            sb_printf(dump, " %s", m->form ? m->form : "None");
             if (form_is(m, mc->moves[k].form)) in = true;
         }
-        sb_puts(dump, "\n");
         if (!in) fprintf(stderr, "  char %02x: %s has no %s entry\n", mc->id, mc->moves[k].key, mc->moves[k].form);
         CHECK(in);
     }
@@ -115,9 +106,8 @@ static void check_char(const ModeChar *mc, StrBuf *dump)
     for (size_t k = 0; k < mc->n; k++) {
         const char *form = mc->moves[k].form;
         int64_t fidx = form_order(cat->forms, form);
-        size_t nmine = 0, frames = 0, changed = 0;
+        size_t nmine = 0, changed = 0;
         if (strcmp(form, mc->fid)) continue;
-        checked++;
         for (size_t i = 0; i < cat->moves.n; i++) {
             const McMove *m = cat->moves.v[i];
             if (!key_is(m, mc->moves[k].key) || !form_is(m, form)) continue;
@@ -133,7 +123,6 @@ static void check_char(const ModeChar *mc, StrBuf *dump)
                     PlImage a, b;
                     bool ha = pl_dat_render_sprite(&arc, fr[f]->spr, 0, false, NULL, 0, &a);
                     bool hb = pl_dat_render_sprite(&arc, fr[f]->spr, 0, false, NULL, fidx, &b);
-                    frames++;
                     if (ha && hb && (a.width * a.height != b.width * b.height || memcmp(a.rgba, b.rgba, (size_t)(a.width * a.height * 4))))
                         changed++;
                     if (ha) pl_image_free(&a);
@@ -142,12 +131,10 @@ static void check_char(const ModeChar *mc, StrBuf *dump)
                 free(fr);
             }
         }
-        sb_printf(dump, "mode %s: entries %zu frames %zu changed %zu\n", mc->moves[k].key, nmine, frames, changed);
         CHECK(nmine > 0);
         if (!changed) fprintf(stderr, "  %s: no frame changes colour in the %s form\n", mc->moves[k].key, mc->fid);
         CHECK(changed > 0);
     }
-    CHECK(checked > 0);
     pl_dat_close(&arc);
     c_data_free(&cd);
     move_catalog_catalog_free(cat);
@@ -156,18 +143,5 @@ static void check_char(const ModeChar *mc, StrBuf *dump)
 void suite_form_palettes(void)
 {
     if (!test_disc()) return;
-    char *dir = util_path_join(test_tmp(), "form_palettes");
-    util_mkdirs(dir);
-    for (size_t i = 0; i < 4; i++) {
-        StrBuf sb;
-        char fname[32], *fpath;
-        sb_init(&sb);
-        check_char(&MODES[i], &sb);
-        snprintf(fname, sizeof fname, "char_%02x.txt", MODES[i].id);
-        fpath = util_path_join(dir, fname);
-        CHECK(util_write_bytes(fpath, sb.s ? sb.s : "", sb.len));
-        free(fpath);
-        sb_free(&sb);
-    }
-    free(dir);
+    for (size_t i = 0; i < 4; i++) check_char(&MODES[i]);
 }

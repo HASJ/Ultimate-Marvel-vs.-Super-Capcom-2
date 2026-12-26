@@ -29,11 +29,14 @@ export function slotMask(text) {
 
 // ---- A fighter: its character file, its sections, its pictures and what the sources say of them
 
-export function load(name, {disc, dir} = {}) {
+// lazy: only the pictures asked for are put together and painted, with those that show a cell of theirs (need).
+// What they show is the same; a mistake in a source they have nothing to do with goes unnoticed
+// (every other use of the sources, and check without a group, finds it).
+export function load(name, {disc, dir} = {}, lazy = false) {
   dir = (dir ?? HERE + name).replaceAll('\\', '/').replace(/\/*$/, '/');
   const conf = JSON.parse(readFileSync(dir + 'sections.json', 'utf8'));
   const sections = conf.sections.map(s => ({...s, mask: slotMask(s.slots)}));
-  const F = {name, dir, conf, sections, line: conf.line ?? 0, D: open(conf.id, disc), disc: disc ?? discFolder(), sprites: new Map(), labelled: new Map()};
+  const F = {name, dir, conf, sections, line: conf.line ?? 0, D: open(conf.id, disc), disc: disc ?? discFolder(), sprites: new Map(), labelled: new Map(), lazy};
   F.number = new Map([['none', NONE], ...sections.map((s, i) => [s.name, i + 1])]);
   F.names = ['none', ...sections.map(s => s.name)];
   F.any = sections.reduce((m, s) => m | s.mask, 0); // the slots some section may show
@@ -56,41 +59,61 @@ export function spriteOf(F, k) {
 // that shows the most of its pixels stands for the others. A copy that shows pixels a section may have
 // and that are covered in that one (by an effect, or a cell now in front) is a picture too.
 function findPictures(F) {
-  const kinds = new Map();
+  const kinds = new Map(), kindOf = new Map(); // kindOf: sprite -> the sprites that may be one picture with it
+  // most are made of cells no other is made of: those need no comparing of places
+  const body = new Map(), cells = new Map(); // sprite -> its parts of the line; their cells -> how many sprites have just those
   for (let k = 0; k < F.D.sprites; k++) {
     const parts = F.D.parts(k).filter(p => lineOf(p) === F.line);
     if (!parts.length) continue;
+    const nos = parts.map(p => p.no).join();
+    body.set(k, [parts, nos]);
+    cells.set(nos, (cells.get(nos) ?? 0) + 1);
+  }
+  for (const [k, [parts, nos]] of body) {
+    if (cells.get(nos) === 1) { kinds.set(k, [k]); kindOf.set(k, kinds.get(k)); continue; }
     const x0 = Math.min(...parts.map(p => p.x)), y0 = Math.min(...parts.map(p => p.y));
     const x1 = Math.max(...parts.map(p => p.x + p.w)), y1 = Math.max(...parts.map(p => p.y + p.h));
     const key = [0, 1, 2, 3].map(f => parts.map(p => [f & 2 ? x1 - p.x - p.w : p.x - x0, f & 1 ? y1 - p.y - p.h : p.y - y0, p.attr >> 14 & 3 ^ f, p.no].join()).join(' ')).sort()[0];
     if (!kinds.has(key)) kinds.set(key, []);
     kinds.get(key).push(k);
+    kindOf.set(k, kinds.get(key));
   }
-  F.picture = new Map(); // sprite -> the picture that stands for it
+  F.kindOf = kindOf;
+  F.picture = new Pictures(F); // sprite -> the picture that stands for it
   F.near = new Map(); // a copy -> all pictures made of the same cells in the same places, the one that stands for it first
+  if (F.lazy) return;
   F.pictures = [];
-  for (const list of kinds.values()) {
-    const shown = k => spriteOf(F, k).part.reduce((n, p) => n + (p >= 0), 0);
-    let best = list[0];
-    for (const k of list) if (shown(k) > shown(best)) best = k;
-    const chosen = [best];
-    if (list.length > 1) {
-      const sees = new Map(list.map(k => [k, cellPixels(F, k)])), seen = new Set(sees.get(best));
-      for (;;) {
-        const [k, n] = list.map(k => [k, [...sees.get(k)].filter(q => !seen.has(q)).length]).reduce((a, b) => b[1] > a[1] ? b : a);
-        if (!n) break;
-        chosen.push(k);
-        for (const q of sees.get(k)) seen.add(q);
-      }
-      for (const k of list) {
-        const near = chosen.map(c => [c, c === k ? Infinity : [...sees.get(k)].filter(q => sees.get(c).has(q)).length]).sort((a, b) => b[1] - a[1]).map(([c]) => c);
-        F.picture.set(k, near[0]);
-        if (near[0] !== k) F.near.set(k, near);
-      }
-    } else F.picture.set(best, best);
-    F.pictures.push(...chosen);
-  }
+  for (const list of kinds.values()) F.pictures.push(...settle(F, list));
   F.pictures.sort((a, b) => a - b);
+}
+// sprite -> picture, where a sprite of a lazy load gets its picture when it is first asked for
+class Pictures extends Map {
+  constructor(F) { super(); this.F = F; }
+  has(k) { return this.F.kindOf.has(k); }
+  get(k) {
+    if (!super.has(k) && this.has(k)) settle(this.F, this.F.kindOf.get(k));
+    return super.get(k);
+  }
+}
+// The pictures among sprites made of the same cells in the same places
+function settle(F, list) {
+  if (list.length === 1) { F.picture.set(list[0], list[0]); return list; }
+  const count = new Map(list.map(k => [k, spriteOf(F, k).part.reduce((n, p) => n + (p >= 0), 0)]));
+  let best = list[0];
+  for (const k of list) if (count.get(k) > count.get(best)) best = k;
+  const chosen = [best], sees = new Map(list.map(k => [k, cellPixels(F, k)])), seen = new Set(sees.get(best));
+  for (;;) {
+    const [k, n] = list.map(k => [k, [...sees.get(k)].filter(q => !seen.has(q)).length]).reduce((a, b) => b[1] > a[1] ? b : a);
+    if (!n) break;
+    chosen.push(k);
+    for (const q of sees.get(k)) seen.add(q);
+  }
+  for (const k of list) {
+    const near = chosen.map(c => [c, c === k ? Infinity : [...sees.get(k)].filter(q => sees.get(c).has(q)).length]).sort((a, b) => b[1] - a[1]).map(([c]) => c);
+    F.picture.set(k, near[0]);
+    if (near[0] !== k) F.near.set(k, near);
+  }
+  return chosen;
 }
 // The pixels of cells a sprite shows that some section may have, each as one number
 const pixelId = (s, t) => s.parts[s.part[t]].no * 65536 + s.at[t];
@@ -111,15 +134,19 @@ export function readSources(F) {
     try { data = JSON.parse(readFileSync(F.dir + file, 'utf8')); } catch (e) { throw Error(file + ': ' + e.message); }
     F.sources.set(group, data);
     for (const [key, entry] of Object.entries(data.pictures)) {
-      const k = Number(key), of = F.picture.get(k);
-      if (of === undefined) throw Error(file + ': sprite ' + key + ' does not show the body');
-      if (of !== k) throw Error(file + ': sprite ' + key + ' is a copy of picture ' + of + ': label that one');
+      const k = Number(key);
+      if (!F.picture.has(k)) throw Error(file + ': sprite ' + key + ' does not show the body');
+      if (!F.lazy) refuseCopy(F, k, group);
       if (F.entry.has(k)) throw Error('Picture ' + key + ' is in both ' + F.entry.get(k).group + ' and ' + group);
       F.entry.set(k, {group, entry});
     }
   }
   paintCells(F);
-  refuseSet(F);
+  if (!F.lazy) refuseSet(F);
+}
+function refuseCopy(F, k, group) {
+  const of = F.picture.get(k);
+  if (of !== k) throw Error(group + '.json: sprite ' + k + ' is a copy of picture ' + of + ': label that one');
 }
 
 // The cells' labels from all pictures. A cell that two pictures label differently is a conflict; a
@@ -130,11 +157,29 @@ export function paintCells(F) {
   F.conflicts = [];
   F.labelled.clear();
   F.alone = new Map();
-  for (const [k, e] of F.entry) {
-    Object.assign(e, paint(F, k, e.entry, e.group));
-    const s = spriteOf(F, k);
+  F.painted = new Set(); // the cells with the labels of all pictures, in a lazy load
+  if (!F.lazy) paintEntries(F, F.entry, () => true);
+}
+// A lazy load's part of that: the cells of these sprites, from every picture that shows one of them
+export function need(F, pictures) {
+  if (!F.lazy) return;
+  const fresh = new Set();
+  for (const k of pictures) for (const p of F.D.parts(k)) if (lineOf(p) === F.line && !F.painted.has(p.no)) fresh.add(p.no);
+  if (!fresh.size) return;
+  F.showing ??= new Map([...F.entry.keys()].map(k => [k, F.D.parts(k).filter(p => lineOf(p) === F.line).map(p => p.no)]));
+  paintEntries(F, [...F.entry].filter(([k]) => F.showing.get(k).some(no => fresh.has(no))), no => fresh.has(no));
+  for (const no of fresh) F.painted.add(no);
+  refuseSet(F, new Set([...pictures].flatMap(k => F.kindOf.get(k) ?? [])));
+}
+function paintEntries(F, entries, wanted) {
+  for (const [k, e] of entries) {
+    if (F.lazy && !e.own) refuseCopy(F, k, e.group);
+    if (!F.lazy || !e.own) Object.assign(e, paint(F, k, e.entry, e.group));
+  }
+  for (const [k, e] of entries) {
+    const s = spriteOf(F, k), want = s.parts.map(p => wanted(p.no));
     for (let t = 0; t < s.at.length; t++) {
-      if (s.part[t] < 0 || e.own[t] < 0 && e.guess[t] < 0 || e.alone.has(partPixel(F, s, t))) continue;
+      if (s.part[t] < 0 || !want[s.part[t]] || e.own[t] < 0 && e.guess[t] < 0 || e.alone.has(partPixel(F, s, t))) continue;
       const no = s.parts[s.part[t]].no, i = s.at[t];
       if (!F.cells.has(no)) {
         const n = F.D.cell(no).px.length;
@@ -167,6 +212,7 @@ function partPixel(F, s, t) {
 // cell's pixel, it takes what one of them says of that pixel at the other place.
 function aloneIn(F, k) {
   if (F.alone.has(k)) return F.alone.get(k);
+  need(F, [k]);
   const out = new Map(), say = (q, n, of) => out.set(q, {n, of}), of = F.picture.get(k), near = F.near.get(k) ?? [of];
   const own = near.filter(p => F.entry.get(p)?.alone.size);
   if (own.length) {
@@ -211,8 +257,8 @@ function setCount(F) {
   return F.set = +n;
 }
 // Those sprites' cells are loaded once for all of them: none can have labels of its own
-function refuseSet(F) {
-  for (const k of F.picture.keys()) {
+function refuseSet(F, sprites = F.picture.keys()) {
+  for (const k of sprites) {
     const alone = aloneIn(F, k);
     if (!alone || k >= setCount(F)) continue;
     const s = spriteOf(F, k), t = s.part.findIndex((p, t) => p >= 0 && alone.has(partPixel(F, s, t))), of = t >= 0 && alone.get(partPixel(F, s, t)).of;
@@ -226,6 +272,7 @@ function refuseSet(F) {
 // but where they decide so themselves.
 export function labels(F, k) {
   if (F.labelled.has(k)) return F.labelled.get(k);
+  need(F, [k]);
   const s = spriteOf(F, k), e = F.entry.get(k), group = e?.group ?? F.groupOf.get(F.picture.get(k)), alone = aloneIn(F, k);
   const lab = new Int8Array(s.at.length).fill(NOTHING), from = new Uint8Array(s.at.length);
   for (let t = 0; t < lab.length; t++) {
@@ -553,7 +600,7 @@ function conflictLines(F, only) {
   const others = (c, k, sec) => {
     const l = [...F.entry].filter(([p, e]) => {
       const s = spriteOf(F, p);
-      return p !== k && s.parts.some(q => q.no === c.cell) && e.own.some((n, t) => n === sec && s.part[t] >= 0 && c.at.has(s.at[t]) && s.parts[s.part[t]].no === c.cell && !e.alone.has(partPixel(F, s, t)));
+      return p !== k && s.parts.some(q => q.no === c.cell) && e.own?.some((n, t) => n === sec && s.part[t] >= 0 && c.at.has(s.at[t]) && s.parts[s.part[t]].no === c.cell && !e.alone.has(partPixel(F, s, t)));
     }).map(([p]) => p);
     return l.length ? ' (and in picture' + (l.length > 1 ? 's ' : ' ') + l.join(' ') + ')' : '';
   };
@@ -744,10 +791,13 @@ function jumps(F, a, b) {
 }
 
 // The pairs of sprites shown one after the other in the animations, each once, by its pictures
-function neighbours(F) {
+function neighbours(F, mine) { // mine: only those with one of these pictures
+  const ours = k => !mine || F.kindOf.get(k)?.some(q => mine.has(q));
   const out = new Map();
   for (const {frames} of Object.values(F.groups.animations)) for (let i = 1; i < frames.length; i++) {
-    const [a, b] = [frames[i - 1], frames[i]], p = F.picture.get(a), q = F.picture.get(b);
+    const [a, b] = [frames[i - 1], frames[i]];
+    if (!ours(a) && !ours(b)) continue;
+    const p = F.picture.get(a), q = F.picture.get(b);
     if (p === undefined || q === undefined || p === q) continue;
     const key = Math.min(p, q) + ',' + Math.max(p, q);
     if (!out.has(key)) out.set(key, [a, b]);
@@ -758,6 +808,8 @@ function neighbours(F) {
 function check(F, only) {
   const groups = only ? [only] : [...new Set([...Object.keys(F.groups.groups), ...F.sources.keys()])].sort();
   const mine = new Set(groups.flatMap(g => picturesOf(F, g)));
+  const beside = neighbours(F, only && mine);
+  need(F, [...mine, ...beside.flat()]);
   const looked = new Set(); // a picture that two groups list, or a file besides its group, is looked at once
   let faults = 0, done = 0;
   const say = text => { faults++; console.log('  ' + text); };
@@ -782,7 +834,7 @@ function check(F, only) {
   for (const l of misplaced(F, only)) say(l);
   for (const l of conflictLines(F, only && mine)) say(l);
   const whole = k => labels(F, k).lab.every(n => n !== OPEN);
-  for (const [a, b] of neighbours(F)) {
+  for (const [a, b] of beside) {
     if (!mine.has(F.picture.get(a)) && !mine.has(F.picture.get(b)) || !whole(a) || !whole(b)) continue;
     const [p, q] = [a, b].map(k => F.picture.get(k)), fine = (i, j) => (F.entry.get(i)?.entry.steady ?? '').split(/\s+/).includes(String(j));
     if (!fine(p, q) && !fine(q, p)) for (const l of jumps(F, a, b)) say('sprite ' + a + ' to ' + b + ': ' + l);
@@ -1003,7 +1055,7 @@ function main(args) {
   if (!name || !Object.hasOwn(most, verb)) throw Error('node sections.mjs build|check|seed|set|confirm|groups NAME ... (see format.md)');
   noMore(rest, most[verb]);
   if (o.own && verb !== 'set') throw Error('--own goes with set');
-  const F = load(name, o), list = t => t.split(',').map(Number);
+  const F = load(name, o, verb === 'check' && !!rest[0]), list = t => t.split(',').map(Number);
   if (verb === 'build') return build(F, rest[0] ?? (o.dir ? F.dir : HERE) + F.conf.file, o.hidden);
   if (verb === 'groups') return makeGroups(F);
   if (verb === 'check') { if (check(F, rest[0] && groupOf(F, rest[0]))) process.exitCode = 1; return; }

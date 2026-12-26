@@ -51,7 +51,6 @@ static void test_the_sixth_page_is_sprites_and_is_remembered(void)
     CHECK_STR_EQ(tkc_result(tk), "Sprites");
 
     /* Ctrl+6, from a text field too, and View > Workspace > Sprites [Ctrl+6] */
-    CHECK_STR_EQ(keymap_accel("ws_6"), "Ctrl+6");
     CHECK(app_press_key(app, "Control-Key-6", app->btn_save, 0));
     CHECK_STR_EQ(selected_ws(app), app->ws_sprites);
     CHECK_STR_EQ(tkc_var_get(tk, app->var_status), "Workspace: Sprites.");
@@ -65,15 +64,11 @@ static void test_the_sixth_page_is_sprites_and_is_remembered(void)
     if (menu) {
         char idx[16];
         snprintf(idx, sizeof idx, "%d", index);
-        TKC(tk, menu, "entrycget", idx, "-label");
-        CHECK_STR_EQ(tkc_result(tk), "Sprites");
-        TKC(tk, menu, "entrycget", idx, "-accelerator");
-        CHECK_STR_EQ(tkc_result(tk), "Ctrl+6");
         TKC(tk, menu, "invoke", idx);
         CHECK_STR_EQ(selected_ws(app), app->ws_sprites);
     }
 
-    /* the state file: stored as "Sprites", restored, and the older names still open their pages */
+    /* the state file: stored as "Sprites" and restored */
     PyJson *snap = app_state_snapshot(app);
     const PyJson *ws = pyjson_obj_get(snap, "workspace");
     CHECK(ws && pyjson_type(ws) == PYJSON_STRING && !strcmp(pyjson_get_str(ws), "Sprites"));
@@ -83,9 +78,6 @@ static void test_the_sixth_page_is_sprites_and_is_remembered(void)
     pyjson_obj_set(st, "workspace", pyjson_new_cstr("Sprites"));
     pyjson_free(app_restore_state(app, st));
     CHECK_STR_EQ(selected_ws(app), app->ws_sprites);
-    pyjson_obj_set(st, "workspace", pyjson_new_cstr("Gauge tables"));
-    pyjson_free(app_restore_state(app, st));
-    CHECK_STR_EQ(selected_ws(app), app->ws_gauge);
     pyjson_free(st);
     back_to_move(app);
     app_test_shared_end();

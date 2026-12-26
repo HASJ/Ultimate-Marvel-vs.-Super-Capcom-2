@@ -26,5 +26,5 @@ passes   input-check: INPUT_CHECK PASS all
 passes   ui-smoke-test: UI_SMOKE_TEST PASS tabs=
 reads    game:shared game:all
 reads    dist:movelists/** dist:sections/** dist:paintings/**
-when     merge                     # savestate-check alone takes two minutes, and any change of the game reaches them
+when     merge                     # netplay-match-check alone takes two minutes, and any change of the game reaches them
 pc       4 at once

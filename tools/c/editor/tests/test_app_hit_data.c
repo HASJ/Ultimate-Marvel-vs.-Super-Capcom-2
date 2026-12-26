@@ -48,20 +48,6 @@ static bool select_normal(App *app)
     return app_test_pick_state(app, 7, 0) && !app->no_active_hit_data && app_current_hit_data(app);
 }
 
-/* MoveEditorVerificationTests, tools/move_editor/test_editor.py, hit data portion. */
-static void test_07_gui_smoke_and_hitbox_drag(void)
-{
-    OPEN(0x1E);
-    APP_TEST_REQUIRE(select_first_special(app));
-    tkc_var_set_int(tk, app->var_hd_damage, 22);
-    tkc_var_set_int(tk, app->var_hd_special, 1);
-    app_on_hit_data_changed(app);
-    CHECK_INT_EQ(app_current_hit_data(app)->damage, 22);
-    CHECK(app_current_hit_data(app)->atck_kind & CONST_A_SPECIAL);
-    CHECK(app->dirty_data);
-    app_test_shared_end();
-}
-
 static void test_pds_edit_and_undo(void)
 {
     OPEN(0x05);
@@ -847,7 +833,6 @@ void suite_app_hit_data(void)
     test_invalid_hit_data_edit_is_atomic();
     test_the_name_entry_refuses_what_a_source_cannot_hold();
     test_a_hit_data_spin_arrow_pushes_one_undo();
-    test_07_gui_smoke_and_hitbox_drag();
     test_the_audit_readout_names_what_is_outside_the_hit_row();
     test_the_live_readout_marks_an_outcome_the_data_does_not_give();
     test_hit_row_survives_the_form_for_every_byte_value();

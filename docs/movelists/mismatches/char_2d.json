@@ -45,9 +45,9 @@
       "st": "3",
       "act": "9",
       "rec": "34",
-      "hit": "KD",
+      "hit": "HKD",
       "blk": "-",
-      "air": "KD",
+      "air": "HKD",
       "down": "OTG"
     },
     "measured": {
@@ -60,7 +60,9 @@
       "down": "OTG"
     },
     "deltas": {
-      "act": 6
+      "act": 6,
+      "hit": null,
+      "air": null
     },
     "note": "",
     "code_timers": []
@@ -100,17 +102,14 @@
     },
     "note": "",
     "code_timers": [
-      "shl2d_00_init:107 timer0 {'LP': 1, 'HP': 1}",
-      "shl2d_00_init:110 timer0 {'LP': -1, 'HP': -1}",
-      "shl2d_00_fly:174 timer1 {'LP': 11, 'HP': 11}",
-      "shl2d_00_fly:205 timer0 {'LP': 480, 'HP': 480}",
-      "shl2d_00_fly:206 timer1 {'LP': 8, 'HP': 8}",
-      "shl2d_00_fly:210 timer0 {'LP': 1, 'HP': 1}",
-      "shl2d_00_fly:211 timer1 {'LP': 1, 'HP': 1}",
-      "shl2d_00_keep:237 timer0 {'LP': 1, 'HP': 1}",
-      "shl2d_00_keep:238 timer1 {'LP': 1, 'HP': 1}",
-      "shl2d_00_keep:243 timer1 {'LP': 0, 'HP': 0}",
-      "shl2d_00_keep:253 timer0 {'LP': 8, 'HP': 8}"
+      "shl2d_00_init:127 timer0 {'LP': 1, 'HP': 1}",
+      "shl2d_00_init:130 timer0 {'LP': -1, 'HP': -1}",
+      "shl2d_00_fly:195 timer1 {'LP': 11, 'HP': 11}",
+      "shl2d_00_fly:227 timer0 {'LP': 120, 'HP': 120}",
+      "shl2d_00_fly:228 timer1 {'LP': 8, 'HP': 8}",
+      "shl2d_00_keep:266 timer0 {'LP': 1, 'HP': 1}",
+      "shl2d_00_keep:273 timer1 {'LP': 0, 'HP': 0}",
+      "shl2d_00_keep:288 timer0 {'LP': 8, 'HP': 8}"
     ]
   },
   {
@@ -148,17 +147,14 @@
     },
     "note": "",
     "code_timers": [
-      "shl2d_00_init:107 timer0 {'LP': 1, 'HP': 1}",
-      "shl2d_00_init:110 timer0 {'LP': -1, 'HP': -1}",
-      "shl2d_00_fly:174 timer1 {'LP': 11, 'HP': 11}",
-      "shl2d_00_fly:205 timer0 {'LP': 480, 'HP': 480}",
-      "shl2d_00_fly:206 timer1 {'LP': 8, 'HP': 8}",
-      "shl2d_00_fly:210 timer0 {'LP': 1, 'HP': 1}",
-      "shl2d_00_fly:211 timer1 {'LP': 1, 'HP': 1}",
-      "shl2d_00_keep:237 timer0 {'LP': 1, 'HP': 1}",
-      "shl2d_00_keep:238 timer1 {'LP': 1, 'HP': 1}",
-      "shl2d_00_keep:243 timer1 {'LP': 0, 'HP': 0}",
-      "shl2d_00_keep:253 timer0 {'LP': 8, 'HP': 8}"
+      "shl2d_00_init:127 timer0 {'LP': 1, 'HP': 1}",
+      "shl2d_00_init:130 timer0 {'LP': -1, 'HP': -1}",
+      "shl2d_00_fly:195 timer1 {'LP': 11, 'HP': 11}",
+      "shl2d_00_fly:227 timer0 {'LP': 120, 'HP': 120}",
+      "shl2d_00_fly:228 timer1 {'LP': 8, 'HP': 8}",
+      "shl2d_00_keep:266 timer0 {'LP': 1, 'HP': 1}",
+      "shl2d_00_keep:273 timer1 {'LP': 0, 'HP': 0}",
+      "shl2d_00_keep:288 timer0 {'LP': 8, 'HP': 8}"
     ]
   },
   {
@@ -166,12 +162,12 @@
     "name": "Shuma-Gorath",
     "move_id": "sp_smash:LK",
     "move": "Mystic Smash (LK)",
-    "input": "[4]6+LK",
+    "input": "236+LK",
     "kind": "SPEC",
     "air": false,
     "status": "OK",
     "computed": {
-      "st": "49",
+      "st": "5",
       "act": "10",
       "rec": "-",
       "hit": "Launch",
@@ -189,24 +185,26 @@
       "down": "OTG"
     },
     "deltas": {
-      "st": -24,
+      "st": 20,
       "act": 3,
       "blk": null
     },
     "note": "st_from_hit",
-    "code_timers": []
+    "code_timers": [
+      "smash_drag_release:2877 timer1 {'LK': 0, 'HK': 0}"
+    ]
   },
   {
     "char": "2d",
     "name": "Shuma-Gorath",
     "move_id": "sp_smash:HK",
     "move": "Mystic Smash (HK)",
-    "input": "[4]6+HK",
+    "input": "236+HK",
     "kind": "SPEC",
     "air": false,
     "status": "OK",
     "computed": {
-      "st": "49",
+      "st": "5",
       "act": "10",
       "rec": "-",
       "hit": "Launch",
@@ -220,11 +218,13 @@
       "blk": "-"
     },
     "deltas": {
-      "st": -8,
+      "st": 36,
       "act": 5
     },
     "note": "far_clock,keep_rec,whiffed,unblocked",
-    "code_timers": []
+    "code_timers": [
+      "smash_drag_release:2877 timer1 {'LK': 0, 'HK': 0}"
+    ]
   },
   {
     "char": "2d",
@@ -258,8 +258,8 @@
     "code_timers": [
       "pls2d_00_t5_init:377 timer0 {'*': 8}",
       "pls2d_00_t7_wait:491 timer0 {'*': 10}",
-      "chaos_catch_burst:1759 timer0 {'*': 48}",
-      "chaos_catch_drop:1788 timer0 {'*': 64}"
+      "chaos_catch_burst:3288 timer0 {'*': 48}",
+      "chaos_catch_drop:3317 timer0 {'*': 64}"
     ]
   },
   {
@@ -272,9 +272,9 @@
     "air": false,
     "status": "OK",
     "computed": {
-      "st": "17",
+      "st": "18",
       "act": "-",
-      "rec": "139",
+      "rec": "67",
       "hit": "KD",
       "blk": "-40",
       "air": "KD",
@@ -290,14 +290,14 @@
       "down": "OTG"
     },
     "deltas": {
-      "st": 4,
+      "st": 3,
       "act": null,
-      "rec": -4,
+      "rec": 68,
       "blk": 4
     },
     "note": "st_from_hit",
     "code_timers": [
-      "hsmash_init:1953 timer0 {'LK': 10, 'HK': 10}"
+      "hsmash_init:3483 timer0 {'LK': 10, 'HK': 10}"
     ]
   },
   {
@@ -305,12 +305,12 @@
     "name": "Shuma-Gorath",
     "move_id": "sp_smash_air:LK",
     "move": "Mystic Smash (air) (LK)",
-    "input": "air [4]6+LK",
+    "input": "air 236+LK",
     "kind": "SPEC",
     "air": true,
     "status": "NO_ATTACK",
     "computed": {
-      "st": "49",
+      "st": "5",
       "act": "10",
       "rec": "-",
       "hit": "Launch",
@@ -319,6 +319,8 @@
     "measured": null,
     "deltas": {},
     "note": "no_hitbox",
-    "code_timers": []
+    "code_timers": [
+      "smash_drag_release:2877 timer1 {'LK': 0, 'HK': 0}"
+    ]
   }
 ]

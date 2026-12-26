@@ -75,6 +75,9 @@ Paths in this page are relative to `tools/c`.
 - `routine_run_effects`: the effects stage of `move_editor/routine_run_effects.py` (shots and effects a routine spawns, their works, boxes and hits) in `lib/routine_run_effects.c` and `lib/routine_run_effects_walk.c`, installed by `routine_run_hooks_init` at `RR_STAGE_FULL`.
   In a preview, a pointer made from a row of a table declared `[A][B]` walks on into the next rows, for a file's tables and a routine's own (`rrx_flat_rows_add`, `rrx_flat_local_tables`), and the still opponent's `hit_stop` as a shot reads it is 0 except for the frames 45 to 55 after a flash,
   when the flash's end gives it 10 and the opponent counts it down (`rrx_still_rival_hit_stop`).
+  A shot's read of `Work_chain_top[n]` gives the first work of the run's own list, and is unknown once a work was lost (`routine_run_ev`); `shot_clash_absorb` answers 0, as a preview has no shot of the opponent's.
+  A preview shows a move alone, so what an earlier move would leave in the fighter's local state is clear for Morrigan and Shuma-Gorath (`rr_machine_new`), whose mains read it on every frame.
+  A chained float write (`a->rot_ofs_x = a->rot_ofs_y = 0.0f`) is read in a preview only (`rr_assign`).
   Equal to the Python on its source analyses for 59 characters and on the replay of the generator's real calls with the core and effects hooks (1,917 distinct calls).
   A new `shl05_02` work's `pos.y` is the 0 `Pull_work` leaves, to which Legion's types 1 and 2 add their height (src/hit_work.c:93, src/shl05_02.c:156,184).
   In the corner scenario the tail after the end call holds the camera at the stage end with the still opponent on its wall, as the scenario places them (`rrx_shot_tail`; src/scr.c:842-866,1427-1436, src/pl_sub.c:1109-1119), for a point fighter and for an assist,

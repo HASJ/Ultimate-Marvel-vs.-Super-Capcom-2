@@ -326,14 +326,43 @@ static bool const_find(const char *name, int64_t *v)
     return false;
 }
 
+/* A lone number as nearly every field of the data has it (12, -3, 0x1f); what else Python's int() takes, or refuses, is left
+ * to the code below. */
+static bool lone_number(const char *s, int64_t *out)
+{
+    bool neg;
+    int64_t v = 0;
+    int n = 0;
+    while (*s == ' ') s++;
+    neg = *s == '-';
+    s += neg;
+    if (s[0] == '0' && s[1] == 'x') {
+        for (s += 2; n < 15; n++, s++) {
+            if (*s >= '0' && *s <= '9') v = v * 16 + (*s - '0');
+            else if (*s >= 'a' && *s <= 'f') v = v * 16 + (*s - 'a' + 10);
+            else if (*s >= 'A' && *s <= 'F') v = v * 16 + (*s - 'A' + 10);
+            else break;
+        }
+    } else {
+        if (s[0] == '0' && s[1]) return false;
+        for (; n < 18 && *s >= '0' && *s <= '9'; n++, s++) v = v * 10 + (*s - '0');
+    }
+    if (n == 0 || *s) return false;
+    *out = neg ? -v : v;
+    return true;
+}
+
 bool c_data_eval_c_int_try(const char *expr, const StrMap *extra, int64_t *out)
 {
-    size_t mk = cd_mark();
-    char *s = cd_strip(expr);
+    size_t mk;
+    char *s;
     int64_t total = 0, v;
     SmapVal sv;
     StrList parts;
     bool ok = true;
+    if (lone_number(expr, out)) return true;
+    mk = cd_mark();
+    s = cd_strip(expr);
     if (!*s) {
         *out = 0;
         cd_release(mk);

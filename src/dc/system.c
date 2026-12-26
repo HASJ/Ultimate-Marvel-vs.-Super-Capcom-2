@@ -1381,6 +1381,7 @@ void pl_sw_config_sub2( int side )
 #ifdef HOST_PORT
 #include "mvc2_match_api.h"
 #include "vs_menu.h"
+#include "sel_look.h"
 #include "fighter.h"
 extern void training_saved_set( const Sint8 *v ) ;	/* pl_sw.c */
 
@@ -1395,6 +1396,7 @@ extern void se_all_off( void ) ;
 extern void stream_stop( void ) ;
 extern Uint16 button_cfg[2][6] ;
 extern VS_SYS_WORK vs_sys_work ;
+extern Uint8 sel_look[2], sel_look_kept ;	/* sel_look.c: how each side's cursor moves over the select */
 
 static int dc_match_is_ready( void )
 {
@@ -1450,6 +1452,8 @@ static void dc_match_reset_common( Uint32 seed )
 	load_stop2() ;
 	fight_load_start( 8 ) ;
 	Vib_stop() ;
+	sel_look[0] = sel_look[1] = SELECT_CLASSIC ;	/* the match's own from here: the carry's, or the game's grid */
+	sel_look_kept = 1 ;
 	for( i = 0 ; i < 6 ; i ++ ){
 		pl_w = &pl_work[i] ;
 		memset( pl_w, 0, sizeof( PLAYER_WORK ) ) ;
@@ -1482,6 +1486,7 @@ static void dc_match_start_training( void )
 	if( !dc_match_is_ready() ) return ;
 	dc_match_reset_common( 1u ) ;
 	reset_lock = 0 ;
+	sel_look_kept = 0 ;		/* no match of two machines' or a file's: the player's choice */
 	Sys->home_mode = HOME_TRAINING ;
 	Sys->ended_mode = HOME_TRAINING ;
 	Sys->no_challenge_flag = -1 ;
@@ -1532,10 +1537,12 @@ static void dc_match_get_info( MVC2_MATCH_INFO *out )
 
 /* the carried state: a version byte, option_w, each side's vs_record[3], win_cnt and win_max, then the rematch
    (vs_menu.c): kept, pending, each side's lock, and per player work its character, type, assist, colour, order and
-   handicap, then the stage */
-#define DC_CARRY_VERSION 3
+   handicap, then the stage, then how each side's cursor moves over the select (sel_look.c). Version 3 ends before the
+   last two: it is read as two sides on the game's own grid */
+#define DC_CARRY_VERSION 4
+#define DC_CARRY_NO_LOOK 3
 #define DC_CARRY_REMATCH ( 4 + 6 * 6 + 1 )
-#define DC_CARRY_BYTES ( 1 + ( int )sizeof( OPTION_WORK ) + 2 * 5 + DC_CARRY_REMATCH )
+#define DC_CARRY_BYTES ( 1 + ( int )sizeof( OPTION_WORK ) + 2 * 5 + DC_CARRY_REMATCH + 2 )
 
 static int dc_match_get_carry( unsigned char *out, int cap )
 {
@@ -1564,6 +1571,14 @@ static int dc_match_get_carry( unsigned char *out, int cap )
 		out[n ++] = vs_rematch.handicap[i] ;
 	}
 	out[n ++] = vs_rematch.stage ;
+	/* the next select's, which opens with this carry: not those of the select before */
+	for( i = 0 ; i < 2 ; i ++ ){
+#ifdef MVC2_SELECT_LOOK
+		out[n ++] = ( unsigned char )host_select_layout( i ) ;
+#else
+		out[n ++] = SELECT_CLASSIC ;
+#endif
+	}
 	return n ;
 }
 
@@ -1572,13 +1587,15 @@ static int dc_match_get_carry( unsigned char *out, int cap )
 /* a carry is checked whole before anything is written: it may come from the other player over the network, or from a
    replay file. Each value has to be one the game itself can have: the option screens' ranges (home_menu.c, pl_sw.c;
    system.c's sys_set_load for the game options), the select's (select.c: characters up to PL_SERVBOT, colours 0 to 5,
-   assist types 0 to 2, handicaps 0 to 4, the 17 stages) and s_play.c's wins, up to 99. Returns 1 when it is sound */
+   assist types 0 to 2, handicaps 0 to 4, the 17 stages, the layouts of sel_look.h) and s_play.c's wins, up to 99. Returns 1 when it is sound */
 static int dc_match_check_carry( const unsigned char *in, int len )
 {
 	OPTION_WORK ow ;
 	int i, n ;
 
-	if( !in || len != DC_CARRY_BYTES || in[0] != DC_CARRY_VERSION ) return 0 ;
+	if( !in || len < 1 ) return 0 ;
+	if( !( in[0] == DC_CARRY_VERSION && len == DC_CARRY_BYTES ) &&
+		!( in[0] == DC_CARRY_NO_LOOK && len == DC_CARRY_BYTES - 2 ) ) return 0 ;
 	memcpy( &ow, in + 1, sizeof( OPTION_WORK ) ) ;
 	DC_BAD( ow.difficulty < 0 || ow.difficulty > 7 ) ;
 	DC_BAD( ow.round_time < 0 || ow.round_time > 3 ) ;
@@ -1613,7 +1630,8 @@ static int dc_match_check_carry( const unsigned char *in, int len )
 		DC_BAD( in[n + 5] > 4 ) ;		/* handicap */
 		n += 6 ;
 	}
-	DC_BAD( in[n] > 16 ) ;	/* stage */
+	DC_BAD( in[n ++] > 16 ) ;	/* stage */
+	if( in[0] == DC_CARRY_VERSION ) DC_BAD( in[n] >= SELECT_SCREENS || in[n + 1] >= SELECT_SCREENS ) ;
 	return 1 ;
 }
 
@@ -1657,6 +1675,8 @@ static int dc_match_set_carry( const unsigned char *in, int len )
 		vs_rematch.handicap[i] = in[n ++] ;
 	}
 	vs_rematch.stage = in[n ++] ;
+	for( i = 0 ; i < 2 ; i ++ ) sel_look[i] = in[0] == DC_CARRY_VERSION ? in[n ++] : SELECT_CLASSIC ;
+	sel_look_kept = 1 ;
 	return 1 ;
 }
 

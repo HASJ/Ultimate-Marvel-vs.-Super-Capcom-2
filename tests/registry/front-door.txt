@@ -1,14 +1,22 @@
 name     front-door
 asks     Does mvc2_test itself keep its promises?
 kind     check
-run      test_mvc2_test
+# The sections of test_mvc2_test that work on files of their own. The others are in front-door-cpu.txt (cpu, which measures
+# against the clock), front-door-sources.txt (reach and reads, which need the game's sources) and gate.txt (gate, which
+# starts the game). A new section is named in one of the four.
+parts    refuse build stand game measure traced hash   # the longest first: until a time is known, the first says what the others may take
+run      test_mvc2_test {part}
 reads    tool:test_mvc2_test tool:mvc2_test tool:measure_movelists
-# It reads this checkout's sources to tell which belong to one character, data/ for made-up installed files, and the
-# registry with what its parts are taken from.
-reads    file:src/** file:include/** file:data/** file:ports/port/** file:tests/**
+# The made-up repository gets the data of three characters, and an installed data file made from it. The reader of that data
+# (tools/c/lib/c_data_load.c) looks into their sources too.
+reads    file:data/** file:include/**
+reads    file:src/s_pl05.c file:src/pls05_*.c file:src/shl05_*.c
+reads    file:src/s_pl06.c file:src/pls06_*.c file:src/shl06_*.c
+reads    file:src/s_pl27.c file:src/pls27_*.c file:src/shl27_*.c
+# measure: this checkout's registry with the table and the runners that its parts are taken from, and the accepted rows.
+reads    file:tests/registry/** file:ports/port/sdl/check_flags.h tool:tools_c_tests tool:move_editor_tests
 reads    file:tools/movelist_measured/**
-# The registry asks these two for their suites (--list).
-reads    tool:tools_c_tests tool:move_editor_tests
-# Not named: git, and the gcc and ninja of the PATH, which its small builds use.
+# Not named: git and ninja of the PATH, and the gcc that built the tools, which its small builds use.
 when     change
 limit    10 min
+pc       4 at once

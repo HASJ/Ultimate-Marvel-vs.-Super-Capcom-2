@@ -7,5 +7,5 @@ run      pwsh -NoProfile -NonInteractive -File ports/tools/sections_test.ps1 -Ga
 reads    game:shared game:all
 reads    file:ports/tools/sections_test.mjs file:assets/sections/**
 reads    dist:sections/** dist:paintings/** dist:movelists/**
-when     release                   # the software renderer draws every frame of its long fights: 6854 s of processor time on 2026-12-25, about 25 min
+when     asked                     # the user, 2026-12-26: only for work on the palette sections or a palette editor. All parts took 6854 s of processor time on 2026-12-25
 limit    30 min

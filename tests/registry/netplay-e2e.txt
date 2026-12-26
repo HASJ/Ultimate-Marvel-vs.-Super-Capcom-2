@@ -5,6 +5,6 @@ run      test_netplay_e2e --game {dist}
 reads    game:shared game:all
 reads    dist:sections/** dist:paintings/** dist:movelists/**
 reads    beside:netplay-server/bin/netplay-server.exe
-when     merge
+when     asked                     # the user, 2026-12-26: only when asked for, as netplay is no concern now
 limit    3 min
 needs    sound: it plays a replay again and compares the game's state, the sound CPU's too

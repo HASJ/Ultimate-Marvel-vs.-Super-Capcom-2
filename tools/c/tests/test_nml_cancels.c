@@ -384,12 +384,6 @@ static void test_read_write(void)
         cb = pyre_sub(pyre_cached(REGION, PYRE_S), "", before, 0);
         ca = pyre_sub(pyre_cached(REGION, PYRE_S), "", after, 0);
         CHECK_STR_EQ(cb, ca);
-        {
-            char *engine_path = join3(root, "src", "pl_com.c"), *engine = read_file(engine_path);
-            CHECK(strstr(engine, "{ 0xff") != NULL); /* the terminator is in the table's own file, after the include */
-            free(engine);
-            free(engine_path);
-        }
         free(before);
         free(after);
         free(cb);

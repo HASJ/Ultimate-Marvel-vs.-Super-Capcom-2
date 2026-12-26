@@ -61,7 +61,8 @@ or `.bin` of track 3), or its files already extracted.
   (`mvc2.exe`; `mvc2dc.exe` holds the Dreamcast's alone).
 - `port/tools/gen_host.py` finds what a program uses that nothing defines: its data left in place (filled
   from the user's program image at start-up and relocated), fixed buffers, and a stub for each library
-  routine the port lacks yet. It reads the objects of the link (the response files `gen_host_game.rsp` and
+  routine the port lacks yet. It writes a file only when its text changed, so an edit that adds no such name compiles none of them again.
+  It reads the objects of the link (the response files `gen_host_game.rsp` and
   `gen_host_host.rsp` that the build writes under `gen/<program>/`), never the build folder, so one commit gives
   one stub list and one patch id in every folder. The Dreamcast program's stubs and image-bound names are
   pinned in `port/data/stubs_dc.tsv` and `port/data/bound_dc.tsv`, each with its reason: a routine or an
@@ -108,6 +109,11 @@ In a new git worktree one command does all of it, from nothing to an installed `
 
     pwsh -NoProfile -NonInteractive -File ports/tools/worktree_build.ps1
 
+When `ccache` is on the PATH at the first configure, both builds compile through it (`-DMVC2_CCACHE=OFF` turns it off): an
+object that any checkout on this PC has made from the same text and options is taken from its cache, so a new worktree, a
+merge or a branch switch compiles only what no checkout has compiled yet. The debug information of such an object names the
+folder that compiled it first. `ccache -s` shows how much came from the cache.
+
 The game's C, symbols and pointer tables come from the folder above. To use a separate checkout of the decomp, pass
 `-DMVC2_DECOMP=FOLDER` and make its tables with `tools/pointers.py` (and `PROGRAM=dc`).
 
@@ -115,7 +121,7 @@ The game's C, symbols and pointer tables come from the folder above. To use a se
 `-DMVC2_ARCADE=ON`), SDL's DLL, the signed patch folder, the movelists, `PLAYING.md` and a sample `mvc2.cfg` (kept if
 the folder has one), from `port/dist`, and `licenses/unifont/`. On Windows the install signs the patch folder with
 `tools/c/build/sign_patch_manifest.exe`: build `tools/c` first (`tools/c/README.md`), or the install stops and names the
-missing program. When the prefix has a `disc` folder, the install also runs `tools/c/build/char_dat_build.exe` for every
+missing program. When the prefix has a `disc` folder, the install also runs `tools/c/build/char_dat_build.exe` once, with every
 character outside Abyss (every `data/char_XX.c` but ids 18, 19 and 1a): it rebuilds that character's `PLxx_DAT.BIN` from `data/`
 (and the sprite recipe `data/sprites/char_XX.txt`, where there is one) and writes it only when it differs, so a disc folder
 the move editor has not saved into gets the mod's data of every character. A character whose data the tool cannot read stops
@@ -154,13 +160,16 @@ end-to-end test of their own, `ports/tools/sections_test.ps1`: scripted fights o
 compared pixel by pixel. It needs an installed build and Node.js.
 `tools/c/build/mvc2_test run sections` runs it in its parts; by itself it writes `ports/build/sections_test/report.txt`.
 
-The hyper cut-in, the tag freeze and the team hyper show the fighters' paintings, and the life bars of the port's looks
-their faces (`port/nl/nl_painting.c`). The build packs
-the colour maps (`assets/portraits/maps/v2`), the frames and the glow (`assets/portraits/cutin`) into `build/paintings`,
-again only when they change, and the install puts them in the prefix's `paintings` folder (about 27 MB). The PSP, the 3DS
-and the MiSTer show the game's own pictures. `ports/tools/paintings_test.ps1` is their end-to-end test: it needs an
-installed build and Node.js.
-`tools/c/build/mvc2_test run paintings` runs it; by itself it writes `ports/build/paintings_test/report.txt`.
+The hyper cut-in, the tag freeze, the team hyper, the variable counter and the versus screen show the fighters'
+shouting drawings, and the life bars their paintings' faces (`port/nl/nl_painting.c`). The build packs the colour maps
+(`assets/portraits/maps/v2`; `assets/portraits/shout`, only the fighters whose `.lut` is there), the frames and the
+glow (`assets/portraits/cutin`) into `build/paintings`, again only when they change, and the install puts them in the
+prefix's `paintings` folder (about 27 MB of paintings and 2 MB for each drawing, and
+for the new select screens, `port/nl/select_art.c`, about 26 MB of the paintings in their own colours and the faces). A fighter without a packed drawing
+shows his painting in its places. The PSP, the 3DS and the MiSTer show the game's own pictures.
+`ports/tools/paintings_test.ps1` is their end-to-end test: it needs an installed build and Node.js.
+`tools/c/build/mvc2_test run paintings` runs it; by itself it writes `ports/build/paintings_test/report.txt`, and
+`-Part NAME` does one of its parts, `-Only NAMES` the named runs alone.
 
 The SDL builds' own screens (the controls screen, the training HUD and notes, the name boxes, the playback list and the
 netplay menu) draw text in any language. ASCII is the 5 by 7 font; every other character is GNU Unifont 18.0.01's
@@ -409,7 +418,7 @@ guard/pushblock/air & ground tech/incoming/variable counter/counter-tag (`COUNTE
 for 8 facing-normalized slots, `ONCE`/`LOOP`/`RANDOM`/`WEIGHTED` playback, `AS RECORDED`/`INSTANT` timing,
 `MANUAL`/`ON BLOCK`/`ON HIT`/`ON WAKEUP`/`ON TECH` reversal triggers, per-slot weights `0..10` as `td_rec_*`, and
 `.mvc2d` export/import in `recordings/slot_1.mvc2d`..`slot_8.mvc2d`; and `CHARACTERS (3/3)` for the 11
-character-specific states `MVC2_CS_*` — Ruby Heart buff, Sentinel unfly, Rogue buff, Strider Ouroboros, Wolverine
+character-specific states `MVC2_CS_*` — Ruby Heart buff, unfly (every flier), Rogue buff, Strider Ouroboros, Wolverine
 charge, Juggernaut power-up, Silver Samurai install, Zangief mech, Colossus armor, Spiral install, Morrigan's Mirror
 Image (on at no gauge cost, the drain still running; `src/pls03_mirror.c`) — set
 through ABI 5 `port/include/mvc2_training_api.h` / `src/dc/training_api.c`, with native dummy

@@ -246,7 +246,9 @@ typedef struct {
 } CallRec;
 
 #define COM_RE_TEXT "(?:static\\s+)?Uint16\\s+(com_\\w+)\\s*\\[\\s*\\]\\s*=\\s*\\{([^}]*)\\}"
-#define CHECK_CALL_RE_TEXT "\\bcom_(nml|tame|seq|rot|renda|hold)_ck\\s*\\(\\s*\\w+\\s*,\\s*(com_\\w+)"
+/* com_nml_ck and the other checks of src/pl_com.c, and Shuma-Gorath's own tame_punch_ck (src/s_pl2d.c), a com_tame_ck
+ * that leaves out the punch a Sniper is charged with. */
+#define CHECK_CALL_RE_TEXT "\\b(?:com_)?(nml|tame|seq|rot|renda|hold)(?:_punch)?_ck\\s*\\(\\s*\\w+\\s*,\\s*(com_\\w+)"
 #define SP_TYPE_SET_RE_TEXT "\\b(?:delay_sp_type|pl_sp_type)\\s*=\\s*(\\w+)"
 
 static bool is_word_ch(unsigned char c)

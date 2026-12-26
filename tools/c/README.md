@@ -10,11 +10,13 @@ A sentence of more than about 300 characters breaks after a `;` or a `,` (after 
 ## Build and test
 
 Tests are started with `mvc2_test` ([docs/TESTING.md](../../docs/TESTING.md)); the commands of the runners below are what it starts, for work on the runners themselves.
+Without `MVC2_TEST_RUN=1` the runners only say so and exit 2; `ctest` sets it.
 
 ```bash
 export PATH=/c/msys64/mingw32/bin:$PATH
 cmake -G Ninja -S tools/c -B tools/c/build -DCMAKE_C_COMPILER=C:/msys64/mingw32/bin/gcc.exe
 cmake --build tools/c/build
+export MVC2_TEST_RUN=1                     # for work on the runners only: a test goes through mvc2_test
 tools/c/build/tools_c_tests.exe            # every suite, in parallel hidden child processes
 tools/c/build/tools_c_tests.exe --fast     # fast tier (seconds; no pages store, no editor windows)
 tools/c/build/tools_c_tests.exe util       # suites whose name contains "util"
@@ -43,7 +45,7 @@ The move editor (built by default, see "The move editor") also needs `mingw-w64-
 - `tests/test_<name>.c` each define `void suite_<name>(void)`.
   `tests/runner.c` runs them as `tools_c_tests`.
   CMake lists the suites in `test_suites.inc` in the build directory.
-  The tests get the repo root as `MVC2_REPO_ROOT` and write their scratch files under `<build>/test_tmp` (`MVC2_TEST_TMP`, through `test_tmp()`): a top-level run uses its own `<build>/test_tmp/r_<pid>_<tick>`, removed after a pass;
+  The tests get the repo root from `test_root()` (`MVC2_REPO_ROOT`, defined for `runner.c` alone and the suite that tests it) and write their scratch files under `<build>/test_tmp` (`MVC2_TEST_TMP`, through `test_tmp()`): a top-level run uses its own `<build>/test_tmp/r_<pid>_<tick>`, removed after a pass;
   the environment variable of that name, which a parallel child gets as `<run folder>/job<k>`, takes precedence over the compiled-in value.
 
 ## The move editor
@@ -140,17 +142,19 @@ A module's text goes in its page, and this README stays the index: a new module 
 - [gen_build_inputs](docs/cmd/gen_build_inputs.md): Writes what the programs of a build were made from (`host/build_inputs_main.c`)
 - [gen_patch_api](docs/cmd/gen_patch_api.md): Writes `patch_api_gen.h`, `host_api_fill.c`, `dll_thunks.c` and `patch_id.txt` from `dc.o`
 - [gen_unifont](docs/cmd/gen_unifont.md): Writes the overlays' glyph table from GNU Unifont
-- [paint_pack](docs/cmd/paint_pack.md): Packs the fighters' paintings and their glow for the port
+- [paint_pack](docs/cmd/paint_pack.md): Packs the fighters' paintings and shouting drawings, the glow behind them, and the select screens' faces for the port
 - [make_filter_sheet](docs/cmd/make_filter_sheet.md): Builds RGB PNG sheets from 24- or 32-bit BMP captures
 - [sprite_export](docs/cmd/sprite_export.md): Exports sprites or an animation from a `PLxx_DAT.BIN`, with an optional rotated polygon
 - [sprite_import](docs/cmd/sprite_import.md): Adds new sprites to a character file from a recipe
 - [char_dat_build](docs/cmd/char_dat_build.md): Builds a character's `PLxx_DAT.BIN` from its sources, or checks the installed one
 - [state_list_check](docs/cmd/state_list_check.md): Checks GekkoNet's state list against the build's bss variables
 - [shot_coverage](docs/cmd/shot_coverage.md): Measures how well the move runner knows where a move's shots are
+- [trace_compare](docs/cmd/trace_compare.md): Shows where the move runner's preview of one move leaves the game's per-tick trace of it
 - [hit_audit](docs/cmd/hit_audit.md): Lists what decides a hit's outcome outside its hit row
 - [decl_audit](docs/cmd/decl_audit.md): Lists the functions that two files of the game's source declare differently
 - [rule_rows_dump](docs/cmd/rule_rows_dump.md): Writes what the tools read of the mod's 17 rule tables into a folder
 - [mod_version](docs/cmd/mod_version.md): The mod's version in `VERSION`: show, the four bumps and `tag`
+- [bead_push](docs/cmd/bead_push.md): Pushes the beads that changed to their GitHub issues
 - [art_gdip](docs/cmd/art_gdip.md): The two art programs on Windows GDI+ (`dm0c_netplay_art` and `sel_label_art`)
 - [test_netplay](docs/cmd/test_netplay.md): `test_netplay_e2e` and `test_netplay_match`, the two netplay tests that start the game
 - [test_training_settings](docs/cmd/test_training_settings.md): The check of the training settings that `mvc2.cfg` keeps, run by hand with the port installed

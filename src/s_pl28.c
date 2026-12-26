@@ -1693,11 +1693,11 @@ static void royal_wait( PLAYER_WORK *pl_w )
 		pl_w->stop_move_timer = 0 ;
 		pl_w->routine_2 ++ ;
 		pl_w->cg_type = 0 ;
+		pl_w->timer1 = 3 ;	/* the loops: set whether or not the effect can be made */
 		ew = shl28_00_set( pl_w, 2 ) ;
 		if( ew ){
 			el = EF28_LW( ew ) ;
 			el->pose = 4 ;
-			pl_w->timer1 = 3 ;
 		}
 		ofs.x = DOT_X( 8.0f ) ;
 		ofs.y = DOT_Y( 32.0f ) ;

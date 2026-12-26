@@ -1,9 +1,9 @@
 name     super-tag
 asks     Do super tags, Gold Tags and counter tags come, cost and freeze as they should?
 kind     check
-parts    turbo tag gold             # the longest first: until a time is known, the first says what the others may take
+parts    tag gold turbo             # the longest first: until a time is known, the first says what the others may take
 run      python ports/tools/super_tag_check.py --game {dist} --part {part} {out}
-# Its cases play Magneto, Strider, Jill, Shuma-Gorath and Spiral, and one fight takes who the menus offer.
+# Its cases play Magneto, Strider, Jill, Shuma-Gorath, Spiral, Spider-Man and Cammy, and the turbo part Ruby Heart in training.
 reads    game:shared game:all
 reads    dist:sections/** dist:paintings/** dist:movelists/**
 when     merge

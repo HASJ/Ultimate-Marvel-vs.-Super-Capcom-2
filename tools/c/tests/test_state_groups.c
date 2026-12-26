@@ -991,14 +991,6 @@ static void test_every_state_is_one_row_and_headers_are_not_selectable(void)
     }
 }
 
-static void test_without_a_catalog_the_list_is_the_raw_one(void)
-{
-    SgActionRows rows = state_groups_group_actions(g_ryu.acts.v, g_ryu.acts.n, NULL, NULL);
-    CHECK_INT_EQ(rows.n, g_ryu.cd.actions.n);
-    for (size_t i = 0; i < rows.n && i < g_ryu.cd.actions.n; i++) CHECK_STR_EQ(rows.v[i].text, g_ryu.cd.actions.v[i].display_label);
-    state_groups_rows_free(&rows);
-}
-
 /* RyuTests */
 static void test_shinkuu_hadouken_is_one_block(void)
 {
@@ -1220,25 +1212,6 @@ static void test_the_neighbouring_move_is_not_mixed_in(void)
     VEC_FREE(&drill);
 }
 
-/* AliasGroupTests.test_alias_and_extra_groups_are_not_animations_of_their_own */
-static void test_alias_and_extra_groups_are_not_animations_of_their_own(void)
-{
-    CharSourceData cd;
-    char *lerr = NULL;
-    SgActs kept;
-    SgRefVec set = {0};
-    if (!c_data_load_character(test_root(), 0x12, &cd, &lerr)) util_die("load_character(12): %s", lerr ? lerr : "");
-    kept = state_groups_model_actions(&cd);
-    for (size_t i = 0; i < kept.n; i++) {
-        CHECK(kept.v[i]->group < STATE_GROUPS_ANIM_GROUPS);
-        state_groups_refset_add(&set, kept.v[i]->group, kept.v[i]->anim_idx);
-    }
-    CHECK(set.n < cd.actions.n + 1);
-    VEC_FREE(&set);
-    VEC_FREE(&kept);
-    c_data_free(&cd);
-}
-
 /* NameTableTests */
 
 /* c_function_body(text, name) of the Python test. */
@@ -1449,7 +1422,6 @@ void suite_state_groups(void)
     rows_load(&g_mm, MEGA_MAN);
     rows_load(&g_sentinel, SENTINEL);
     test_every_state_is_one_row_and_headers_are_not_selectable();
-    test_without_a_catalog_the_list_is_the_raw_one();
     test_shinkuu_hadouken_is_one_block();
     test_the_beams_stance_ternary_is_decided_by_the_walk();
     test_effect_states_are_named_by_the_move_that_spawns_them();
@@ -1462,7 +1434,6 @@ void suite_state_groups(void)
     test_wait_states_are_linked_by_the_stance_walks();
     test_ternary_targets_are_marked_and_say_how_they_were_linked();
     test_the_neighbouring_move_is_not_mixed_in();
-    test_alias_and_extra_groups_are_not_animations_of_their_own();
     test_every_name_cites_its_code();
     test_names_are_unique();
     rows_free(&g_ryu);

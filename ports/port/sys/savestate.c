@@ -953,9 +953,107 @@ static void log_hash_diff(const char* tag, int f, int k, const SAVESTATE_HASHES*
     if (a->aica_ram != b->aica_ram) host_log("  diff aica_ram: %016llX vs %016llX", (unsigned long long)a->aica_ram, (unsigned long long)b->aica_ram);
 }
 
+/* The self-test's window: the eight frames from f on are run after a save, and again after a load. */
+#define WINDOW 8
+#define EACH_FRAME 8 /* one window in this many has every frame hashed */
+
+/* runs the window and hashes its frames into h: every one when each is set, else the last one only */
+static void run_window(int f, int each, SAVESTATE_HASHES h[WINDOW]) {
+    int k;
+    for (k = 0; k < WINDOW; k++) {
+        uint32_t p1, p2;
+        scripted_inputs(f + k, &p1, &p2);
+        step_sim_frame(p1, p2);
+        if (each || k == WINDOW - 1) {
+            savestate_hash_detail(&h[k]);
+        }
+    }
+}
+
+/* logs the first hashed frame in which the window's two runs differ; 0 when there is none */
+static int log_window_diff(int f, int each, const SAVESTATE_HASHES h1[WINDOW], const SAVESTATE_HASHES h2[WINDOW]) {
+    int k;
+    for (k = each ? 0 : WINDOW - 1; k < WINDOW; k++) {
+        if (h1[k].total != h2[k].total) {
+            log_hash_diff(each ? "resim" : "resim, the window's last frame", f, k, &h1[k], &h2[k]);
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* The window at f ended otherwise when it was run again: repeats it with a hash per frame, to name the first frame
+   that differs. A first run that started from a load of this window's own snapshot would miss what a load leaves
+   behind, so it is reached as it was before: from the snapshot of the window before it, through that window's frames
+   and a save. What happens only once in a process does not come back, and then the log says so. */
+static void name_first_frame(int f, const SAVESTATE* before, SAVESTATE* snap) {
+    SAVESTATE_HASHES h1[WINDOW], h2[WINDOW];
+    if (!savestate_load(before)) {
+        host_log("  no first frame: savestate_load failed at f=%d", f - WINDOW);
+        return;
+    }
+    run_window(f - WINDOW, 0, h1);
+    if (!savestate_save(snap)) {
+        host_log("  no first frame: savestate_save failed at f=%d", f);
+        return;
+    }
+    run_window(f, 1, h1);
+    if (!savestate_load(snap)) {
+        host_log("  no first frame: savestate_load failed at f=%d", f);
+        return;
+    }
+    run_window(f, 1, h2);
+    if (!log_window_diff(f, 1, h1, h2)) {
+        host_log("  no first frame: the difference did not come back when the window was repeated; it is in the frames "
+                 "f=%d to %d", f, f + WINDOW - 1);
+    }
+}
+
+/* One window: the save and the load must each leave the whole state as it was, and the second run must end in the
+   state the first one ended in. Only the end of a run is hashed, as a hash takes several times as long as a frame,
+   so a difference that is gone again by the window's last frame is not seen, unless each is set: then every frame is
+   hashed. The first window has to have it set, as there is none before it to repeat it from (before is not read then).
+   0 when something differs, with the log. */
+static int check_window(int f, int each, const SAVESTATE* before, SAVESTATE* snap, double* save_ms, double* load_ms) {
+    SAVESTATE_HASHES h_pre, h_post, h1[WINDOW], h2[WINDOW];
+    double t0;
+    savestate_hash_detail(&h_pre);
+    t0 = now_ms();
+    if (!savestate_save(snap)) {
+        host_log("SAVESTATE_TEST FAIL: savestate_save failed at f=%d", f);
+        return 0;
+    }
+    *save_ms += now_ms() - t0;
+    savestate_hash_detail(&h_post);
+    if (h_pre.total != h_post.total) {
+        log_hash_diff("after_save", f, -1, &h_pre, &h_post);
+        return 0;
+    }
+    run_window(f, each, h1);
+    t0 = now_ms();
+    if (!savestate_load(snap)) {
+        host_log("SAVESTATE_TEST FAIL: savestate_load failed at f=%d", f);
+        return 0;
+    }
+    *load_ms += now_ms() - t0;
+    savestate_hash_detail(&h_post);
+    if (h_pre.total != h_post.total) {
+        log_hash_diff("after_load", f, -1, &h_pre, &h_post);
+        return 0;
+    }
+    run_window(f, each, h2);
+    if (log_window_diff(f, each, h1, h2)) {
+        if (!each) {
+            name_first_frame(f, before, snap);
+        }
+        return 0;
+    }
+    return 1;
+}
+
 int savestate_run_self_test(void) {
     const HOST_PROGRAM* prog = board_program();
-    SAVESTATE* snap;
+    SAVESTATE *snap, *before;    /* this window's and, once there is one, the last one's */
     int boot = 0, f, k, checks = 0;
     double save_ms = 0.0, load_ms = 0.0;
 
@@ -983,62 +1081,27 @@ int savestate_run_self_test(void) {
     savestate_reset_pools();
 
     snap = savestate_alloc();
-    if (snap == NULL) {
+    before = savestate_alloc();
+    if (snap == NULL || before == NULL) {
         host_log("SAVESTATE_TEST FAIL: savestate_alloc returned NULL");
+        savestate_free(snap);
+        savestate_free(before);
         return 1;
     }
 
     for (f = 0; f < 1800; f++) {
         uint32_t p1, p2;
-        if (f % 8 == 0 && f + 8 < 1800) {
-            SAVESTATE_HASHES h_pre, h_post_save, h1[8], h2[8];
-            double t0, t1;
-            savestate_hash_detail(&h_pre);
-            t0 = now_ms();
-            if (!savestate_save(snap)) {
-                host_log("SAVESTATE_TEST FAIL: savestate_save failed at f=%d", f);
+        if (f % WINDOW == 0 && f + WINDOW < 1800) {
+            SAVESTATE* t = before;
+            if (!check_window(f, checks % EACH_FRAME == 0, before, snap, &save_ms, &load_ms)) {
                 savestate_free(snap);
+                savestate_free(before);
                 return 1;
             }
-            t1 = now_ms();
-            save_ms += (t1 - t0);
-            savestate_hash_detail(&h_post_save);
-            if (h_pre.total != h_post_save.total) {
-                log_hash_diff("after_save", f, -1, &h_pre, &h_post_save);
-                savestate_free(snap);
-                return 1;
-            }
-            for (k = 0; k < 8; k++) {
-                scripted_inputs(f + k, &p1, &p2);
-                step_sim_frame(p1, p2);
-                savestate_hash_detail(&h1[k]);
-            }
-            t0 = now_ms();
-            if (!savestate_load(snap)) {
-                host_log("SAVESTATE_TEST FAIL: savestate_load failed at f=%d", f);
-                savestate_free(snap);
-                return 1;
-            }
-            t1 = now_ms();
-            load_ms += (t1 - t0);
-            savestate_hash_detail(&h_post_save);
-            if (h_pre.total != h_post_save.total) {
-                log_hash_diff("after_load", f, -1, &h_pre, &h_post_save);
-                savestate_free(snap);
-                return 1;
-            }
-            for (k = 0; k < 8; k++) {
-                scripted_inputs(f + k, &p1, &p2);
-                step_sim_frame(p1, p2);
-                savestate_hash_detail(&h2[k]);
-                if (h1[k].total != h2[k].total) {
-                    log_hash_diff("resim", f, k, &h1[k], &h2[k]);
-                    savestate_free(snap);
-                    return 1;
-                }
-            }
+            before = snap;
+            snap = t;
             checks++;
-            f += 7; /* outer f++ advances to f + 8 */
+            f += WINDOW - 1; /* outer f++ advances to the next window */
             continue;
         }
         scripted_inputs(f, &p1, &p2);
@@ -1049,6 +1112,7 @@ int savestate_run_self_test(void) {
              checks, checks > 0 ? save_ms / checks : 0.0, checks > 0 ? load_ms / checks : 0.0,
              (unsigned)(savestate_pool_bytes() / 1024u), naomi_ram_has_write_watch());
     savestate_free(snap);
+    savestate_free(before);
     savestate_reset_pools();
     return 0;
 }

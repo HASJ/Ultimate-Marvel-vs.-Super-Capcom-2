@@ -45,7 +45,7 @@ const HOST_ENV_ROW host_env_rows[] = {
     ROW("MVC2_FRAMELOG_NOHASH", BOOL, NUM, HOST, 0, "with MVC2_FRAMELOG: no frame hashes, so a minimized window is not asked to draw; on when not 0"),
     ROW("MVC2_FL_AUDIO", BOOL, SET, HOST, 0, "a test run opens the audio device anyway (to time it); set at all"),
     ROW("MVC2_DIAG_TEST", STR, VALUE, HOST, 0, "crash or stall: the watchdog's note is tried at turn 600"),
-    ROW("MVC2_RECORD_LOCAL", BOOL, SET, HOST, 0, "a test run records its versus match to a replay as a player's run does; set at all"),
+    ROW("MVC2_RECORD_LOCAL", BOOL, SET, HOST, TS, "a test run records its versus match to a replay as a player's run does; set at all"),
     ROW("MVC2_TRAINING_PERSIST", BOOL, SET, HOST, 0, "a test run saves the training settings to mvc2.cfg and loads them from it; set at all"),
     ROW("MVC2_TRAINING_KEYS", LIST, VALUE, HOST, 0, "test runs only: tick:name,... fires training actions (save, load, slotprev, ...)"),
     ROW("MVC2_DISPLAYS", LIST, VALUE, HOST, 0, "all, or boxes, meter, inputs, readouts: turns those training displays on"),
@@ -195,7 +195,9 @@ const HOST_ENV_ROW host_env_rows[] = {
     ROW("MVC2_MTRACE_GAME", LIST, VALUE, HOST, 0, "hex ranges of the game's memory the trace covers"),
     ROW("MVC2_SECTIONS", PATH, VALUE, HOST, TS, "the folder of the palette section files (PL2A.SEC) in place of sections beside the exe; 0: none, every sprite in the game's own colours"),
     ROW("MVC2_SECTION_COLOURS", PATH, VALUE, HOST, TS, "a file that colours palette sections, a line each: <id hex> <colour 0-5 or *> <section> <slot>=<ARGB4444 hex> ..."),
-    ROW("MVC2_PAINTINGS", PATH, VALUE, HOST, TS, "the folder of the packed paintings (PL2A.PNT, GLOW.PNT) in place of paintings beside the exe; 0: none, the game's own pictures in the hyper cut-in, the tag freeze, the team hyper and the life bars"),
+    ROW("MVC2_PAINTINGS", PATH, VALUE, HOST, TS, "the folder of the packed paintings and shouting drawings (PL2A.PNT, PL2AS.PNT, GLOW.PNT) in place of paintings beside the exe; 0: none, the game's own pictures of the fighters"),
+    ROW("MVC2_SELECT_LAYOUT", LIST, VALUE, HOST, TS, "how the cursors move over the select screen: n, or n,n for the two players; 0 the game's grid, 1 Ribbon, 2 Globe, 3 Spread, 4 Reels. In netplay each machine sends its own side's. The screen drawn is player 1's (2's where his is 0), or mvc2.cfg's select_screen where that is set. Unset: mvc2.cfg's select_screen, and in a test run the game's grid"),
+    ROW("MVC2_SELECT_THEME", STR, VALUE, HOST, TS, "the new select screens' theme, over mvc2.cfg's select_theme: auto (as the life bars), chrome, panel or jazz"),
     ROW("MVC2_TEX_SKIP", BOOL, NUMON, HOST, 0, "textures not wanted are skipped; the word 0 turns it off"),
     ROW("MVC2_TEX_KEEP_FREED", BOOL, NOT0, HOST, 0, "freed textures kept; on when set and not 0"),
     ROW("MVC2_TEX_LATER", BOOL, NUM, HOST, 0, "textures decoded later; on when not 0 (unset: the platform's choice)"),
@@ -236,7 +238,7 @@ const HOST_ENV_ROW host_env_rows[] = {
     ROW("MVC2_NET_SOCK_WAIT", NUM, VALUE, HOST, 0, "milliseconds that thread waits for a send (default 2)"),
     ROW("MVC2_NET_SOCK_CPU", NUM, VALUE, HOST, 0, "Linux: the core the thread picks"),
     ROW("MVC2_SERVER_URL", STR, VALUE, HOST, TS, "the lobby server's URL; wins over --server"),
-    ROW("MVC2_SYNC_DIAG", BOOL, SET, HOST, 0, "with --synctest: logs which save-state parts differ; set at all"),
+    ROW("MVC2_SYNC_DIAG", BOOL, SET, HOST, TS, "with --synctest: logs which save-state parts differ; set at all"),
 
     /* ---- the game's own: read by the game's code through host_env_on, cached in its saved data ---- */
     ROW("MVC2_PDS_TEST", BOOL, NOT0, GAME, PL, "src/pl_pds.c: flags Ryu's six standing normals, Ken's 5HK and Morrigan's 5LP as PDS moves, for a test"),
@@ -279,14 +281,15 @@ const HOST_ENV_ROW host_env_rows[] = {
     ROW("MVC2_MEASURE_P1_PARTNERS", LIST, VALUE, HOST, 0, "player 1's two partners as hex ids, 39,1b: the assists A1 and A2 call"),
     ROW("MVC2_MEASURE_P1_TYPES", LIST, VALUE, HOST, 0, "player 1's three assist types, 0,1,2 (0 alpha, 1 beta, 2 gamma, point fighter first), unless the first job's type1: token says"),
     ROW("MVC2_MEASURE_P2_TYPES", LIST, VALUE, HOST, 0, "player 2's three assist types, as MVC2_MEASURE_P1_TYPES (the type2: token)"),
-    ROW("MVC2_MEASURE_WATCH", LIST, VALUE, HOST, 0, "with MVC2_MEASURE_TRACE: <who>.<field>,... a probe prints those fields of the player works and the globals each tick (a W line; ports/docs/measuring.md)"),
-    ROW("MVC2_MEASURE_EF", LIST, VALUE, HOST, 0, "with MVC2_MEASURE_TRACE: <ef_no hex>,... or all: a probe prints the live works of those effects each tick (E lines; ports/docs/measuring.md)"),
+    ROW("MVC2_MEASURE_WATCH", LIST, VALUE, HOST, 0, "with MVC2_MEASURE_TRACE: <who>.<field>,... a probe or a measuring pass prints those fields of the player works and the globals each tick (a W line; ports/docs/measuring.md)"),
+    ROW("MVC2_MEASURE_EF", LIST, VALUE, HOST, 0, "with MVC2_MEASURE_TRACE: <ef_no hex>,... or all: a probe or a measuring pass prints the live works of those effects each tick (E lines; ports/docs/measuring.md)"),
 
     /* ---- the tools' own: read by programs of tools/c and by the scripts of ports/tools ---- */
     ROW("MVC2_GEN_JOBS", NUM, VALUE, TOOL, 0, "gen_movelists: child processes when --jobs is not given (1 to 64)"),
+    ROW("MVC2_GEN_TEST_ALL", LIST, VALUE, TOOL, 0, "gen_movelists, for its test: the characters that stand for all 59, 00,05"),
     ROW("MVC2_GEN_TEST_FAIL_CHAR", STR, VALUE, TOOL, 0, "gen_movelists, for its test: the children of that character fail on purpose"),
     ROW("MVC2_TEST_STORE", PATH, VALUE, TOOL, 0, "mvc2_test: the folder of the recorded results; unset: test-store beside the main checkout"),
-    ROW("MVC2_TEST_RUN", BOOL, SET, TOOL, 0, "mvc2_test sets it for the commands it starts, and takes every other MVC2_ variable of the caller away; the game's sockets then listen on 127.0.0.1 only"),
+    ROW("MVC2_TEST_RUN", BOOL, SET, TOOL, 0, "mvc2_test sets it for the commands it starts, and takes every other MVC2_ variable of the caller away; the game's sockets then listen on 127.0.0.1 only, and without it the self-checks and the test suites do not start"),
     ROW("MVC2_TEST_NO_TIMES", BOOL, SET, TOOL, 0, "the test runners write no times file; the runners set it for their children"),
     ROW("MVC2_TIMING", PATH, VALUE, TOOL, 0, "timing spans (lib/span.c): the file they are written to"),
     ROW("MVC2_EDITOR_KEEP", NUM, VALUE, TOOL, 0, "the move editor keeps that many characters in memory (0 to 255)"),
@@ -294,7 +297,6 @@ const HOST_ENV_ROW host_env_rows[] = {
     ROW("MVC2_SURVEY_CHARS", LIST, VALUE, TOOL, 0, "test_ground_air_survey: only those characters, 03,27"),
     ROW("MVC2_INPUT_LOG_COLD", STR, VALUE, TOOL, 0, "test_input_log: a cold run, <id>|<stamp path>[|<root>]"),
     ROW("MVC2_DUMP_SAMPLE", NUM, VALUE, TOOL, 0, "the catalog fixture dumper walks every K-th function of a file"),
-    ROW("MVC2_NO_ROUTINE_RUN", BOOL, SET, TOOL, 0, "set by a test of the routine run; nothing reads it"),
     ROW("MVC2_RULE_ROWS_BASELINE", PATH, VALUE, TOOL, 0, "the suite rule_rows_dump compares the 17 rule tables' dump with this folder (from rule_rows_dump --out)"),
 };
 

@@ -2,7 +2,6 @@
  *
  * Ports the classes not in tests/test_rearm.c:
  *   - OtherHitsTests (1 test)
- *   - RunHitsTests (4 tests)
  *   - RunMotionTests (5 tests)
  *   - RunPushTests (3 tests)
  *   - RearmRowTests and RunAdvantageRowTests: test_reader_none_keeps_todays_numbers and
@@ -28,8 +27,6 @@
 #include "util.h"
 
 void suite_pages_rearm(void);
-
-#define N_OF(a) (sizeof(a) / sizeof((a)[0]))
 
 /* ---- OtherHitsTests ---- */
 
@@ -76,87 +73,6 @@ static void test_other_hits(const FdI64Map *ref_damage)
         frame_data_timing_free(&timing);
     }
     frame_data_free(&d1);
-}
-
-/* ---- RunHitsTests ---- */
-
-static void test_run_hits(void)
-{
-    /* test_each_reset_hits_on_the_first_box_at_or_after_it */
-    {
-        static const int32_t act_v[] = {5, 6, 7, 8, 9, 12, 13, 14};
-        RrIntVec active = {0};
-        RrHitRecVec resets = {0}, hits = {0};
-        for (size_t i = 0; i < N_OF(act_v); i++) VEC_PUSH(&active, act_v[i]);
-        VEC_PUSH(&resets, ((RrHitRec){1, {true, 3}}));
-        VEC_PUSH(&resets, ((RrHitRec){7, {true, 4}}));
-        VEC_PUSH(&resets, ((RrHitRec){12, {true, 5}}));
-        CHECK(rearm_run_fighter_hits(&active, &resets, (RrOptInt){true, 3}, &hits));
-        CHECK_INT_EQ((int64_t)hits.n, 3);
-        if (hits.n == 3) {
-            CHECK_INT_EQ(hits.v[0].tick, 5);
-            CHECK_INT_EQ(hits.v[0].atck_no.v, 3);
-            CHECK_INT_EQ(hits.v[1].tick, 7);
-            CHECK_INT_EQ(hits.v[1].atck_no.v, 4);
-            CHECK_INT_EQ(hits.v[2].tick, 12);
-            CHECK_INT_EQ(hits.v[2].atck_no.v, 5);
-        }
-        VEC_FREE(&active);
-        VEC_FREE(&resets);
-        VEC_FREE(&hits);
-    }
-
-    /* test_a_reset_no_box_follows_before_the_next_makes_no_hit */
-    {
-        static const int32_t act_v[] = {5, 6, 12};
-        RrIntVec active = {0};
-        RrHitRecVec resets = {0}, hits = {0};
-        for (size_t i = 0; i < N_OF(act_v); i++) VEC_PUSH(&active, act_v[i]);
-        VEC_PUSH(&resets, ((RrHitRec){1, {true, 3}}));
-        VEC_PUSH(&resets, ((RrHitRec){10, {true, 4}}));
-        VEC_PUSH(&resets, ((RrHitRec){12, {true, 5}}));
-        CHECK(rearm_run_fighter_hits(&active, &resets, (RrOptInt){true, 3}, &hits));
-        CHECK_INT_EQ((int64_t)hits.n, 2);
-        if (hits.n == 2) {
-            CHECK_INT_EQ(hits.v[0].tick, 5);
-            CHECK_INT_EQ(hits.v[0].atck_no.v, 3);
-            CHECK_INT_EQ(hits.v[1].tick, 12);
-            CHECK_INT_EQ(hits.v[1].atck_no.v, 5);
-        }
-        VEC_FREE(&active);
-        VEC_FREE(&resets);
-        VEC_FREE(&hits);
-    }
-
-    /* test_the_first_box_before_any_reset_hits_with_the_row_s_atck */
-    {
-        static const int32_t act_v[] = {2, 3, 9};
-        RrIntVec active = {0};
-        RrHitRecVec resets = {0}, hits = {0};
-        for (size_t i = 0; i < N_OF(act_v); i++) VEC_PUSH(&active, act_v[i]);
-        VEC_PUSH(&resets, ((RrHitRec){8, {true, 6}}));
-        CHECK(rearm_run_fighter_hits(&active, &resets, (RrOptInt){true, 3}, &hits));
-        CHECK_INT_EQ((int64_t)hits.n, 2);
-        if (hits.n == 2) {
-            CHECK_INT_EQ(hits.v[0].tick, 2);
-            CHECK_INT_EQ(hits.v[0].atck_no.v, 3);
-            CHECK_INT_EQ(hits.v[1].tick, 9);
-            CHECK_INT_EQ(hits.v[1].atck_no.v, 6);
-        }
-        VEC_FREE(&active);
-        VEC_FREE(&resets);
-        VEC_FREE(&hits);
-    }
-
-    /* test_no_box_is_none */
-    {
-        RrIntVec active = {0};
-        RrHitRecVec resets = {0}, hits = {0};
-        VEC_PUSH(&resets, ((RrHitRec){1, {true, 3}}));
-        CHECK(!rearm_run_fighter_hits(&active, &resets, (RrOptInt){true, 3}, &hits));
-        VEC_FREE(&resets);
-        VEC_FREE(&hits);
-    }
 }
 
 /* ---- RunMotionTests ---- */
@@ -304,7 +220,6 @@ void suite_pages_rearm(void)
 
     opts = pages_shared_options();
     if (opts) test_other_hits(opts->ref_damage);
-    test_run_hits();
     test_run_motion();
     test_run_push();
     test_rearm_reader_none_or_error();

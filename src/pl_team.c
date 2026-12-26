@@ -7,6 +7,7 @@
 #include "pl_char.h"
 #include "pl_color.h"
 #include "pl_mod.h"
+#include "pl2d_def.h"
 
 static PLAYER_WORK *pl_list_top ;	/* the players in the fight, run in this order */
 static PLAYER_WORK *pl_list_end ;
@@ -58,11 +59,15 @@ static void hyper_bg_se_ck( void ) ;
 void pl_work_move( void )
 {
 	PLAYER_WORK *w ;
+	int i ;
 
 	team_hyper_ck() ;
 	team_end_ck_all() ;
 	pl_list_set() ;
 	if( !( vs_sys_work.slow_bit & 1 << vs_sys_work.slow_step ) ){
+		for( i = 0 ; i < 6 ; i ++ ){	/* off the screen: his charge for a delayed hyper combo */
+			if( pl_work[i].pl_type == PL_SHUMA_GORATH && !pl_work[i].be_flag ) pl2d_wait_hold( &pl_work[i] ) ;
+		}
 		vs_sys_work.move_bit = 63 ;
 		w = pl_list_top ;
 		if( w ){
@@ -357,9 +362,12 @@ static void change_next( PLAYER_WORK *pl_w )
 
 	if( !pl_w->team_no ){
 		nw = vs_sys_work.team_w[pl_w->pl_no][1] ;
-		if( !nw->vital_new ) return ;
 		w2 = vs_sys_work.team_w[pl_w->pl_no][2] ;
-		if( w2->vital_new ){
+		if( !nw->vital_new ){	/* the first partner was killed off the screen and is still first: the second comes in */
+			nw = w2 ;
+			if( !nw->vital_new ) return ;
+			pl_w->team_no = 2 ;
+		} else if( w2->vital_new ){
 			w2->team_no = 1 ;
 			pl_w->team_no = 2 ;
 		} else {

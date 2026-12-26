@@ -5,7 +5,7 @@ Paths in this page are relative to `tools/c`.
 - `mvc2_test` starts the registered tests (`tests/registry` of the repository) and answers from recorded results while nothing they depended on has changed (`docs/superpowers/specs/2026-12-24-one-way-to-test-design.md` in the repository).
   How to work with it is in [docs/TESTING.md](../../../../docs/TESTING.md); this page has every option.
 - `mvc2_test need [--merge]` lists the parts that do not stand, why, and how long they usually take; `--merge` adds the tests that are only needed before a merge.
-- `mvc2_test run TEST[/PART,...] ...` answers from the store or runs; `run --needed [--merge]` does that for the list of `need`, and `run --all` for every test.
+- `mvc2_test run TEST[/PART,...] ...` answers from the store or runs; `run --needed [--merge]` does that for the list of `need`, and `run --all` for every test but those that are run only when they are named (`when asked` in their file).
   It refuses what stands, what goes over the test's limit, and a build that lacks a change, and says how to go on ([test_run](../lib/test_run.md)).
   - `--again "<reason>"`, with names or `--all`: also what stands; `"flake: ..."` once on the same inputs, `"fixed: ..."` for a part that is marked flaky.
   - `--long "<reason>"`: over the limit; a run that needs both reasons takes both.

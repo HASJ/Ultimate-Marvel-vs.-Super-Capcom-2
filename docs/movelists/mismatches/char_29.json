@@ -127,13 +127,15 @@
       "st": "14",
       "act": "12",
       "rec": "40",
-      "hit": "KD",
+      "hit": "HKD",
       "blk": "-26",
-      "air": "KD",
+      "air": "HKD",
       "down": "OTG"
     },
     "deltas": {
-      "blk": 8
+      "hit": null,
+      "blk": 8,
+      "air": null
     },
     "note": "",
     "code_timers": []
@@ -160,13 +162,15 @@
       "st": "23",
       "act": "9",
       "rec": "62",
-      "hit": "KD",
+      "hit": "HKD",
       "blk": "-48",
-      "air": "KD",
+      "air": "HKD",
       "down": "OTG"
     },
     "deltas": {
-      "blk": 5
+      "hit": null,
+      "blk": 5,
+      "air": null
     },
     "note": "st_from_hit,contact_cut,keep_act,keep_rec",
     "code_timers": []

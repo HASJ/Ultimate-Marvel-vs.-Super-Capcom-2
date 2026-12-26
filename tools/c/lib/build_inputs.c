@@ -1147,25 +1147,59 @@ static bool find_nested(BuildGraph *g, Edge *e, const char *command)
     return e->nested != NULL;
 }
 
+/* Is the program that a compile starts the compiler through ccache, with nothing but settings after it (NAME=VALUE)?
+ * ccache gives an object only for the same compiler, options, source, headers and list of header names (ports/port/cmake/ccache.cmake),
+ * and ninja the names of the headers it was made from. */
+static bool is_ccache(const char *launcher)
+{
+    size_t n = launcher[0] == '"' ? strcspn(launcher + 1, "\"") + 1 : strcspn(launcher, " ");
+    char *program = util_xstrndup(launcher + (launcher[0] == '"'), n - (launcher[0] == '"')), *base = lower(program);
+    const char *name = base, *p = launcher + n + (launcher[0] == '"' && launcher[n] == '"');
+    bool ok;
+    for (const char *q = base; *q; q++)
+        if (*q == '/' || *q == '\\') name = q + 1;
+    ok = strcmp(name, "ccache") == 0 || strcmp(name, "ccache.exe") == 0;
+    while (ok && *(p += strspn(p, " "))) {
+        size_t word = strcspn(p, " "), key = strcspn(p, "= ");
+        ok = key > 0 && key < word;
+        p += word;
+    }
+    free(program);
+    free(base);
+    return ok;
+}
+
 /* What does not change from walk to walk: refuses what is not understood, finds the nested build, the time and the
  * options. */
 static bool prepare(BuildGraph *g, Edge *e)
 {
-    bool deps, depfile, dyndep, launcher, check;
-    char *command, *blank = NULL, *rsp = NULL, *id, *text;
+    bool deps, depfile, dyndep, check;
+    char *command, *blank = NULL, *rsp = NULL, *id, *text, *launcher = NULL;
     StrBuf sb;
     bool ok;
     if (e->prepared) return true;
     if (!edge_flag(g, e, "deps", &deps) || !edge_flag(g, e, "depfile", &depfile) || !edge_flag(g, e, "dyndep", &dyndep) ||
-        !edge_flag(g, e, "LAUNCHER", &launcher) || !edge_flag(g, e, "CODE_CHECK", &check))
+        !edge_flag(g, e, "CODE_CHECK", &check) || !(launcher = edge_var(g, e, "LAUNCHER", false)))
         return false;
-    if (dyndep) return fail(g, "%s has inputs that are found during the build (dyndep)", e->out[0]->path);
-    if (depfile && !deps) return fail(g, "%s has a depfile that ninja keeps no record of", e->out[0]->path);
-    if (deps && (launcher || check)) return fail(g, "%s is compiled through another program", e->out[0]->path);
+    if (dyndep || (depfile && !deps)) {
+        free(launcher);
+        if (dyndep) return fail(g, "%s has inputs that are found during the build (dyndep)", e->out[0]->path);
+        return fail(g, "%s has a depfile that ninja keeps no record of", e->out[0]->path);
+    }
+    if (deps && (check || (*launcher && !is_ccache(launcher)))) {
+        free(launcher);
+        return fail(g, "%s is compiled through another program", e->out[0]->path);
+    }
     command = edge_var(g, e, "command", false);
     ok = command && find_nested(g, e, command);
     if (ok) {
         blank = edge_var(g, e, "command", true);
+        /* ccache is no part of what the object is made from: the compiler and its options are the text behind it */
+        if (deps && blank) {
+            size_t n = strlen(launcher);
+            if (strncmp(command, launcher, n) == 0) memmove(command, command + n, strlen(command + n) + 1);
+            if (strncmp(blank, launcher, n) == 0) memmove(blank, blank + n, strlen(blank + n) + 1);
+        }
         rsp = edge_var(g, e, "rspfile_content", true);
         ok = blank && rsp;
     }
@@ -1186,6 +1220,7 @@ static bool prepare(BuildGraph *g, Edge *e)
         e->options = sb_take(&sb);
         e->library = !e->nested && !deps && is_library(e, command);
     }
+    free(launcher);
     free(command);
     free(blank);
     free(rsp);

@@ -7,6 +7,7 @@
  * files alone (the children of a parallel run get it; gen_movelists' load-balance cache in suite_times/gen_ms is
  * written regardless), as does MVC2_TEST_NO_TIMES=1 in the environment. --list runs nothing and prints one line for each
  * suite, "name<TAB>parts<TAB>fast" or "... slow" (mvc2_test takes the parts of a test from it).
+ * Without MVC2_TEST_RUN, which mvc2_test sets, it only says to use mvc2_test and exits 2 (--list always works).
  * --reads DIR writes the list of the repository files that each suite read into DIR/<name>.txt (runner_reads.h) and runs each
  * suite in a process of its own, as a cache that an earlier suite filled would answer without a note. Those named after
  * --declared (a split suite by its plain name) get no list but the word "declared", and run in shares as without --reads.
@@ -791,6 +792,11 @@ int main(int argc, char **argv)
         for (size_t s = 0; s < sizeof suites / sizeof *suites; s++)
             printf("%s\t%d\t%s\n", suites[s].name, suites[s].parts, is_fast(suites[s].name) ? "fast" : "slow");
         return 0;
+    }
+    if (!getenv("MVC2_TEST_RUN")) { /* mvc2_test sets it, and the processes of a run inherit it */
+        printf("The suites start through mvc2_test, which keeps their results: tools/c/build/mvc2_test need, then\n"
+               "mvc2_test run --needed, or mvc2_test run tools-full/SUITE for one suite (docs/TESTING.md).\n");
+        return 2;
     }
     fast = take_fast(&argc, argv);
     if (!runner_parse_args(argc, argv, &args)) return usage(args.error);

@@ -38,5 +38,7 @@ void match_check_dir_of(const char* path, char* out, size_t cap);
 /* the file's KO chapters and carry, and whether it re-simulates from a canonical boot with no mismatch. A failure is
    logged with tag ("VERSUS_REC", ...) in front */
 int  match_check_resim(const char* tag, const char* path, uint32_t* out_kos, uint8_t* out_carry, uint32_t* out_carry_len);
+/* the frame of the first check that failed in the last match_check_resim (0: none did) */
+uint32_t match_check_first_mismatch(void);
 
 #endif

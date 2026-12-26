@@ -199,6 +199,22 @@ is picked at random from a group and its bit is set in `Sys->char_open0` or `Sys
 start with their bit set. The select screen only offers a character whose bit is set, or one that a player's memory
 card brings.
 
+### The select screen (the mod's five)
+
+The select has one logic and five looks. `sel_main` and the steps round it (`src/select.c`) are the game's own: they
+choose the characters, the colours, the assists and the speed, whatever is drawn. The player chooses the look in
+F1 > SYSTEM: Classic, Ribbon, Globe, Spread or Reels, the last four in three themes.
+
+- **How a cursor moves** is part of the game. `sel_look` holds each side's layout; 0 walks the game's grid, and
+  `sel_look_step` (`src/sel_look.c`) walks the others by `sel_look_next` (`include/sel_look_tbl.h`), a table of the cell next
+  to each character's. Both machines of a netplay match know both layouts, and a match's carry has them
+  (`dc_match_get_carry`, `src/dc/system.c`), so a replay plays back. A scripted run stays on the grid unless it asks.
+- **What is drawn** is not. `disp_all` (`src/disp.c`) asks `host_select_on`; if a new screen is up, `sel_look_disp` fills a
+  `SELECT_VIEW` (`include/sel_look.h`) and the port draws it (`ports/port/nl/select_draw.c`). The classic screen is still gone
+  through, undrawn, so that the state is the same on both machines whatever each one shows.
+- **The live previews** are six, one for each member of each side (`sel_preview_update`, `src/select.c`). Classic shows only
+  that of the member being chosen; the new screens show all.
+
 ---
 
 ## Inputs
@@ -398,15 +414,17 @@ inside the one before:
 
 Each frame in the fight goes like this:
 
-1. If the computer plays this fighter, `em_play` presses its buttons. Then `pl_sw_set` reads the controls (point fighter
+1. A fighter who is out of vital but still free on their feet is sent into the knock-out blow (`pl_stand_ko_ck`,
+   `src/pl_main.c`). A held one gets it when the hold ends (`pl_caught`), and a body on the floor stays there.
+2. If the computer plays this fighter, `em_play` presses its buttons. Then `pl_sw_set` reads the controls (point fighter
    only).
-2. `pl_wait_com_ck` runs the character's command check. This is where a finished special-move motion gets noticed,
+3. `pl_wait_com_ck` runs the character's command check. This is where a finished special-move motion gets noticed,
    whatever the fighter is doing.
-3. Slot 0 of the character's table runs, then `pl_renda_ck`, the mash check (`pl_move_fight`, `src/pl_main.c`).
-4. **Hit stop.** If `hit_stop` is above zero it counts down, and the timers and the move are skipped. Buttons pressed
+4. Slot 0 of the character's table runs, then `pl_renda_ck`, the mash check (`pl_move_fight`, `src/pl_main.c`).
+5. **Hit stop.** If `hit_stop` is above zero it counts down, and the timers and the move are skipped. Buttons pressed
    during the freeze are remembered (`pl_stop_now`), so they aren't lost. The fighter is not wholly frozen: the next
    section says what still runs (`pl_move_fight`, `src/pl_main.c`).
-5. The timers count down (`cancel_timer` and the rest), the table for `routine_1` runs, and in the normal state the
+6. The timers count down (`cancel_timer` and the rest), the table for `routine_1` runs, and in the normal state the
    table for `act_st`. Then the walls: the fighter is kept on the screen and inside the stage (`pl_move_fight`, `src/pl_main.c`).
 
 ### Hit stop
@@ -443,9 +461,14 @@ standing, in order: a super jump, a dash, the down-forward attack, a normal atta
 walk. Two of the rules behind them:
 
 - **Guard.** `pl_guard_req_ck` starts a guard only when the stick is held away from the opponent *and* the opponent has
-  an attack out. Holding back with nothing coming is just walking back. In the air `pl_air_guard_req_ck` asks the same,
+  an attack out. Holding back with nothing coming is just walking back. An attack is out while the row that a fighter
+  or shot of the other side is on carries `ATK` (`em_atck_out_ck`, `src/pl_act.c`), so an attack whose startup rows
+  lack it gives no warning. Throws lack it on purpose: a fighter in guard cannot be caught (`catch_ck`, `src/hit.c`).
+  In the air `pl_air_guard_req_ck` asks the same,
   plus `jump_guard_ck` (`src/pl_act.c`), which now always says yes: the original refused an air guard after the
   jump's air attack or air special, and once per jump (`air_guard_cnt`, gone since `cbfa5ad6`).
+  "Away" is by position, not by facing. In the air the same x counts as the right side, for the start and for the hold
+  (`pl_guard_dir_ck`).
 - **Normal attacks.** `pl_nml_atck_ck` takes the button, then gives the throw the first chance: if the character's throw
   check finds someone in reach, the button becomes a throw.
 - **Super Hop.** Holding down (`1`, `2` or `3`, checked via `KEY_DOWN` in `pl_sw_new`) for `HOP_HOLD_FRAMES` (5) frames
@@ -523,11 +546,11 @@ normals: a successful cancel interrupts the preceding attack before its ordinary
 Chains can be turned off per character (mod). `pl_chain_on` (`src/pl_com.c`) is 1 unless `chain_off_rules[]`
 (rows in `src/rules/chain_off_rules.h`, between `CHAIN_RULES_BEGIN` and `CHAIN_RULES_END`: `{ pl_type }` rows) names the character. With chains off,
 `pl_nml_atck_ck` and `rbeat_level` (`src/pl_act.c`) never read the character's `chain_tbl`: no chain in the air, no
-chain on the ground when its reverse beat is off, and no chain-table strength in a reverse-beat string (that string's
-own light-or-medium choice still works). Normal-cancel rules and reverse beat are not affected; a target combo that only
-`chain_tbl` gave is lost. The table ships empty. The move editor's Gauge, Cancels & Other tab has a **Chains** switch per
-character: off writes the row, on removes it, and a save rewrites only that region of `src/pl_com.c`, keeping its line
-ends.
+chain on the ground when its reverse beat is off, and no chain-table strength (that string's own light-or-medium choice
+still works) and no chain step (`chain_step`) in a reverse-beat string. Normal-cancel rules and reverse beat are not
+affected; a target combo that only `chain_tbl` gave is lost. The table ships empty. The move editor's Gauge, Cancels &
+Other tab has a **Chains** switch per character: off writes the row, on removes it, and a save rewrites only that region
+of `src/pl_com.c`, keeping its line ends.
 
 **Per-move normal cancel rules (mod).** `pl_nml_atck_ck` (`src/pl_act.c`) is the one place a normal cancels into
 another normal; the attack routines call it each frame (`act_nml_atck` in `pl_main.c`). It runs only while the fighter
@@ -557,11 +580,12 @@ The other direction is a **from limit**: `nml_from_rules[]` (rows in `src/rules/
 also tool-owned) has rows `{ pl_type, tgt, dirs, src }`. A target (`tgt` and a stick class in `dirs`, a command normal
 being its plain `NML_TGT` with the classes that give it, as above) with at least one row can be cancelled into only from
 a listed source (`src`, an `atck_no`). `pl_nml_atck_ck` asks `pl_nml_from_ck` once the cancel's strength is chosen, on
-every cancel path (chain table, reverse beat and the rules above), and refuses the press otherwise; a start from neutral
-is never limited. With `MVC2_RBEAT_TRACE=1` a refused press logs `RBEAT ... refuse ... why=from`. The table ships
-empty. The move editor's Gauge, Cancels & Other tab lists the from limits of the selected normal (the normal whose
-records hold the selected hit's `atck_no`); **Add From** writes a row for each record of the source picked in the
-box beside it, **Remove From** drops them, and a save rewrites only that region, keeping the file's line ends.
+every cancel path (chain table, reverse beat and the rules above), and refuses the press otherwise (a chain step,
+below, is no target and is never limited); a start from neutral is never limited. With `MVC2_RBEAT_TRACE=1` a refused
+press logs `RBEAT ... refuse ... why=from`. The table ships empty. The move editor's Gauge, Cancels & Other tab lists
+the from limits of the selected normal (the normal whose records hold the selected hit's `atck_no`); **Add From** writes
+a row for each record of the source picked in the box beside it, **Remove From** drops them, and a save rewrites only
+that region, keeping the file's line ends.
 
 Jump, special and hyper cancel overrides in `cancel_rules[]` are shared across a special's versions by default, and
 the C Move Editor's **Separate per strength** option lets the host port apply them to individual versions. The table is
@@ -571,13 +595,13 @@ save rewrites only the region between `CANCEL_RULES_BEGIN` and `CANCEL_RULES_END
 (`c_data_save_cancel_rules`), with the line ends the file already has, so every byte outside that region stays as it was
 and `src/pl_com.c` is not touched.
 
-**The string guard.** Every normal that starts or continues a string (a plain start, a chain, a rule) sets a bit in
-`PLAYER_WORK.nml_used[4]` (offset `0x560`). The bit is the id `((stance * 2 + pk) * 3 + lv) * 5 + dircls`, 0..89, where
+**The string guard.** Every normal that starts or continues a string (a plain start, a chain, a rule; not a chain step,
+below) sets a bit in `PLAYER_WORK.nml_used[4]` (offset `0x560`). The bit is the id `((stance * 2 + pk) * 3 + lv) * 5 + dircls`, 0..89, where
 `dircls` is 0 neutral, 1 forward, 2 back, 3 up, 4 down (up and down in the air only), so `6HP` and `5HP` are different
 bits. A rule target that is already in the mask is refused, which stops `A -> B -> A` loops. `act_st_set` clears the
 mask whenever the fighter is not staying in `N_NML_ATCK` (any other action, including a special or a jump), which is the
 single reset point. Ordinary chains are not checked against the mask, except ground strings under reverse beat (below), which is every
-character's unless a row turns it off. Akuma's
+character's unless a row turns it off. A chain step (below) is not checked either. Akuma's
 `fwd_hk_cancel_used` is a related one-off that lasts a whole combo: `pl_nml_atck_ck` and `pl_cmd_atck_ck` set it only
 inside a counted combo (`combo_cnt` is not 0, the same gate `pl_nml_atck_ck` refuses the cancel by), and `combo_reset`
 clears it on the three fighters of the side that made the combo, while the mask lasts one string. A press refused by
@@ -595,11 +619,11 @@ lightning element on, `elem` 1, reads the super jump's chain everywhere, as his 
 `{ pl_type, pct }`) has a row for it, which overrides it: 1 to 100, or 0 to turn reverse beat off for that character
 (its strings are then the game's chains, on the ground and in the air). The table is empty: per-character tuning
 waits for the open beta. In `pl_nml_atck_ck`, a source with no normal-cancel rule takes this path instead of its
-`chain_tbl` (the gate before it, `hit_flag` and no `CG_ATCK_NG`, is the same, so it works on hit or block at the usual
-chain timing); a character with no `chain_tbl` gets these strings too. The source is a ground normal on the ground or
+`chain_tbl`, a chain step apart (below). The gate before it, `hit_flag` and no `CG_ATCK_NG`, is the same, so it works on
+hit or block at the usual chain timing; a character with no `chain_tbl` gets these strings too. The source is a ground normal on the ground or
 a jump attack (`atck_type` 1 or 2) still in `STANCE_AIR` (`air_src`); an air normal that lands inside its own move
 (Zangief's `j.8MP`) keeps its `chain_tbl`, so no ground normal follows it in a reverse-beat string. `rbeat_level` (`src/pl_act.c`)
-picks the strength:
+picks the strength of a press that is no chain step:
 
 - a heavy button gives the heavy;
 - a light button gives what `chain_tbl` gives when it gives anything and the character's chains are on
@@ -610,12 +634,25 @@ picks the strength:
 
 Which button a press is: `pl_nml_atck_ck` reads the new presses (`pl_now_lvbt`) and, during a normal, the presses
 held from its hit stop (`pl_stop_now`: `pl_main` adds every button newly pressed while `hit_stop` runs, and in a normal only
-`nml_atck_set` clears it, when the next normal starts). Of the buttons down, the last in LP, LK, HP, HK order is
-tried. On trial (bead `ntd`): with `RBEAT_DROP_USED` (`src/pl_act.c`) at 1, a button refused as `used` in a
-reverse-beat string, ground or air, is dropped from `pl_stop_now` and the next button down (HK, then HP, LK, LP)
+`nml_atck_set` clears it, when the next normal starts). Of the buttons down, a chain step comes first; else the
+last in LP, LK, HP, HK order is tried. On trial (bead `ntd`): with `RBEAT_DROP_USED` (`src/pl_act.c`) at 1, a button
+refused as `used` in a reverse-beat string, ground or air, is dropped from `pl_stop_now` and the next button down (HK, then HP, LK, LP)
 is tried, so a held press of a used normal no longer refuses the cancel on every frame until the normal ends:
 `j.HP`, then HP and LP pressed in its hit stop, gives `j.LP`. Setting `RBEAT_DROP_USED` to 0 turns it off: the
 first used press refuses the cancel, as before. Chains and normal-cancel rules are not affected.
+
+**Chain steps.** A chain table's level above 2 is a step of a chain of the character's own. Only Hayato has them: his
+Plasma Combos, levels 3 to 12 (`ex_tbl_02` to `ex_tbl_0e`, `src/s_pl12.c`), which start at `4LP` and `4HP`. In a
+reverse-beat string `chain_step` (`src/pl_act.c`) looks at them before `rbeat_level`: of the buttons down, the first in
+HK, HP, LK, LP order that gives a step gives it. A step is no reverse beat, so it sets no `rb_pen`, even from a heavy to
+a light; a cancel out of it compares with its button's strength. It sets no bit in `nml_used`, whose ids stop at level 2,
+and cannot repeat in a string: its start is a command normal, used once a string, and the tables never lead back.
+
+**Leaving a chain.** A step puts `RB_STEP` (0x80) into `rb_no`. When the next act is an attack other than the next step (a
+normal of level 0 to 2, a special, a hyper, the down-forward attack), `pl_chain_leave_ck` (`src/pl_act.c`, called by
+`pl_mod_move_start`) sets `full_hits` (`PLAYER_WORK` 0x581) on the fighter in the combo: who left, and three hits.
+`dm_calc` then leaves the combo's scaling and `rb_pen` out of that fighter's next three hits (`pl_full_hit_ck`). It
+happens once a combo; `combo_reset` clears it with `rb_pen`. PDS is not touched.
 
 After the normal starts, `rbeat_mark` marks a plain normal used in every stick class (the three ground ones, or all
 five in the air), so forward or back does not make `5LP` a new normal, nor up or down `j.LP`, except a class in which
@@ -653,8 +690,9 @@ normal's: Hayato's `4HP` after a light or medium is his plain `5HP`, and its `rb
 which gives the plain normal, is not one. While `rb_cmd` is set,
 the gate before the reverse-beat path asks only for `hit_flag` (hit or block), so Strider's `2HK > 3HK > 5LP` works:
 the slide carries `CG_ATCK_NG` for its whole length. Plain normals keep their `CG_ATCK_NG`. `act_st_set` clears
-`rb_cmd` with `nml_used` when the string ends. `rb_no` (0x57e) keeps the strength the normal started with, which
-the reverse-beat path compares instead of `nml_no`, since Guile's `4LK` and `4HK` rewrite `nml_no` (0x61, 0x60).
+`rb_cmd` with `nml_used` when the string ends. `rb_no` (0x57e) keeps the strength the normal started with (a chain step's
+is its button's, 0 or 2, with `RB_STEP`), which the reverse-beat path compares instead of `nml_no`, since Guile's `4LK` and `4HK`
+rewrite `nml_no` (0x61, 0x60).
 
 A ground command normal that has left the ground may be cancelled into an air normal. `rbeat_air_ck` is 1 while the
 normal under way is not a jump attack (`atck_type` not 1 or 2), has `rb_cmd`, and the fighter is in `STANCE_AIR` or
@@ -672,9 +710,12 @@ normal can follow while he is in the air. Out of `4HK` the air normal plays at g
 Air strings: a jump attack's cancels take the same path, with every rule above read in the air (`STANCE_AIR` bits of
 `nml_used`). The jump attack count is left as it is: in a normal jump `jump_atck_ck` needs a punch and a kick left
 in `jump_atk_cnt` and each jump attack takes one, but every cancel refills it (`JATK_ONE`), so it limits only starting
-a string in a normal jump, and `nml_used` limits repeats inside one; super jump and flight are not counted. Every
-character (Abyss left out) has air chains in both jump tables (`j_*_tbl`, `sj_*_tbl`), so no jump that had none gets
-one. `act_st_set` clears the air marks with the ground ones when the string ends, landing included. A cancel
+a string in a normal jump, and `nml_used` limits repeats inside one; super jump and flight are not counted. Two
+rules keep the count full: a flier's unfly (`pl_unfly_main`, `src/pl_unfly.c`) and Morrigan's Shell Pierce, from its
+contact to her landing (`pierce_free`, `pl03_main`, `src/s_pl03.c`). An air recovery gives one of each
+(`act_air_recover`, `src/pl_act.c`); the original gave 15.
+Every character (Abyss left out) has air chains in both jump tables (`j_*_tbl`, `sj_*_tbl`), so no jump that had none
+gets one. `act_st_set` clears the air marks with the ground ones when the string ends, landing included. A cancel
 into a lower strength than the normal it cancels (`rb_no`) on hit (not guarded) is a reverse beat: it sets
 `rb_pen` (`PLAYER_WORK` 0x57c) on `target_w`, the fighter taking the combo, to `pct`, if that fighter has taken a hit of
 the combo (`dm_hit_cnt`). `dm_calc` multiplies the damage by `rb_pen / 100` after every other rate (at least 1) while
@@ -729,7 +770,8 @@ moved, `team_change_ck` (`src/pl_team.c`) carries out the requests:
 - **Assist.** Tap an assist button: press it and let go within 16 frames (`pl_assist_ck`). The partner jumps in, lands
   and runs slot 18, the move its assist type picks. It can't be called while it is still recovering from its last visit
   (`vital_red_wait`). The point fighter can call an assist during a ground or air throw for a quarter of a gauge level
-  (36 points). Up or Down + Assist adds another 36 points for the extra assist. A fighter being thrown cannot call.
+  (36 points). Up or Down + Assist adds another 36 points for the extra assist, and unfly
+  another 36 while the caller has it on (`UNFLY_ASSIST_COST`, `include/pl_unfly.h`). A fighter being thrown cannot call.
   Once the thrower can active tag again, pressing the assist button while the partner is still on screen can tag it in
   for 72 points under the usual active-tag rules. The landing is in `act_change_assist_move` (`src/pl_main.c`):
   the partner falls by its own speeds, and when it reaches the ground it stands (`Char_Stand` 0). If the point fighter
@@ -745,6 +787,8 @@ moved, `team_change_ck` (`src/pl_team.c`) carries out the requests:
   the attack's own animation duration.
 - **Snapback.** Down, down-forward, forward and an assist button, for one gauge level (`pl_snapback_ck`). If it hits,
   the fighter it struck is sent off the screen and the partner the button chose comes in instead.
+  The button is kept in `snap_no` (1 or 2), which `dm_snap` (`src/pl_dmg.c`) reads when the hit lands; `atck_level` is
+  1 with either button.
 - **Counter tag** (the mod's). While the human point fighter is being hit (`routine_1` at `PL_DAMAGE`, alive): back
   with light punch and light kick brings the first partner, back with the two heavies the second (forward must not be
   held; down-back enters on the ground, up-back at super-jump height, back alone at the incoming height). The check is
@@ -769,10 +813,15 @@ moved, `team_change_ck` (`src/pl_team.c`) carries out the requests:
   the incoming fighter's own portrait (`pl_tag_portrait_show`, `src/pl_tag.c`): the first picture of its picture file, the
   one `pl_pic_set` (`src/pl_pic_ef.c`) slides in beside a hyper combo's flash, sent into the same texture by `pl_pic_send`
   (`src/sel_sub.c`) and drawn by a work of list 11 that runs and is drawn during the freeze. On the desktop port what these
-  models show is the fighter's painting in the colours he wears, not that texture: as the work is drawn, `painting_named`
-  (`ports/port/game/disp_host.c`) finds the fighter from its `ef_w`, and `nl_painting_draw` (`ports/port/nl/nl_painting.c`)
-  gives the model a texture of the port's own. The team hyper's small pictures (`pl_pic_send2`, `src/sel_sub.c`) take the same
-  way.
+  models show is the fighter's shouting drawing in the colours he wears, not that texture: as the work is drawn,
+  `painting_named` (`ports/port/game/disp_host.c`) finds the fighter from its `ef_w`, and `nl_painting_draw`
+  (`ports/port/nl/nl_painting.c`) gives the model a texture of the port's own; while the colours are inverted
+  `nl_painting_turned` gives it a negative, so that the picture alone comes out in its own colours. The team hyper's small
+  pictures (`pl_pic_send2`, `src/sel_sub.c`) take the same way, and so do the versus screen's six (`painting_versus`, by
+  the model: `st_demo_ef1_set`) and the life bars' faces (`painting_face`, by the bar's `master_w`), which show the
+  fighter's calm painting. A variable counter has no picture in the game: the port alone draws the incoming fighter's
+  while `game_stop` is set and he is in it (`counter_picture`, `ports/port/game/disp_host.c`), with no work and no write:
+  `nl_painting_plain` leaves the model's light and fade colour out, so none is set, which the state would keep.
 - **Super tag** (the mod's). An assist button pressed while the human point is in its hyper combo (`act_st` at `N_SUPER`)
   and that partner is off the screen: `pl_super_tag_ck` (`src/pl_tag.c`), called from `pl_wait_com_ck` (`src/pl_act.c`), or,
   for a press in the hyper combo's flash, where no fighter runs its command check, `pl_active_tag_flash_input`
@@ -784,13 +833,15 @@ moved, `team_change_ck` (`src/pl_team.c`) carries out the requests:
   its hyper combo and leave as a tagged-out point. Like an active tag, it opens the one Delayed Assist Tag return to the
   old point (`active_tag_return`, read by `active_tag_kind`, `src/pl_tag.c`). The partner enters through the counter tag's machinery
   (`tag_partner_enter`, `src/pl_tag.c`): `N_CHANGE` with `change_type` 12 and `counter_tag_left` frames to go, but in view at
-  the edge, hittable and running, with a freeze of half the length and no colour inversion. A press in the first two displayed
+  the edge, hittable and running, with a freeze of half the length and no colour inversion. A press in the first three displayed
   frames after a hyper combo's flash is a **Gold Tag**: `pl_gold_tag_set` opens the window (`gold_tag_left`) as `pl_hyper_flash` or a
   delayed hyper combo's `pl_hyper_start` runs, `gold_tag_count` counts it down from the first frame after it, and `gold_tag_ck` asks for
-  a button that went down this frame, or in the two frames during a tag freeze, with no assist press since the move began (`gold_tag_lost`). It costs `GOLD_TAG_COST` and
+  a button that went down this frame, or in the three frames during a tag freeze, with no assist press since the move began (`gold_tag_lost`). It costs `GOLD_TAG_COST` and
   its spark is gold (`src/pl_tag.c`).
 - **Variable counter.** While guarding: back, down-back, down and an assist button, for one gauge level
   (`pl_vcounter_ck`). The partner appears and runs slot 19.
+  It is refused while that partner may not come in (`vital_red_wait`: after a snapback, a double assist call or an
+  active tag); a dead partner's button asks for the other one.
 - **Team hyper combo.** Both assist buttons together (`pl_v_combi_ck`). It takes as many partners as there are gauge
   levels, one level each, and each one runs slot 17.
 - **Delayed hyper combo.** During a hyper combo, the next partner's slot 13 is asked whether the controls match one of
@@ -835,8 +886,15 @@ frames, then forward, then a punch. `com_tame_ck` (`src/pl_com.c`) works in step
   count again.
 - `com_tame_release` waits for the direction to be let go. The fighter must still face the same way, unless the charge
   is up or down. Then `com_tame_lever` gives the direction `com[5]` 15 frames (plus the option's `COM_TIME_ADD` on the
-  Dreamcast, `air_dash_y_tbl`, `src/pl_com.c`), and it is checked in the same frame as the release.
-- `com_tame_sw` gives the button `com[6]` the same time again.
+  Dreamcast, `air_dash_y_tbl`, `src/pl_com.c`), and it is checked in the same frame as the release. Down-forward and
+  up-forward count as forward. Forward and down-forward do not count while a button is held; up-forward does, because the
+  jump it starts leaves little time for the button. An up or down charge reads only the
+  up or down bit, so `[1]`, `[2]` or `[3]` then `7`, `8` or `9` are all the same command.
+- `com_tame_sw` gives the button `com[6]` the same time again. When a diagonal was read and the stick rolls on to
+  forward, the time starts over there.
+- `[1]9` charges both ways at once. Where one button has a forward charge and an up charge, the up charge is read first
+  and takes it once both charges are ready (`pl0d_com_ck`, `src/s_pl0d.c`; `pl1f_com_ck`, `src/s_pl1f.c`; `pl2d_com_ck`, `src/s_pl2d.c`;
+  `pl37_com_ck`, `src/s_pl37.c`).
 
 So the charge time is a number in the command, and it differs between moves: Cyclops's Running Neckbreaker needs 50
 frames and his Rapid Punches 60 (`com_neckbreaker`, `src/s_pl06.c`).
@@ -851,6 +909,11 @@ When the motion and button are in, `com_ok` asks whether the move may start now.
 against the fighter's stance, and `sp_ok_ck` refuses during guard stun, during another special, and while being thrown
 or hit. If all is well, `com_sw_set` notes which button it was: `atck_level` is 0 for a light button and 1 for a heavy
 one.
+
+A character's own tests (the gauge, a shot still out, the jump's one air special) come before anything is written, so a
+refused command changes nothing in the move or the jump under way. Only the command itself is over: it has to be entered
+again. The commands after it in the routine are still read on that tick, so Cable's Hyper Viper Beam without gauge gives
+his Viper Beam (`hviper_ck`, `viper_ck`, `src/s_pl17.c`).
 
 The order of the checks in a character's command routine is the priority of its moves. Ryu's `pl00_com_ck` checks the
 team moves first, then his hyper combos, then the Shoryuken, the Hadouken and the rest, and the first one that says yes
@@ -894,7 +957,8 @@ The columns that matter most:
 
 - `ctr`: how many frames this line stays up, showing sprite `spr`. `se` is a voice or sound effect to play with it.
 - `box`: the row of the character's box table for this frame (next section).
-- `atck`: whether the move is still in its attacking part. Chains, cancels and the computer all look at this.
+- `atck`: whether the move is still in its attacking part. Chains, cancels, the computer and the defender's
+  guard all look at this.
 - `type`: a signal to the move's code. It means whatever the move wants it to mean.
 
 There's no table of start-up, active and recovery frames anywhere. Read the `ctr` and `box` columns together: 3 frames
@@ -1007,6 +1071,19 @@ character's catch-set slot, puts the thrower in `PL_CATCH` / `N_CATCH` and the v
 resets their routine steps, and initializes the victim's catch fields. A special grab uses `pl_sp_catch_set`, which
 links and initializes the victim without replacing the attacker's special routine with the ordinary catch state.
 
+Before a special grab, `pl_sp_catch_ck` (`src/pl_act.c`) asks whether the move's hit may become a hold: it hit, unguarded and
+without armour, the opponent is the point, alive, in `PL_DAMAGE`, not on the floor (but see below), and the last hit he took is
+the attacker's or a partner's of his (`pl_mate_hit_ck`). The partner counts because the test comes after the attacker's hit stop,
+in which others can still hit. A row with `catch_ng_time` closes that gap: its victim can be neither thrown nor hit for those frames.
+
+On the floor (`STANCE_DOWN`) only a hyper combo's hit (`A_HYPER` in its row) becomes a hold, and only when a partner of the
+attacker put the opponent there: `floor_no` (`PLAYER_WORK` 0x59e) holds 1 + the `work_no` of the fighter whose hit or throw
+last found him off the floor or lifted him from it (`dm_data_set`, `src/pl_dmg.c`). `pl_floor_catch_ck` asks this last and
+puts him into the reaction the hit gives one who stands, facing his opponent (`pl_floor_react`), so the hold goes on as with a
+standing opponent. A move's own conditions for the hold come before `pl_sp_catch_ck`: its 1 has already lifted him.
+From then on the attacker is the one who lifted him. Cammy's Killer Bee Assault asks at each of her dives; beside a
+partner's hyper combo a chase dive leaves the opponent lying and goes on (`killerbee_hit_ck`, `src/s_pl24.c`).
+
 During an ordinary throw, `pl_catch` dispatches the thrower's `TBL_CATCH` routine. `pl_caught` handles escape,
 release and victim-specific `catch_type` movement; while the pair is held, it can call the thrower's `TBL_HOLD`
 slot on the victim (`src/pl_main.c`). A throw is consequently an interaction between two works, not just the
@@ -1018,6 +1095,10 @@ On release, `caught_blow_init`, `caught_slam_init` and `caught_slam_hard_init` r
 not `dm_hit_w` (they are in `src/pl_main.c`). The slam initializers also assign the attack row's hit-stop
 to both works (`caught_slam_init`, `caught_slam_hard_init`, `src/pl_main.c`). This matters even when the victim's previous damage-source pointer has not been
 set to the thrower.
+
+Two catches can run on one victim at once: a second one takes him over (`catch_w` changes) and the first is not told. A
+hold that places its victim each frame must therefore ask whether he is still caught and still its own, as Omega Red's
+coil does (`shl30_01_held_ck`, `src/shl30_01.c`).
 
 ---
 
@@ -1050,6 +1131,9 @@ its side's list. `hit_ck0` (`src/hit.c`) then checks each side's attackers again
 - An attacker needs `atck_flag` set and `hit_flag` clear. `hit_flag` is set when an attack lands, so one attack hits
   once. A move that hits several times clears it again (`HIT_RESET`).
 - A target needs `dm_flag` set, and must not have been hit already this frame.
+- A work may be entered in a frame in which it cannot hit: with `atck_flag` 0, or with the `hit_flag` of its last hit
+  still set. It strikes nothing, but the other side still sees its attack and keeps guarding (`em_atck_out_ck`,
+  `src/pl_act.c`): Jin's Blodia beam does this between its hits (`shl37_02_run`, `src/shl37_02.c`).
 - The attack box is tested against each of the target's body boxes. Boxes are mirrored for facing and scaled to the
   screen: by 5/3 across and 15/7 down, times the work's `scale` (`src/hit.c`).
 - The frame's second attack box, `atck_box2`, is tested only when it is positive and the first box has missed
@@ -1158,15 +1242,16 @@ counts. In the air the guard takes the air knock-back and `Char_Air_Guard` 2
 1. The row's `damage`. If the computer threw it, a rate of 75% is applied, and the computer takes 75% too. The rate
    tables have a row for each level of play, up to 125%, but they are read by `vs_sys_w->cpu_level`, which nothing sets,
    so it is always their first row.
-2. Combo scaling, from `dm_hit_rate_tbl`. The first four hits of a combo do full damage, then it steps down, to a half
-   by the ninth hit and to almost nothing by the seventeenth. Hyper combos use kinder rows.
+2. Combo scaling, from `dm_hit_rate_tbl`. The first three hits of a combo do full damage, then it steps down, to a half
+   by the eighth hit and to almost nothing by the sixteenth. Hyper combos use kinder rows.
 3. The defender's rate (`def_rate_tbl`). This is where characters differ: Ryu takes 32/32, Zangief 28/32, Morrigan
    38/32.
 4. A rate for low vital: at a quarter of the bar or less (50 points, the original's 36) the fighter takes three quarters, at 26 or fewer (the original's 19) five eighths.
 5. The operator's DAMAGE LEVEL setting (`damage_level`: 16, 32, 48 or 64 over 32), and any power-ups running on either
    side (`atck_pow`, `def_pow`).
 6. The mod's reverse-beat penalty: `rb_pen` percent of the result while the victim's combo has had a reverse beat
-   (see Reverse beat, under Deciding what to do).
+   (see Reverse beat, under Deciding what to do). It and the scaling of item 2 are left out of the three hits after a chain
+   is left (`full_hits`).
 7. The mod's PDS: a repeat of a flagged move in the combo deals 80% of its last use (see PDS, below).
 
 On the move after a wall splat (the mod; see the wall splat, under The reaction) layers 2, 6 and 7 are replaced by one
@@ -1185,6 +1270,7 @@ The result is never below 1. It comes off `vital_new`, and three quarters of it 
   away, swept, slammed, frozen, and so on. The victim goes to `routine_1 = PL_DAMAGE`, and that routine runs until it
   recovers.
 - **KO.** If `vital_new` hit zero, `ko_flag` is set and both sides get 10 frames of hit stop.
+  The fighter falls, lies 60 frames (`act_down`, `src/pl_main.c`) and the first living partner comes in (`change_next`, `src/pl_team.c`).
 
 **PDS, the property deterioration system (mod).** `src/pl_pds.c` counts how often a flagged move is used in one combo.
 The flagged moves are the rows of `pds_rules` (in `src/rules/pds_rules.h`, between `PDS_RULES_BEGIN` and `PDS_RULES_END`): `{ pl_type, atck_no,
@@ -1193,8 +1279,10 @@ count. The table ships empty, so nothing is counted yet. `pl_damage` calls `pl_p
 guarded, before the damage and the reaction:
 
 - The count is kept on the fighter taking the combo, like `dm_hit_cnt`, but not in `PLAYER_WORK`: the table
-  `pds_victims` of `src/pl_pds.c` has six slots for each of the six works, and `combo_reset` clears it (through
-  `pl_pds_combo_reset`). A use counts once per move, not once per hit: each slot keeps the action number (`pds_act_seq`
+  `pds_victims` of `src/pl_pds.c` has 32 slots (`PDS_SLOTS`, `include/pl_pds.h`) for each of the six works, and
+  `combo_reset` clears it (through `pl_pds_combo_reset`), except when a fighter cursed by Anakaris lands as a doll:
+  that ends the combo and keeps the uses until the doll form ends (`pl_mod_combo_reset`, `src/pl_mod.c`). A use counts
+  once per move, not once per hit: each slot keeps the action number (`pds_act_seq`
   of the attacking fighter, or of the fighter that threw the shot) that last counted it, and `act_st_set` (through
   `pl_pds_move_start`) steps that number when the fighter starts a new action. A hit row with `A_HYPER` is never
   counted.
@@ -1224,6 +1312,9 @@ guarded, before the damage and the reaction:
      not built: there the victim will press to escape.
   A hit starts at the first of them it has. Only the launches and the push-back are touched (reactions 0, 1, 2 and
   21, or a bounce): a freeze, a shock, a dizzy, a curse, a snapback, a hold and a knock-out keep what they do.
+- A snapback juggle has one rule more. `pds_snap_hit` counts how often in a row the combo on a fighter left behind by a
+  snapback uses the same move (`snap_fall_cnt`), and `dm_blow_move` (`src/pl_dmg.c`) adds `PDS_SNAP_FALL` (25) percent
+  of the pull for each repeat while the fighter comes down. Another move sets it back to 0.
 - The training's combat readouts show it. `pl_pds_on_hit` leaves the hit's slot in `pds_slot`, and
   `pl_pds_lost_note` (called by `pl_bounce_on_damage_pre`) keeps what the latest use of each move lost in the slot's
   `lost` field of `pds_victims` (`pds_strip`'s bits, or `PDS_LOST_EXEMPT`). `pl_pds_slot_get` gives a slot's group, uses, damage percent, free uses
@@ -1301,6 +1392,9 @@ change `dm_no` before `dm_tbl` is called:
 - A fighter whose `stun_cnt` has run out gets 3, dizzy, and one with a `snap_partner` gets 12, the snapback
   (`pl_damage`, `src/pl_dmg.c`).
 - A KO makes it 2 (`pl_damage`, `src/pl_dmg.c`).
+- Armour (`armor_flag`) takes the hit after `dm_no` is written and before `dm_tbl` is read. A fighter who is held, or in the
+  reaction a throw left him in, is let go there (`pl_damage`, `src/pl_dmg.c`): the written `dm_no` is not that of the
+  routine he was running.
 - The mod's bounces (`src/pl_bounce.c`) make it 2 for a hit that a row of `bounce_rules` names
   (`pl_bounce_on_damage_pre`). `pl_bounce_on_damage_post` sets the motion after the reaction runs. A rule with
   `need_air` applies only to a fighter in `STANCE_AIR`. Each fighter normally gets one ground rebound per combo.
@@ -1366,7 +1460,8 @@ change `dm_no` before `dm_tbl` is called:
   (`Char_Damage` 29, which has pose 28's boxes and timing in every character): the turn brings the head down on a
   fall. The rebound off the wall (pose 17), the drop from it and a later wall hit's fall (pose 22) are upright.
 - In training, `WB` counts wall contacts up to two. A launch that lands before reaching the wall or gets interrupted
-  before contact spends neither wall contact. `combo_reset` clears both the ground-bounce flag and the wall count.
+  before contact spends neither wall contact. `combo_reset` clears both the ground-bounce flag and the wall count,
+  except at the landing of Anakaris's doll (`pl_mod_combo_reset`).
   Snapbacks, dizzies, holds and the sandbag reaction are excluded (`bounce_hijack_ng`).
 - The wall splat (the mod, `src/pl_bounce.c`) takes the flying screen's place at a stage end. `pl_damage` calls
   `pl_wall_splat_on_damage` right after `dm_fly_screen_clr`, so it sees only a hit that is about to start the flying
@@ -1386,7 +1481,8 @@ change `dm_no` before `dm_tbl` is called:
     `WALL_SPLAT_SLIDE_ACC` (0.03) a frame up to `WALL_SPLAT_SLIDE_MAX` (3). Any hit ends the splat and is an ordinary
     hit of the combo (`bounce_clear_motion`).
   - The floor (`splat_finish_to_down`): `dm_buttobi_down` with `ukemi_flag` 0 and `dm_down_time` `WALL_SPLAT_DOWN`:
-    the fall's animation, then 20 frames lying down with no ground recovery (mashing shortens it, as any knockdown).
+    the fall's animation, then 20 frames lying down with no ground recovery (mashing shortens it, as any
+    knockdown whose hit row lacks `EX_DOWN_LOCK`).
   - While stuck and sliding the victim is drawn in its lying pose (`Char_Damage` 31) stood up against the wall, head
     up and back to the wall (`splat_pose_set`: `rot[2]` a quarter turn, drawn facing the wall, the centre of the turn
     worked out from the sprite's cells so that the feet's end is at the position's height and the back at the stage's
@@ -1459,6 +1555,16 @@ Advancing guard (`act_guard_back`) still pushes the attacker away as before, and
 use `dm_back_move`. The Abyss's rows hold other bytes there, so an Abyss attacker's `ex_flag` is not read. The move
 editor's check box is "Pull on Grounded Hit/Block (EX_PULL)".
 
+`EX_DOWN_LOCK` (bit 0x02 of the same byte) makes the row's `sleep_time` a knockdown of that many frames: `dm_data_set`
+(`src/pl_dmg.c`) puts `DOWN_TIME_LOCK` (`include/pl_work.h`) in the victim's `dm_down_time`, `act_down` (`src/pl_act.c`)
+starts `down_timer` with the whole of it, and `pl_renda_ck` (`src/pl_sub.c`) takes no mash while he lies there. The next
+hit, PDS (`pl_bounce_on_damage_pre`, `src/pl_bounce.c`) and any act but the hit reaction and lying (`act_st_set`,
+`src/pl_act.c`) take the lock off.
+
+`EX_DOWN_HEAVY` (bit 0x04), next to it, sets `DOWN_TIME_HEAVY` too: while he lies there `ATR_DOWN_LIFT` does not lift him,
+only a hyper combo's row (`A_HYPER`) or one with `EX_LIFT_HEAVY` (bit 0x08) does (`down_lift_ck`, `src/pl_dmg.c`). Any other
+hit gives the hop of a hit on the floor, in which nothing can hit him again (`dm_down_hit_move`, `src/pl_dm.c`).
+
 The ordinary wall check is skipped while `wall_ng_timer` or `wall_wide_timer` is nonzero; the latter has its own
 wider check. The ordinary check compares the X coordinates after truncating them to `Sint32`, then clamps the
 actual floating-point position to the edge and sets `WALL_LEFT` or `WALL_RIGHT` (`src/pl_sub.c`). The
@@ -1530,7 +1636,7 @@ On the blow that armed it, the push costs recovery instead: the fighter acts at 
 
 Doing it:
 
-- The command reader runs every update before the hitstop check, so a motion can be entered during the push and its hitstops. Each lever step must follow the one before within 12 to 17 updates, picked at random per step; offline, the home game's command-time option adds 10 updates per setting, never over the network. After the last direction the button has a 15-update timer, counted down before each check: a light button counts while at least 2 are left, 13 updates counting the one with the last direction, and a heavy button while at least 4 are left, 11 updates. (`pl_move_fight`, `src/pl_main.c`, `air_dash_y_tbl`, `pl_chouhatsu_ck`, `com_nml_start`, `com_nml_ck`, `com_hold_wait`, `com_hold_release`, `com_sw_ok`, `src/pl_com.c`.)
+- The command reader runs every update before the hitstop check, so a motion can be entered during the push and its hitstops. Each lever step must follow the one before within 12 to 17 updates, picked at random per step; offline, the home game's command-time option adds 10 updates per setting, never over the network. A command with `COM_FIX_TIME` (unfly's) waits 15 updates for each step and draws no random number. After the last direction the button has a 15-update timer, counted down before each check: a light button counts while at least 2 are left, 13 updates counting the one with the last direction, and a heavy button while at least 4 are left, 11 updates. (`pl_move_fight`, `src/pl_main.c`, `air_dash_y_tbl`, `pl_chouhatsu_ck`, `com_nml_start`, `com_nml_ck`, `com_hold_wait`, `com_hold_release`, `com_sw_ok`, `src/pl_com.c`.)
 - The button step reads a change of the button, a press or a release (`pl_sw_new ^ pl_sw_old`). A press refused during the push leaves the command waiting at its button step, so releasing the button on E+29 or later, inside the button window, starts the move. (`com_nml_ck`, `com_nml_start`, `src/pl_com.c`, `pl_sw_set`, `src/pl_sub.c`.)
 - Holding back or down-back on the exit update, while any of the opponent's hit works has an attack out (shots included), returns the fighter to guard through `pl_guard_req_ck`. `act_guard` keeps `guard_timer` when the action before was a guard, so the old guard stun resumes and the cancel is lost. A motion that never touches back, such as →↓↘, avoids this. (`pl_guard_req_ck`, `em_atck_out_ck`, `act_guard`, `src/pl_act.c`.)
 - The air exit goes to the jump, where air special moves and hyper combos can start from E+29 under their own air rules. (`red_push_one`, `src/pl_pbgc.c`, `pl_jump_ret`, `pl_jump_ret2`, `src/pl_act.c`.)
@@ -1667,7 +1773,8 @@ table or a static in `pl_mod.c` would move all the data after it. Capcom's funct
 - `pl_work_clear` (game start) calls `pl_mod_match_reset`: the counter tag's statics.
 - `pl_work_set` (each of the six works, at a round start and a training restart) calls `pl_mod_fighter_init`.
 - `combo_reset` calls `pl_mod_combo_reset` on the fighter whose combo ends, before its early returns: the reverse
-  beat's penalty, the spent bounces and the PDS counts. What `combo_reset` does to the attacking side stays in it.
+  beat's penalty, the spent bounces and the PDS counts (the last two stay while the fighter is still a doll of
+  Anakaris's curse). What `combo_reset` does to the attacking side stays in it.
 - `act_st_set` calls `pl_mod_move_start` once `act_st` and `old_act_st` are set: PDS's use counter, the wall
   splat's move counter and, when a string of normals ends, `nml_used` and `rb_cmd`. A work whose `work_no` is no fighter's
   is left out: the select screen's labels ask a character's code on such a work (`sel_assist_move`, `src/sel_label.c`). The `dash_slide` clear of
@@ -1975,7 +2082,8 @@ keyboard (the port never does): it reads the arrows, Enter and Esc as a pad's ke
 | commands, assists, the team changes | `src/pl_com.c`, `src/pl_team.c` |
 | the counter tag, the active tag and the super tag (the mod) | `src/pl_tag.c`, `include/pl_tag.h` |
 | the pushblock, the Red Pushblock and the PBGC (the mod) | `src/pl_pbgc.c`, `include/pl_pbgc.h`; the guard acts that call them are in `src/pl_main.c` |
-| the hit stun, TECH and PBGC bars (the mod) | `src/ef12_bar.c`, `include/ef12_bar.h`; `ef12_disp`, `src/ef12.c` calls them |
+| unfly, the fliers' 22+KK (the mod) | `src/pl_unfly.c`, `include/pl_unfly.h`; its take-off runs two steps of the character's flight a frame: `pl_unfly_rise`, called by `act_special`, `src/pl_main.c`; the badge: `ef12_badge_draw`, `src/ef12_bar.c` |
+| the hit stun, TECH and PBGC bars and the badge (the mod) | `src/ef12_bar.c`, `include/ef12_bar.h`; `ef12_disp`, `src/ef12.c` calls them |
 | the punish, the counter hit and each fighter's move phase (the mod) | `src/pl_punish.c`, `include/pl_punish.h`; `ef12_ck_punish`, `src/ef12.c`; `dc_training_get_punish_info`, `src/dc/training_api.c` |
 | a character | `src/s_plXX.c`, `include/plXX_def.h`, `src/shlXX_YY.c`, `src/plsXX_YY.c` |
 | animation scripts | `src/pl_char.c`, `include/char_tbl.h`, `data/char_XX.c` |
@@ -1991,5 +2099,6 @@ keyboard (the port never does): it reads the arrows, Enter and Esc as a pad's ke
 | the test program | removed from the tree (`v0.6.84.5.2:src/test/main.c`, `v0.6.84.5.2:src/test/test_mode.c`) |
 | the Dreamcast's loading | `src/dc/am_load.c`, `src/tex_load.c`; `pl_work_init`, `src/pl_sub.c` |
 | the home menus | `src/dc/home_menu.c`, `src/dc/secret.c`, `src/vms.c`, the `src/dc/dm*` files |
+| the select screen | `src/select.c`, `src/sel_name.c`, `src/sel_label.c`; the mod's new ones: `src/sel_look.c`, `include/sel_look.h`, `ports/port/nl/select_*.c`, their art `tools/select_bake/` |
 | training | `src/pl_sw.c`, `src/dc/pause_*.c`, `include/system.h` `TRAINING_WORK`; the port's tabbed training page: `src/dc/training_api.c` (`menu_page`, `menu_native`), `ports/port/sdl/menu_sdl.c` (`menu_game_*`), the keys it lists: `ports/port/training/training_keys.h` |
 | the network | the lobby's source is removed (last in `v0.6.84.5.2`); what is left of its keyboard: `src/dc/kbd.c` (`kbd_read`); the mod's netplay: `ports/port/net`, `src/dc/home_menu.c` |

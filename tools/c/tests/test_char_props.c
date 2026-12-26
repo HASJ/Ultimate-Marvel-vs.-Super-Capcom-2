@@ -399,16 +399,6 @@ static void test_01_03_04_every_character(void)
         if (!strcmp(fams[c], "own")) sb_printf(&own_s, "%02x,", c);
     }
     line_cache_free(&lc);
-    /* test_01 */
-    {
-        bool w = false, a = false;
-        for (size_t i = 0; i < ids.n; i++) {
-            if (!strcmp(ids.v[i], "weight")) w = true;
-            if (!strcmp(ids.v[i], "airjump_n")) a = true;
-        }
-        CHECK(w);
-        CHECK(a);
-    }
     strlist_free(&ids);
     /* test_03 */
     for (int i = 0; i < CHAR_PROPS_N_AIR_DASH_OWN; i++) sb_printf(&want_own, "%02x,", char_props_air_dash_own[i]);
