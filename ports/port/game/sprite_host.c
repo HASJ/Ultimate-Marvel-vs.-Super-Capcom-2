@@ -12,7 +12,8 @@
  * Not on the PSP and the 3DS: before a fighter's sprite is drawn, the library is told which cell each of its textures
  * holds, and draws it with the fighter's palette sections (nl_section.h); and as the palette is made, whose lines each
  * place's are. Both are read from the game's memory as it is then, and nothing is written to it. In the same place the
- * pictures of the fighters picked or in a fight are asked for (nl_painting.h), so that they are made before the versus screen shows one.
+ * pictures of the fighters picked or in a fight are asked for (nl_painting.h), so that they are made before the versus
+ * screen or the life bars show one.
  */
 
 #include "player.h"
@@ -100,7 +101,7 @@ static void paintings_want( void )
 	const Uint16 *lines ;
 	int i, color, picks, fight ;
 
-	if( !board_drawn() ) return ;
+	if( !nl_painting_asks( !before_fight() ) ) return ;
 	/* by a side's marks while it picks, and while the computer's next team has no colours yet (sel_main_pl_set) */
 	picks = PLAY_SCENE( 1 ) || ( PLAY_SCENE( 2 ) && Sys->r_no_3 == 1 ) ;
 	fight = !before_fight() && vs_sys_work.vs_st >= VS_WAIT && vs_sys_work.vs_st <= VS_WIN ;

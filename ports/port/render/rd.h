@@ -92,6 +92,9 @@ void rd_fog_density(uint32_t reg);
 void rd_begin_frame(void);
 /* set by a front end for a frame it won't show: its strips are dropped, and the library's models not made */
 extern int rd_discard;
+/* with rd_discard: the frames lead to a fight that is shown next (a replay's select and loading), so that what takes long
+   to make for it is begun */
+extern int rd_lead_in;
 /* set by a front end whose pixels' centres aren't the game's columns' (the 3DS stretched): an upright quad's sides
    are moved to the game's pixel edges, so that it covers the columns it does at 640 wide and tiles the game puts a
    fraction apart meet as they do there */

@@ -11,9 +11,9 @@
 
 #define PICTURES 6          /* the six fighters': those of a fight before give way when they are no longer asked for */
 
-/* a fighter's textures, in the order the renderer takes them, and the parts they are made in, the first first: the small
-   one is the versus screen's (and the team hyper's), the faces the life bars', the large one the hyper's and the tag's;
-   turned is the large one at half its size, a negative */
+/* a fighter's textures, in the order the renderer takes them, and the parts they are made in, the first first (the faces
+   before the small one when the fight is next: thread_main): the small one is the versus screen's (and the team hyper's),
+   the faces the life bars', the large one the hyper's and the tag's; turned is the large one at half its size, a negative */
 enum { SMALL, FACE_ALPHA, FACE_BETA, FACE_GAMMA, LARGE, TURNED, TEXTURES };
 enum { PART_SMALL, PART_FACES, PART_LARGE, PARTS };
 
@@ -38,6 +38,7 @@ typedef struct {
 
 extern PICTURE nl_pictures[PICTURES];
 extern int nl_painting_on;          /* there is a folder to read */
+extern int nl_painting_bars;        /* the next screen is the fight: the faces are made before the small pictures (atomic) */
 void nl_painting_start(void);       /* the thread, unless it is at work */
 
 #endif

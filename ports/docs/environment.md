@@ -128,7 +128,7 @@ Test runs show no message boxes and run as fast as they can unless `MVC2_FPS` is
   (`MVC2_SECTION_COLOURS`) show in a map that has sections: today's paintings, not the drawings. A fighter without a
   drawing, or whose drawing's file is not valid (the log says so), has his painting everywhere, and one with no file the game's picture. The pictures are made from the character
   select on; the log says when each is made and when one goes up on the screen, and which one was not ready (the game's picture
-  then stays for as long as that one is up). A scripted run (`MVC2_FRAMES`) waits for them, and a player's game does not. Only
+  then stays for as long as that one is up). A scripted run (`MVC2_FRAMES`) waits for them unless it has a frame rate (`MVC2_FPS`), and a player's game does not. Only
   the picture changes: no save state or netplay check knows of it.
   `ports/tools/paintings_test.ps1` is its end-to-end test (`mvc2_test run paintings`);
 - `MVC2_TRAINING_KEYS=tick:name,...` (test runs only) fires training actions (`save`, `load`, `slotprev`,

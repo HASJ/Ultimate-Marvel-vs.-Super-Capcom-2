@@ -156,7 +156,7 @@ prefix's `paintings` folder (about 27 MB of paintings and 2 MB for each drawing)
 shows his painting in its places. The PSP, the 3DS and the MiSTer show the game's own pictures.
 `ports/tools/paintings_test.ps1` is their end-to-end test: it needs an installed build and Node.js.
 `tools/c/build/mvc2_test run paintings` runs it; by itself it writes `ports/build/paintings_test/report.txt`, and
-`-Only NAMES` does the named runs alone.
+`-Part NAME` does one of its parts, `-Only NAMES` the named runs alone.
 
 The SDL builds' own screens (the controls screen, the training HUD and notes, the name boxes, the playback list and the
 netplay menu) draw text in any language. ASCII is the 5 by 7 font; every other character is GNU Unifont 18.0.01's

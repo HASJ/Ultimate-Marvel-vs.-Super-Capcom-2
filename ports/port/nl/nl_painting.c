@@ -61,7 +61,7 @@ static PICTURE* find(int id, int colour, const uint16_t normal[128]) {
 void nl_painting_want(int id, int colour, const uint16_t normal[128]) {
     PICTURE* p;
     int i, k;
-    if (!nl_painting_on || rd_discard || id < 0 || id >= IDS || colour < 0 || colour >= 6) {
+    if (!nl_painting_on || (rd_discard && !rd_lead_in) || id < 0 || id >= IDS || colour < 0 || colour >= 6) {
         return;
     }
     p = find(id, colour, normal);
@@ -102,9 +102,17 @@ void nl_painting_want(int id, int colour, const uint16_t normal[128]) {
 static const char* const part_name[PARTS] = { "small picture", "faces", "large picture" };
 static const uint8_t part_of[TEXTURES] = { PART_SMALL, PART_FACES, PART_FACES, PART_FACES, PART_LARGE, PART_LARGE };
 
+int nl_painting_asks(int bars) {
+    if (!nl_painting_on || (rd_discard && !rd_lead_in)) {
+        return 0;
+    }
+    __atomic_store_n(&nl_painting_bars, bars || rd_lead_in, __ATOMIC_RELEASE);
+    return 1;
+}
+
 void nl_painting_frame(void) {
     int i, k, waiting = 0;
-    if (!nl_painting_on || rd_discard) {
+    if (!nl_painting_on || (rd_discard && !rd_lead_in)) {
         return;
     }
     for (i = 0; i < PICTURES; i++) {

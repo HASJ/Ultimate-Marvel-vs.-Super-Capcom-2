@@ -40,7 +40,7 @@ static const struct {
 #define COLOUR_SECTION 0x4000
 
 PICTURE nl_pictures[PICTURES];
-int nl_painting_on;
+int nl_painting_on, nl_painting_bars;
 static char folder[1024];
 static int running;                 /* the thread */
 
@@ -434,12 +434,14 @@ static int make(PICTURE* pic, int part) {
 }
 
 static int thread_main(void* unused) {
+    /* the versus screen comes before the life bars, but not when the fight is up already */
+    static const uint8_t order[2][PARTS] = { { PART_SMALL, PART_FACES, PART_LARGE }, { PART_FACES, PART_SMALL, PART_LARGE } };
     int i;
     (void)unused;
     /* the first part of every picture, then the next: what the next screen needs is there before what comes later */
     for (i = 0; i < PARTS * PICTURES; i++) {
         PICTURE* p = &nl_pictures[i % PICTURES];
-        int part = i / PICTURES, state = ASKED;
+        int part = order[__atomic_load_n(&nl_painting_bars, __ATOMIC_ACQUIRE)][i / PICTURES], state = ASKED;
         if (__atomic_compare_exchange_n(&p->state[part], &state, MAKING, 0, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE)) {
             uint64_t from = SDL_GetPerformanceCounter();
             state = make(p, part) ? MADE : BROKEN;
@@ -456,6 +458,7 @@ static int thread_main(void* unused) {
 }
 
 void nl_painting_start(void) {
+    const char* rate = host_env_str("MVC2_FPS");
     if (!__atomic_exchange_n(&running, 1, __ATOMIC_ACQ_REL)) {
         SDL_Thread* t = SDL_CreateThread(thread_main, "paintings", NULL);
         if (t != NULL) {
@@ -465,8 +468,8 @@ void nl_painting_start(void) {
         }
     }
     /* a scripted run (MVC2_FRAMES) goes on when they are made: its frames may take no time at all, and its shots must be
-       the same each run */
-    while (host_scripted_run() && __atomic_load_n(&running, __ATOMIC_ACQUIRE)) {
+       the same each run. One at a rate of its own (MVC2_FPS) does not wait, as a player's game: it shows what is late */
+    while (host_scripted_run() && atof(rate != NULL ? rate : "0") <= 0 && __atomic_load_n(&running, __ATOMIC_ACQUIRE)) {
         SDL_Delay(1);
     }
 }

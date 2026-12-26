@@ -45,7 +45,7 @@ const HOST_ENV_ROW host_env_rows[] = {
     ROW("MVC2_FRAMELOG_NOHASH", BOOL, NUM, HOST, 0, "with MVC2_FRAMELOG: no frame hashes, so a minimized window is not asked to draw; on when not 0"),
     ROW("MVC2_FL_AUDIO", BOOL, SET, HOST, 0, "a test run opens the audio device anyway (to time it); set at all"),
     ROW("MVC2_DIAG_TEST", STR, VALUE, HOST, 0, "crash or stall: the watchdog's note is tried at turn 600"),
-    ROW("MVC2_RECORD_LOCAL", BOOL, SET, HOST, 0, "a test run records its versus match to a replay as a player's run does; set at all"),
+    ROW("MVC2_RECORD_LOCAL", BOOL, SET, HOST, TS, "a test run records its versus match to a replay as a player's run does; set at all"),
     ROW("MVC2_TRAINING_PERSIST", BOOL, SET, HOST, 0, "a test run saves the training settings to mvc2.cfg and loads them from it; set at all"),
     ROW("MVC2_TRAINING_KEYS", LIST, VALUE, HOST, 0, "test runs only: tick:name,... fires training actions (save, load, slotprev, ...)"),
     ROW("MVC2_DISPLAYS", LIST, VALUE, HOST, 0, "all, or boxes, meter, inputs, readouts: turns those training displays on"),
@@ -236,7 +236,7 @@ const HOST_ENV_ROW host_env_rows[] = {
     ROW("MVC2_NET_SOCK_WAIT", NUM, VALUE, HOST, 0, "milliseconds that thread waits for a send (default 2)"),
     ROW("MVC2_NET_SOCK_CPU", NUM, VALUE, HOST, 0, "Linux: the core the thread picks"),
     ROW("MVC2_SERVER_URL", STR, VALUE, HOST, TS, "the lobby server's URL; wins over --server"),
-    ROW("MVC2_SYNC_DIAG", BOOL, SET, HOST, 0, "with --synctest: logs which save-state parts differ; set at all"),
+    ROW("MVC2_SYNC_DIAG", BOOL, SET, HOST, TS, "with --synctest: logs which save-state parts differ; set at all"),
 
     /* ---- the game's own: read by the game's code through host_env_on, cached in its saved data ---- */
     ROW("MVC2_PDS_TEST", BOOL, NOT0, GAME, PL, "src/pl_pds.c: flags Ryu's six standing normals, Ken's 5HK and Morrigan's 5LP as PDS moves, for a test"),

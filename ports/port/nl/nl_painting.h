@@ -31,6 +31,9 @@ void nl_painting_folder(const char* folder);
    its eight lines, then nl_painting_frame: their pictures are made by a thread, and kept while they are asked for */
 void nl_painting_want(int id, int colour, const uint16_t normal[128]);
 void nl_painting_frame(void);
+/* before those two: 0 when this frame asks for none, as it is not drawn (a replay's lead-in asks all the same, for the
+   fight it opens at). bars: the versus screen is over or was not there, so the life bars' faces are made first */
+int nl_painting_asks(int bars);
 /* a fighter's eight lines in each colour as the disc has them (0x80 numbers a colour), for the screens before the fight
    loads them, on the game's thread; NULL when he has no file. The home game's alone (port/dc/dc_gd.c) */
 const uint16_t* nl_painting_colours(int id);

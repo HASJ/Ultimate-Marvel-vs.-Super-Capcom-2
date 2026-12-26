@@ -169,11 +169,20 @@ const kinds = {
     }
     return [!bad.length, `${c.what}: ${bad.length ? 'another at ' + bad : 'the same in ' + shots.length + ' shots of ' + c.a}`]
   },
-  // a --synctest run passed, on the DLL, and with the picture up when it has paintings
+  // a --synctest run passed, on the DLL, and with the picture up
   synced(c) {
     const log = readFileSync(join(job.runs, c.a, 'cfg', 'mvc2.log'), 'utf8')
     const line = log.match(/SYNCTEST \w+.*/)?.[0].trim() ?? 'no result', dll = log.includes('patch_dll: activated'), up = /texture C99 is up/.test(log)
-    return [/^SYNCTEST PASS .*mismatches=0/.test(line) && dll && up === c.picture, `${c.a}: ${line}${dll ? '' : ', not on the DLL'}, the picture ${up ? 'up' : 'not up'}`]
+    return [/^SYNCTEST PASS .*mismatches=0/.test(line) && dll && up, `${c.a}: ${line}${dll ? '' : ', not on the DLL'}, the picture ${up ? 'up' : 'not up'}`]
+  },
+  // a replay's life bars went up with every face made
+  early(c) {
+    const log = readFileSync(join(job.runs, c.a, 'cfg', 'mvc2.log'), 'utf8')
+    const up = [...log.matchAll(/texture (C9[A-F]) is up in frame \d+, its picture (made|not made yet)/g)]
+    const late = up.filter(m => m[2] !== 'made').map(m => m[1]), all = new Set(up.map(m => m[1])).size === 6
+    const open = log.includes('replay: opened')
+    return [open && all && !late.length && !log.includes('was not ready'),
+      `${c.a}: ${!open ? 'no replay was opened' : !all ? 'only ' + up.length + ' faces went up' : late.length ? 'not made when the life bars went up: ' + late.join(', ') : 'all six faces were made when the life bars went up'}`]
   },
   // two renderers' shots of a frame are the same picture, a few edges aside
   alike(c) {

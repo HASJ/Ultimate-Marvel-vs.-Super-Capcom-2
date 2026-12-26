@@ -188,7 +188,7 @@ logged at start-up.
 | `MVC2_RDTIME` | switch | set at all | port |  | the soft renderer logs its times; set at all |
 | `MVC2_RDVTX` | number | the value | port |  | dump the vertices of the triangles in that state |
 | `MVC2_READY_TRACE` | switch | set and not 0 | game |  | logs the round's ready lines (src/s_play.c) |
-| `MVC2_RECORD_LOCAL` | switch | set at all | port |  | a test run records its versus match to a replay as a player's run does; set at all |
+| `MVC2_RECORD_LOCAL` | switch | set at all | port | tests | a test run records its versus match to a replay as a player's run does; set at all |
 | `MVC2_REGION` | text | the value | port |  | japan, usa, export, korea or australia: the board's country |
 | `MVC2_RENDERER` | text | the value | port | tests | soft or gpu (or the GL one); wins over mvc2.cfg's renderer |
 | `MVC2_RESIM_NODRAW` | switch | number, not 0 | port |  | rollback does not draw the frames it replays; unset: on with the small state, off with all |
@@ -242,7 +242,7 @@ logged at start-up.
 | `MVC2_STATE_XSYMS` | file or folder | the value | port |  | the symbols the extended log names |
 | `MVC2_SURVEY_CHARS` | list | the value | tools |  | test_ground_air_survey: only those characters, 03,27 |
 | `MVC2_SYNCTEST` | switch | set at all | port | tests | a GGPO synctest session of 1500 frames (as --synctest); set at all |
-| `MVC2_SYNC_DIAG` | switch | set at all | port |  | with --synctest: logs which save-state parts differ; set at all |
+| `MVC2_SYNC_DIAG` | switch | set at all | port | tests | with --synctest: logs which save-state parts differ; set at all |
 | `MVC2_TABLES_LOG` | file or folder | the value | port |  | MVC2_CHECK_TABLES builds: the file of the tables' log (default tables.log) |
 | `MVC2_TEST_NO_TIMES` | switch | set at all | tools |  | the test runners write no times file; the runners set it for their children |
 | `MVC2_TEST_RUN` | switch | set at all | tools |  | mvc2_test sets it for the commands it starts, and takes every other MVC2_ variable of the caller away; the game's sockets then listen on 127.0.0.1 only |

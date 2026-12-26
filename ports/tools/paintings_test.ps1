@@ -10,7 +10,7 @@
   The fights: Ken does a hyper, tags Storm in with a super tag, and does a team hyper with both partners; Ruby Heart comes
   in from his hyper with a delayed one; in a mirror match each Storm does her hyper in her own colour; Ken is hit and
   counter-tags Storm in; he guards and Storm comes in with a variable counter; and a console versus match of six fighters
-  in other colours goes on to its rematch.
+  in other colours goes on to its rematch, and is recorded and played back.
 
     shows    each picture is the right fighter's art in the colours he wears, on the soft, GPU and OpenGL 1 renderers: worked
              out from the colour maps and the character's palettes, with nothing of the port's; with the colours of a mouth
@@ -26,10 +26,12 @@
     same     MVC2_PAINTINGS=0 draws what the build before drew (with -Before only); and a run that rolls back 8 frames
              at every frame draws what one that does not draws
     log      the game's state is the same in every frame with and without paintings
+    early    a replay played at the game's own pace, whose select and versus screen are run and not drawn, has all six
+             faces made before the life bars go up
     sent     no frame that shows a picture sends the GPU more than it does without paintings: they were there before
 
-  A scripted run waits for the pictures, so this does not see one that is late: a run in real time (MVC2_HEADLESS=1) says it
-  in its log, "not made yet" and "was not ready".
+  A scripted run waits for the pictures unless it has a frame rate (MVC2_FPS, the replay's), so the others do not see one that
+  is late. Any run in real time says it in its log, "not made yet" and "was not ready".
 
   report.txt has two parts: Results, the same for the same build, and Run (the times, the frame times).
 .PARAMETER Before
@@ -45,12 +47,14 @@
 .PARAMETER Only
   Names of runs, with * and ?, comma separated: these alone are run, and the checks that need no other; report.txt then says
   which runs were left out. For a change that reaches only some of them. All of them by default.
+.PARAMETER Part
+  One part of the test by its name in $parts below, as mvc2_test runs it: -Only with that part's runs.
 .PARAMETER Jobs
   How many runs go side by side.
 
   Exit code 0: every check passed.
 #>
-param([string]$Before = '', [string]$Game = '', [string]$Out = '', [string]$Disc = '', [string]$Only = '', [int]$Jobs = 3, [int]$TimeoutSec = 900)
+param([string]$Before = '', [string]$Game = '', [string]$Out = '', [string]$Disc = '', [string]$Only = '', [string]$Part = '', [int]$Jobs = 3, [int]$TimeoutSec = 900)
 
 $ErrorActionPreference = 'Stop'
 trap { if ($Game) { [Console]::Error.WriteLine("not run: $_"); exit 2 }; break }      # else an error's own exit code, 1, would say failed
@@ -119,6 +123,9 @@ $cross = @{ frames = 3490; shots = 3478, 3484, 3485, 3486, 3487, 3488, 3489
     press = ($six.press -replace ',2900:b1.*') + ',3300+150:right,3300+150:p2:left,3460:b2,3445+24:p2:right,3468+8:p2:down,3472:p2:b3' }
 $rematch = 13466
 $six.shots = 2880, ($rematch + 43); $six.frames = $rematch + 50
+# their match recorded, up to the fight's start, and played back at 60 frames a second
+$record = @{ frames = 3300; shots = @(); press = $six.press -replace ',2900:b1.*' }
+$replay = @{ frames = 100; shots = @(); press = ''; plays = 'record-gpu' }
 # her suit green and the roots of her hair red, in the colour that button 2 gives
 $edits = Join-Path $Out 'edits.txt'
 $stormColour = 2
@@ -149,10 +156,11 @@ foreach ($n in 'ctag', 'vc') {
 Add-Case 'vc-rollback' $vc ($gpu + @{ MVC2_NET_STRESS = '8' })
 Add-Case 'six-gpu' $six $gpu
 Add-Case 'cross-gpu' $cross $gpu
-foreach ($n in 'sync-gpu', 'sync-gpu-none') {
-    Add-Case $n $sync ($gpu + @{ MVC2_SYNC_DIAG = '1' } + ($n -like '*none' ? @{ MVC2_PAINTINGS = '0' } : @{}))
-    $checks.Add(@{ check = 'synced'; a = $n; picture = $n -notlike '*none' })
-}
+Add-Case 'sync-gpu' $sync ($gpu + @{ MVC2_SYNC_DIAG = '1' })
+$checks.Add(@{ check = 'synced'; a = 'sync-gpu' })
+Add-Case 'record-gpu' $record ($gpu + @{ MVC2_RECORD_LOCAL = '1' })
+Add-Case 'replay-gpu' $replay ($gpu + @{ MVC2_FPS = '60' })
+$checks.Add(@{ check = 'early'; a = 'replay-gpu'; b = 'record-gpu' })
 # the pictures' boxes on the screen: x, y and width, near enough for paintings_test.mjs to find them
 function Add-Shows([string]$What, [string]$Run, [int]$Frame, [string]$Name, [int]$Colour, [string]$Kind, [double[]]$At, [double]$Least, [hashtable]$More = @{}) {
     $c = @{ check = 'shows'; what = $What; a = $Run; frame = $Frame; name = $Name; colour = $Colour; kind = $Kind; at = $At; least = $Least; left = $true }
@@ -224,10 +232,24 @@ $checks.Add(@{ check = 'same'; a = 'ken-rollback'; b = 'ken-gpu'; frames = $ken.
 $checks.Add(@{ check = 'log'; a = 'ken-gpu'; b = 'ken-gpu-none'; least = $ken.frames - 100 })
 foreach ($at in @(3630, 3700), @(3765, 3800), @(4640, 4690), @(4715, 4735), @(5145, 5195)) { $checks.Add(@{ check = 'sent'; a = 'ken-gpu'; b = 'ken-gpu-none'; from = $at[0]; to = $at[1] }) }
 
+# what mvc2_test runs by itself (tests/registry/paintings.txt names them too): each run is in one
+$parts = [ordered]@{
+    hyper = 'ken-*, delayed-*, storm-*, before-*'; counter = 'ctag-*, vc-*, cross-*, sync-*'; bars = 'life-*, frames-*'
+    versus = 'six-*'; replay = 'record-*, replay-*'
+}
+$inParts = @($parts.Values -join ',' -split '\s*,\s*')
+$none = @($cases | Where-Object { $name = $_.name; -not @($inParts | Where-Object { $name -like $_ }).Count } | ForEach-Object { $_.name })
+if ($none) { throw "in no part: $($none -join ', ')" }
+if ($Part -ne '') {
+    if (-not $parts[$Part]) { throw "there is no part $Part" }
+    $Only = $parts[$Part]
+}
 $left = @()
 if ($Only -ne '') {
     $wanted = $Only -split '\s*,\s*'
     $run = @($cases | Where-Object { $name = $_.name; @($wanted | Where-Object { $name -like $_ }).Count })
+    $needed = @($run | ForEach-Object { $_.scene.plays })
+    $run = @($cases | Where-Object { $_ -in $run -or $_.name -in $needed })
     $left = @($cases | Where-Object { $_ -notin $run } | ForEach-Object { $_.name })
     $cases = $run
     $checks = @($checks | Where-Object { $_.a -notin $left -and $_.b -notin $left })
@@ -237,7 +259,8 @@ if ($Only -ne '') {
 # ---- the runs carried out, $Jobs side by side
 
 $given = 'MVC2_RENDERER', 'MVC2_PAINTINGS', 'MVC2_STATE_LOG', 'MVC2_GPUSTATS', 'MVC2_NET_STRESS', 'MVC2_SECTIONS', 'MVC2_SECTION_COLOURS',
-         'MVC2_HEADLESS', 'MVC2_SHOTVIEW', 'MVC2_RESOLUTION', 'MVC2_TEX_FILTER', 'MVC2_SYNC_DIAG'
+         'MVC2_HEADLESS', 'MVC2_SHOTVIEW', 'MVC2_RESOLUTION', 'MVC2_TEX_FILTER', 'MVC2_SYNC_DIAG',
+         'MVC2_RECORD_LOCAL'
 $all = $given + 'MVC2_PRESS', 'MVC2_SHOT', 'MVC2_FRAMES', 'MVC2_FPS', 'MVC2_CLOCK', 'MVC2_UNLOCK', 'MVC2_KEN_DASH_GAUGE', 'MVC2_RDTHREADS',
                'MVC2_CONFIG', 'MVC2_DC_DISC', 'SDL_WINDOW_ACTIVATE_WHEN_SHOWN'
 $was = @{}
@@ -247,8 +270,8 @@ $times = [Collections.Generic.List[string]]::new()
 $bad = [Collections.Generic.List[string]]::new()
 $notRun = [Collections.Generic.List[string]]::new()
 $live = [Collections.Generic.List[hashtable]]::new()
-function Wait-Room([int]$Room) {
-    while ($live.Count -gt $Room) {
+function Wait-Room([int]$Room, [string]$For = '') {      # and for that run to end
+    while ($live.Count -gt $Room -or ($For -and $For -in $live.name)) {
         foreach ($r in @($live)) {
             $over = ((Get-Date) - $r.at).TotalSeconds
             if (-not $r.p.HasExited -and $over -lt $TimeoutSec) { continue }
@@ -257,12 +280,18 @@ function Wait-Room([int]$Room) {
             $times.Add(('{0}: {1:n0} s' -f $r.name, $over))
             [void]$live.Remove($r)
         }
-        if ($live.Count -gt $Room) { Start-Sleep -Milliseconds 500 }
+        if ($live.Count -gt $Room -or ($For -and $For -in $live.name)) { Start-Sleep -Milliseconds 500 }
     }
 }
 try {
     foreach ($c in $cases) {
-        Wait-Room ($Jobs - 1)
+        Wait-Room ($Jobs - 1) $c.scene.plays
+        $arguments = $c.scene.arguments
+        if ($c.scene.plays) {
+            $file = Get-ChildItem -LiteralPath (Join-Path $runs $c.scene.plays) -Recurse -Filter '*.mvc2r' | Select-Object -First 1
+            if (-not $file) { $bad.Add("$($c.scene.plays) recorded no replay"); continue }
+            $arguments = " --replay `"$($file.FullName)`""
+        }
         $dir = Join-Path $runs $c.name
         New-Item -ItemType Directory -Force (Join-Path $dir 'cfg') | Out-Null
         if ($c.cfg) { $c.cfg | Set-Content (Join-Path $dir 'cfg\mvc2.cfg') }
@@ -274,7 +303,7 @@ try {
         }
         foreach ($from in $set, $c.how) { foreach ($k in $from.Keys) { Set-Item "Env:$k" $from[$k] } }
         $p = Start-Process cmd.exe -WorkingDirectory $dir -WindowStyle Hidden -PassThru -ArgumentList '/v:on', '/c',
-            "start `"`" /min /wait `"$($c.exe)`"$($c.scene.arguments) & exit !errorlevel!"
+            "start `"`" /min /wait `"$($c.exe)`"$arguments & exit !errorlevel!"
         $null = $p.Handle       # so that its exit code can be read
         $live.Add(@{ name = $c.name; p = $p; at = Get-Date })
     }
