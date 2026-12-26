@@ -147,7 +147,7 @@ char *line_pins_repin_row(const char *row, const char *old_ans, const char *new_
 
 /* ---- the relative form ---- */
 
-/* The function the number at token t belongs to: the name in `func="X"` right after a `line=N`, or right before it, or
+/* The function the number at token t belongs to: the name in `func="X"` right after a `line=N`, or that or `fn="X"` right before it, or
  * the identifier before the colon of `X:N` (not a file name: no `.` before it). Copied into name; false when there is
  * none. */
 static bool lp_owner(const char *s, size_t len, const LinePinsNum *t, char *name, size_t cap)
@@ -166,7 +166,8 @@ static bool lp_owner(const char *s, size_t len, const LinePinsNum *t, char *name
             b = p - 2;
             a = b;
             while (a > 0 && s[a - 1] != '"') a--;
-            if (a < 6 || strncmp(s + a - 6, "func=\"", 6)) return false;
+            /* `func="X"`, or `fn="X"` as the move catalog's dump writes it */
+            if (!(a >= 6 && !strncmp(s + a - 6, "func=\"", 6)) && !(a >= 4 && !strncmp(s + a - 4, "fn=\"", 4))) return false;
         } else {
             return false;
         }

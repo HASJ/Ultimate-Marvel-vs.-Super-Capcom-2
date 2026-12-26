@@ -35,6 +35,7 @@
 
 #include "fixtures/dump_catalog1.h"
 #include "fixtures/dump_walk.h"
+#include "fixtures/line_pins.h"
 #include "move_catalog.h"
 #include "move_catalog_src.h"
 #include "pyjson.h"
@@ -737,6 +738,13 @@ static void test_cases(void)
         else sb_puts(&want, tc->expected);
         sb_clear(&sb);
         run_case(tc, &sb);
+        /* a case on a file of src/ holds its lines as offsets from their function (docs/tests.md, "Pins") */
+        if (tc->kind == 2 && line_pins_has_relative(want.s)) {
+            char *rel = line_pins_relativize(sb.s, &file_of(tc->text)->src->funcs, NULL);
+            sb_clear(&sb);
+            sb_puts(&sb, rel);
+            free(rel);
+        }
         CHECK_STR_EQ(sb.s, want.s);
         sb_free(&want);
         if (test_failures != before) printf("  case %zu: %s (%s)\n", i, tc->label, tc->fn);
