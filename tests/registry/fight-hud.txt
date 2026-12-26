@@ -7,5 +7,5 @@ team     00 with 39,1b against 00,05,27
 reads    game:shared game:team
 reads    file:ports/port/nl/fight_hud.deflate
 reads    dist:sections/** dist:paintings/**
-when     merge
+when     asked                     # the user, 2026-12-26: only when asked for
 limit    15 min
