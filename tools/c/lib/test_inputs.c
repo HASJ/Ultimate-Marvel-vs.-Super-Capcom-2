@@ -603,11 +603,12 @@ static int data_of(const char *name)
 }
 
 /* The number of a painting's fighter ("id" in its .json, two hex digits) and the painter's name: the source files of
- * PLXX.PNT. False when no fighter has that number. */
+ * PLXX.PNT, his painting, or of PLXXS.PNT, his shouting drawing. False when no fighter has that number. */
 static bool painting_sources(TestTree *t, const char *name, StrList *out)
 {
-    static const char MAPS[] = "assets/portraits/maps/v2";
-    char *dir = test_files_join(t->root, MAPS);
+    const bool shout = strlen(name) == 9 && (name[4] == 'S' || name[4] == 's');
+    const char *maps = shout ? "assets/portraits/shout" : "assets/portraits/maps/v2";
+    char *dir = test_files_join(t->root, maps);
     StrList files = {0};
     bool found = _stricmp(name, "GLOW.PNT") == 0;
     if (found) {
@@ -619,17 +620,19 @@ static bool painting_sources(TestTree *t, const char *name, StrList *out)
             const char *id;
             if (util_endswith(path, ".json") && (text = test_files_read_text(path)) && (id = strstr(text, "\"id\""))) {
                 id = strchr(id + 4, '"');
-                found = id && strlen(name) == 8 && _strnicmp(id + 1, name + 2, 2) == 0;
+                found = id && strlen(name) == (shout ? 9u : 8u) && _strnicmp(id + 1, name + 2, 2) == 0;
             }
             if (found) {
                 char *stem = util_xstrndup(files.v[i], strlen(files.v[i]) - 5), *s;
                 static const char *const ENDS[] = {".json", ".lut", ".sections.lut"};
                 for (size_t e = 0; e < N(ENDS); e++) {
-                    s = test_files_format("%s/%s%s", MAPS, stem, ENDS[e]);
+                    s = test_files_format("%s/%s%s", maps, stem, ENDS[e]);
                     strlist_push(out, s);
                     free(s);
                 }
-                strlist_push(out, "assets/portraits/cutin/frames.json");
+                strlist_push(out, shout ? "assets/portraits/cutin/shout.json" : "assets/portraits/cutin/frames.json");
+                if (!shout) strlist_push(out, "assets/portraits/cutin/life.json");
+                strlist_push(out, "assets/portraits/maps/fixed.json");
                 free(stem);
             }
             free(path);
