@@ -712,6 +712,7 @@ static void test_coil_victim_jump(void)
 
 void suite_preview_coil(void)
 {
+    if (!test_disc()) return;
     calc_root_set(test_root());
     test_coil_victim_jump();
     CoilChar omega;

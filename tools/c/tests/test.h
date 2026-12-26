@@ -15,6 +15,10 @@ void test_check_mem(const char *file, int line, const void *a, const void *b, si
 const char *test_root(void); /* the repo root, from the MVC2_REPO_ROOT definition */
 const char *test_tmp(void);  /* the scratch folder of the tests (MVC2_TEST_TMP; a top-level run's own <build>/test_tmp/r_*); it exists on return */
 const char *test_build_dir(void); /* the build directory (MVC2_TEST_TMP is <build>/test_tmp); the same in every parallel child */
+/* Is the game's disc data (<root>/ports/build-dist/disc) there? When it is not (git does not hold it, so a new worktree has
+ * none), this counts one failed check that names the folder and how to get it. A suite that cannot run without the data
+ * starts with `if (!test_disc()) return;`. */
+int test_disc(void);
 
 /* A suite split in parts: a line TEST_SUITE_PARTS(n) at the start of a line of its test_<suite>.c (CMake reads it) makes
  * the runner offer <suite>#1 .. <suite>#n beside the whole suite, and a parallel run (runner.c) runs the parts in their own

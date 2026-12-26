@@ -67,14 +67,18 @@ void STrPrint( Uint8 x, Uint8 y, Uint8 col, const char *fmt, ... )
 
 /****************************************************************/
 /*			Run the queued routines, then print the queued		*/
-/*			text												*/
+/*			text. A routine may queue text too (the versus		*/
+/*			record): it is printed with the rest and then taken	*/
+/*			back, so that a frame run again after a rollback,	*/
+/*			which skips this, keeps the same count				*/
 /****************************************************************/
 void SysTrans( void )
 {
-	int i ;
+	int i, str_was ;
 	MES_WORK *mes ;
 	void ( **func )( void ) ;
 
+	str_was = str_cnt ;
 	i = trans_cnt ;
 	func = trans_tbl ;
 	while( i ){
@@ -89,6 +93,7 @@ void SysTrans( void )
 		i -- ;
 		mes ++ ;
 	}
+	str_cnt = str_was ;
 	nlSetFontSize( 8, 8 ) ;
 	nlPrintColor( -1 ) ;
 }
