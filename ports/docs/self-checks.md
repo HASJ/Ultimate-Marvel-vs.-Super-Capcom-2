@@ -44,6 +44,13 @@ window is then repeated, from the snapshot of the window before it, with a hash 
 the first frame that differs (`f=` plus `k=`) and its regions. When the difference does not come back, the log says so and the window
 and the regions are all it names.
 
+When the first match's file of `--netplay-match-check` does not play back, the check runs the replay and the series again to the first
+check that failed (`log_difference`, `port/net/net_match_check.c`) and logs the words of the game's state they differ in as
+`STATE_DIFF[netmatch]` lines. None there means that the series, run a second time in the same process, agrees with its replay.
+
+`--display-check` plays its recorded match until the training displays have ticked for 30 frames of the fight and the frame meter
+has recorded one: the meter holds while everyone is idle (`fm_step`, `port/training/frame_meter.c`), so the first frames may leave it empty.
+
 With `MVC2_PUNISH_TRACE=1`, `--training-check` logs the hit and the front word as well as the result of
 `check_excalibur` (`port/training/training_check.c`). Strider whiffs air LP Excalibur twice. The first pass checks
 recovery through the fall and landing. In the second, Ryu walks under him and jabs him during the fall. Look for

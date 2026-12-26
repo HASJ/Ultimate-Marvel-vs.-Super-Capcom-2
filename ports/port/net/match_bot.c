@@ -98,9 +98,16 @@ void match_check_dir_of(const char* path, char* out, size_t cap) {
     }
 }
 
+static uint32_t first_mismatch;
+
+uint32_t match_check_first_mismatch(void) {
+    return first_mismatch;
+}
+
 int match_check_resim(const char* tag, const char* path, uint32_t* out_kos, uint8_t* out_carry, uint32_t* out_carry_len) {
     MVC2R_FILE file;
     uint32_t i, mismatches;
+    first_mismatch = 0;
     mvc2r_init(&file);
     if (!mvc2r_load(&file, path)) {
         host_log("%s FAIL: %s does not load", tag, path);
@@ -118,6 +125,9 @@ int match_check_resim(const char* tag, const char* path, uint32_t* out_kos, uint
         return 0;
     }
     while (pb_cur() < pb_frame_count() && pb_step(0, 0)) {
+        if (first_mismatch == 0 && pb_mismatches() != 0) {
+            first_mismatch = pb_cur();
+        }
     }
     mismatches = pb_mismatches();
     replay_session_close();
