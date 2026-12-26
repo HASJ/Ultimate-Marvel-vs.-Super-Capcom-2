@@ -54,7 +54,8 @@
     "war_machine": [41, -247, 683],
     "zangief": [465, 54, 682],
     "wolverine_bone": [405, 40, 646],
-    "wolverine": [44, 109, 558]
+    "wolverine": [44, 109, 558],
+    "sonson": [24, -420, 1100]
   },
   "team": {
     "magneto": [464, 235, 511],
@@ -111,6 +112,7 @@
     "war_machine": [131, 27, 606],
     "zangief": [481, 380, 689],
     "wolverine_bone": [484, 334, 579],
-    "wolverine": [122, 307, 512]
+    "wolverine": [122, 307, 512],
+    "sonson": [60, 120, 1000]
   }
 }
