@@ -88,13 +88,13 @@
     - Down then up on the stick is not a super jump input from the hit until the kick ends (`CANCEL_STICK_NJUMP` in `pl_sjump_ck`, `src/pl_com.c`); KK still super jumps after the hit
 - j.8HP
   - [x] No flying screen in an air combo any more (the user, 2026-12-26; its row in `data/hit_dt2d.c`, `AERIAL_FINISH` taken out)
-  - [x] An opponent it hits can recover in the air after 40 frames instead of 24, the same as after his dive
+  - [x] An opponent it hits can recover in the air after 40 frames instead of 24
 - j.2HK (the dive)
   - [x] Wider hit box while falling, as wide as the stone body: 68 dots to each side (was 46), at the same height (box 55, `data/hit_2d.c`)
   - [x] Wider hit box on landing: 62 dots to each side (was 42), at the same height (box 53)
   - [x] It ends in a hard knockdown of 90 frames on the floor: no recovery in the air or on the floor, and mashing does not shorten it (the user, 2026-12-26; reaction 21 with `EX_DOWN_LOCK`, row `pl2d_at_dive`, `data/hit_dt2d.c`; it was a soft knockdown)
     - Only a hyper combo, Mystic Sniper or the explosion of Mystic Stare's stuck eyes lifts the opponent out of it (`EX_DOWN_HEAVY` in the row, `EX_LIFT_HEAVY` in those of the Snipers and the explosion, `include/pl_data.h`; `down_lift_ck`, `src/pl_dmg.c`). Any hyper combo that hits them there does, a partner's too
-    - Any other move, Mystic Ray included, gives the usual small hop of a hit on the floor and ends the knockdown: they cannot be hit again until they are up (`dm_down_hit_move`, `src/pl_dm.c`)
+    - Any other move, Mystic Ray and a snapback included, gives the usual small hop of a hit on the floor and ends the knockdown: they cannot be hit again until they are up (`dm_down_hit_move`, `src/pl_dm.c`)
   - [x] His recovery after a clean hit is short: the small bounce, then 8 frames (`dive_bound`, `DIVE_REST`; it was 32), so he is free as the opponent's 90 frames begin
     - One who meets it while he still hangs in the air before the fall starts that fall at once (`dive_init`)
     - On block and on whiff the slow bounce and its recovery are as before, and so they are on a hit that armour takes, like Mecha Zangief's: it is not a clean hit (`pl_damage`, `src/pl_dmg.c`)

@@ -185,7 +185,7 @@ The changes this mod has made to the rules every character plays by. What one ch
     - The opponent can be hit while they lie there, once, as after any knockdown; a hit that picks them up starts from standing
     - With `EX_DOWN_HEAVY` too, only a hyper combo or a hit with `EX_LIFT_HEAVY` picks them up; Shuma-Gorath's j.2HK is the one move that has it (the user, 2026-12-26; `down_lift_ck`, `src/pl_dmg.c`)
     - The next hit's own knockdown replaces it. PDS takes the length away together with the hard knockdown (`pl_bounce_on_damage_pre`, `src/pl_bounce.c`)
-    - The rows, 60 frames each: Shuma-Gorath's Hyper Mystic Ray and the explosion of his Mystic Stare eyes
+    - The rows: Shuma-Gorath's Hyper Mystic Ray and the explosion of his Mystic Stare eyes, 60 frames each, and his j.2HK, 90 frames
   - [x] Not on snapbacks, dizzies, holds and the training sandbag reaction
   - [x] Training shows the combo's spent bounces as `GB` and `WB`
   - [/] The animation and the sound effects are lacking

@@ -483,6 +483,7 @@ static void dm_data_set( register PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
 	if( kind == 20 ){
 		if( dm_w->routine_1 == PL_DAMAGE && dm_w->dm_no == 20 ) kind = 1 ;
 	}
+	if( heavy ) kind = 1 ;	/* the small hop (dm_air), whatever the hit's reaction: a snapback, 19 and 20 have routines of their own on the floor */
 	dm_w->dm_no = kind ;
 	if( lift ) dm_w->down_lift_flag = 0xff ;
 	if( dm_w->pl_stance != STANCE_DOWN || dm_w->pos.y > dm_w->ground_y	/* in the hop of a hit on the floor: struck in the air */
