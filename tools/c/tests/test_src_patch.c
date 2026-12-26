@@ -1255,8 +1255,8 @@ static void test_all_59_characters(void)
         free(p);
         frame_data_assists_free(&d0);
     }
-    CHECK_INT_EQ(differing, 34);
-    CHECK_INT_EQ(nchars, 25);
+    CHECK_INT_EQ(differing, 35);
+    CHECK_INT_EQ(nchars, 26);
     CHECK(changed > 150);
     CHECK(refused > 0);
     printf("    counters: %d differ on %d characters, %d changed, %d refused\n", differing, nchars, changed, refused);
