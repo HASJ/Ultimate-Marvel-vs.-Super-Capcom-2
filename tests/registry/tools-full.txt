@@ -7,7 +7,7 @@ run      {runner} --reads {out} --declared {declared} --exact {parts}
 # The runner lists what each suite reads (tools/c/docs/tests.md, "What a suite reads"), and the suite is due when some of that
 # has changed. The declared ones have reads that such a list would miss, so they go by the reads lines below.
 # They start programs, whose reads nobody notes; the last line gets its pages from one.
-declared backup_git editor_data input_log measure mod_version proc runner_shares src_stage
+declared backup_git bead_push editor_data input_log measure mod_version proc runner_shares src_stage
 declared pages_changed pages_generated pages_movelists3 pages_movelists4
 declared pages_forms pages_movelists pages_routine_run
 declared app_dialogs app_jobs app_save app_test_game

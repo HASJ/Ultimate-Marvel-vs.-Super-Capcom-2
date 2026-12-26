@@ -154,6 +154,7 @@ A module's text goes in its page, and this README stays the index: a new module 
 - [decl_audit](docs/cmd/decl_audit.md): Lists the functions that two files of the game's source declare differently
 - [rule_rows_dump](docs/cmd/rule_rows_dump.md): Writes what the tools read of the mod's 17 rule tables into a folder
 - [mod_version](docs/cmd/mod_version.md): The mod's version in `VERSION`: show, the four bumps and `tag`
+- [bead_push](docs/cmd/bead_push.md): Pushes the beads that changed to their GitHub issues
 - [art_gdip](docs/cmd/art_gdip.md): The two art programs on Windows GDI+ (`dm0c_netplay_art` and `sel_label_art`)
 - [test_netplay](docs/cmd/test_netplay.md): `test_netplay_e2e` and `test_netplay_match`, the two netplay tests that start the game
 - [test_training_settings](docs/cmd/test_training_settings.md): The check of the training settings that `mvc2.cfg` keeps, run by hand with the port installed
