@@ -841,17 +841,21 @@ if(NOT PSP AND NOT NINTENDO_3DS AND NOT MVC2_MISTER)
                                     ${PORT}/nl/fight_hud_smoke.c ${PORT}/nl/fight_hud_aura.c)
     # it makes a picture anew in each frame that shows it: no part of the match, so its sums may be rounded any way
     set_source_files_properties(${PORT}/nl/fight_hud_aura.c PROPERTIES COMPILE_OPTIONS "-O3;-ffast-math")
+    # which select screen and theme were chosen, and the new screens' drawing, whose layers and motion are no part of the
+    # game's state: held when the game starts again
+    target_sources(mvc2_sys PRIVATE ${PORT}/nl/select_choice.c ${PORT}/nl/select_draw.c ${PORT}/nl/select_sheet.c
+                                    ${PORT}/nl/select_ribbon.c ${PORT}/nl/select_globe.c ${PORT}/nl/select_spread.c ${PORT}/nl/select_reels.c)
     target_include_directories(mvc2_sys PRIVATE ${GEN})
     # the paintings, with their thread and what it made: kept too, as the thread may be at work then
-    target_sources(mvc2_sys PRIVATE ${PORT}/nl/nl_painting_art.c)
-    set_source_files_properties(${PORT}/nl/nl_painting_art.c PROPERTIES COMPILE_OPTIONS -O3)
+    target_sources(mvc2_sys PRIVATE ${PORT}/nl/nl_painting_art.c ${PORT}/nl/select_art.c)
+    set_source_files_properties(${PORT}/nl/nl_painting_art.c ${PORT}/nl/select_art.c PROPERTIES COMPILE_OPTIONS -O3)
     if(MVC2_SDL3)
         target_compile_definitions(mvc2_sys PRIVATE RD_SDL3)
         target_link_libraries(mvc2_sys PRIVATE SDL3::SDL3)
     else()
         target_link_libraries(mvc2_sys PRIVATE SDL2::SDL2)
     endif()
-    target_compile_definitions(dc_game PRIVATE MVC2_FIGHT_HUD)
+    target_compile_definitions(dc_game PRIVATE MVC2_FIGHT_HUD MVC2_SELECT_LOOK)
 endif()
 # libchdr (port/ext/libchdr), for a disc image in a CHD: its codecs, with dr_flac, and its own LZMA, miniz and zstd;
 # only the sectors' data is read, so no ECC, subcode or CRC
@@ -1299,6 +1303,8 @@ endfunction()
 # colour maps (assets/portraits/maps/v2 and assets/portraits/shout), the frames and the glow (assets/portraits/cutin)
 # under the names the port reads; one packed again only when its own map, the frames or the packer changed. A drawing
 # whose map (its .lut) is not there is left out: the port shows that fighter's painting in its places
+# The new select screens have each painting in its own colours too (PLxx.PNO, from assets/portraits), and the sheets of
+# the small ones and the faces (SELECT.PNS)
 if(NOT NINTENDO_3DS AND NOT PSP AND NOT MVC2_MISTER)
     set(PAINT_MAPS ${GAME}/assets/portraits/maps/v2)
     set(PAINT_SHOUT ${GAME}/assets/portraits/shout)
@@ -1307,6 +1313,7 @@ if(NOT NINTENDO_3DS AND NOT PSP AND NOT MVC2_MISTER)
     set(PAINT_OUT ${CMAKE_BINARY_DIR}/paintings)
     set(PAINT_FILES ${PAINT_OUT}/GLOW.PNT)
     set(PAINT_PACKER ${GAME}/tools/c/cmd/paint_pack.c)
+    set(PAINT_PICTURE ${PORT}/nl/nl_picture.h)
     install_data_made(paintings ${PAINT_OUT}/GLOW.PNT ${PAINT_CUTIN}/glow.png ${PAINT_CUTIN}/glow_team.png ${PAINT_PACKER})
     file(MAKE_DIRECTORY ${PAINT_OUT})
     add_custom_command(OUTPUT ${PAINT_OUT}/GLOW.PNT
@@ -1347,6 +1354,30 @@ if(NOT NINTENDO_3DS AND NOT PSP AND NOT MVC2_MISTER)
             install_data_made(paintings ${_FILE} ${_FROM}/${_NAME}.json ${_FROM}/${_NAME}.lut
                 ${_FROM}/${_NAME}.sections.lut ${_FRAMES} ${PAINT_FIXED} ${PAINT_PACKER})
         endforeach()
+        set(_PNG ${GAME}/assets/portraits/${_NAME}.png)
+        add_custom_command(OUTPUT ${PAINT_OUT}/PL${_ID}.PNO
+            COMMAND ${PORT_PAINT_PACK_EXE} original ${PAINT_MAPS} ${_NAME} ${_PNG} ${PAINT_OUT}/PL${_ID}.PNO
+            DEPENDS ${PAINT_MAPS}/${_NAME}.json ${PAINT_MAPS}/${_NAME}.lut ${_PNG} mvc2_port_generators ${PORT_PAINT_PACK_EXE}
+            COMMENT "Packing the painting of ${_NAME} in its own colours" VERBATIM)
+        list(APPEND PAINT_ALL ${PAINT_MAPS}/${_NAME}.json ${PAINT_MAPS}/${_NAME}.lut ${_PNG})
+        list(APPEND PAINT_FILES ${PAINT_OUT}/PL${_ID}.PNO)
+        install_data_made(paintings ${PAINT_OUT}/PL${_ID}.PNO ${PAINT_MAPS}/${_NAME}.json ${PAINT_MAPS}/${_NAME}.lut ${_PNG}
+            ${PAINT_PACKER} ${PAINT_PICTURE})
+    endforeach()
+    add_custom_command(OUTPUT ${PAINT_OUT}/SELECT.PNS
+        COMMAND ${PORT_PAINT_PACK_EXE} select ${PAINT_MAPS} ${GAME}/assets/portraits ${PAINT_CUTIN}/frames.json
+                ${PAINT_CUTIN}/looks_right.json ${PAINT_OUT}/SELECT.PNS
+        DEPENDS ${PAINT_ALL} ${PAINT_MAPS}/roster.json ${PAINT_CUTIN}/frames.json ${PAINT_CUTIN}/looks_right.json
+                mvc2_port_generators ${PORT_PAINT_PACK_EXE}
+        COMMENT "Packing the select screens' small paintings and faces" VERBATIM)
+    list(APPEND PAINT_FILES ${PAINT_OUT}/SELECT.PNS)
+    install_data_made(paintings ${PAINT_OUT}/SELECT.PNS ${PAINT_ALL} ${PAINT_MAPS}/roster.json ${PAINT_CUTIN}/frames.json
+        ${PAINT_CUTIN}/looks_right.json ${PAINT_PACKER} ${PAINT_PICTURE})
+    # the select screens' layers, baked beforehand (tools/select_bake)
+    file(GLOB SELECT_SHEETS CONFIGURE_DEPENDS ${GAME}/tools/select_bake/selects/*.SEL)
+    foreach(_SEL ${SELECT_SHEETS})
+        get_filename_component(_NAME ${_SEL} NAME)
+        install_data_copy(selects ${_NAME} ${_SEL})
     endforeach()
     add_custom_target(mvc2_paintings ALL DEPENDS ${PAINT_FILES})
 endif()

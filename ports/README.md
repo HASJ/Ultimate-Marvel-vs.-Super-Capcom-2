@@ -158,7 +158,8 @@ The hyper cut-in, the tag freeze, the team hyper, the variable counter and the v
 shouting drawings, and the life bars their paintings' faces (`port/nl/nl_painting.c`). The build packs the colour maps
 (`assets/portraits/maps/v2`; `assets/portraits/shout`, only the fighters whose `.lut` is there), the frames and the
 glow (`assets/portraits/cutin`) into `build/paintings`, again only when they change, and the install puts them in the
-prefix's `paintings` folder (about 27 MB of paintings and 2 MB for each drawing). A fighter without a packed drawing
+prefix's `paintings` folder (about 27 MB of paintings and 2 MB for each drawing, and
+for the new select screens, `port/nl/select_art.c`, about 26 MB of the paintings in their own colours and the faces). A fighter without a packed drawing
 shows his painting in its places. The PSP, the 3DS and the MiSTer show the game's own pictures.
 `ports/tools/paintings_test.ps1` is their end-to-end test: it needs an installed build and Node.js.
 `tools/c/build/mvc2_test run paintings` runs it; by itself it writes `ports/build/paintings_test/report.txt`, and

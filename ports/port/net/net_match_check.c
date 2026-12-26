@@ -132,6 +132,8 @@ static int check_bad_carries(void) {
         { "handicap 5", RMX(0, 5), { 5 }, 1 },
         { "stage 17", RM + 4u + 36u, { 17 }, 1 },
         { "stage 255", RM + 4u + 36u, { 255 }, 1 },
+        { "player 1's select layout 5", RM + 4u + 36u + 1u, { 5 }, 1 },
+        { "player 2's select layout 255", RM + 4u + 36u + 2u, { 255 }, 1 },
         { "a wrong version", 0, { 9 }, 1 },
         { "one byte short", 0, { 0 }, 0 },
         { "one byte too long", 0, { 0 }, -1 },

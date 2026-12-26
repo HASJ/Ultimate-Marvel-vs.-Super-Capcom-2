@@ -199,6 +199,8 @@ logged at start-up.
 | `MVC2_SAVESTATE_TEST` | switch | set at all | port |  | runs the save-state self-test as --savestate-check does; set at all |
 | `MVC2_SECTIONS` | file or folder | the value | port | tests | the folder of the palette section files (PL2A.SEC) in place of sections beside the exe; 0: none, every sprite in the game's own colours |
 | `MVC2_SECTION_COLOURS` | file or folder | the value | port | tests | a file that colours palette sections, a line each: <id hex> <colour 0-5 or *> <section> <slot>=<ARGB4444 hex> ... |
+| `MVC2_SELECT_LAYOUT` | list | the value | port | tests | how the cursors move over the select screen: n, or n,n for the two players; 0 the game's grid, 1 Ribbon, 2 Globe, 3 Spread, 4 Reels. In netplay each machine sends its own side's. The screen drawn is player 1's (2's where his is 0), or mvc2.cfg's select_screen where that is set. Unset: mvc2.cfg's select_screen, and in a test run the game's grid |
+| `MVC2_SELECT_THEME` | text | the value | port | tests | the new select screens' theme, over mvc2.cfg's select_theme: auto (as the life bars), chrome, panel or jazz |
 | `MVC2_SERVER_URL` | text | the value | port | tests | the lobby server's URL; wins over --server |
 | `MVC2_SHOT` | list | the value | port | tests | frame numbers saved as shot_n.bmp, comma separated |
 | `MVC2_SHOTVIEW` | switch | set at all | port | tests | GPU renderer: a shot is the GPU's view at its own size; set at all |
@@ -268,4 +270,4 @@ logged at start-up.
 | `MVC2_WAV` | file or folder | the value | port |  | records the sound to this .wav file (also keeps the sound CPU on in a test run) |
 | `MVC2_WORK_TRACE` | switch | set and not 0 | game |  | logs a WORKFAIL line when the game's work pool is empty (src/hit_work.c); a measuring probe with a trace prints each tick's failures too |
 
-250 names.
+252 names.

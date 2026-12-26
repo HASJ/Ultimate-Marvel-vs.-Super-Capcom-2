@@ -41,4 +41,18 @@ extern int nl_painting_on;          /* there is a folder to read */
 extern int nl_painting_bars;        /* the next screen is the fight: the faces are made before the small pictures (atomic) */
 void nl_painting_start(void);       /* the thread, unless it is at work */
 
+/* for select_art.c's thread too. A file of the paintings' folder, to be freed; NULL when it is not there */
+uint8_t* nl_painting_file(const char* name, size_t* n);
+/* a zlib stream after its size, of n bytes unpacked, to be freed; *at is moved past it. NULL when it is not valid */
+uint8_t* nl_painting_unpack(const uint8_t* b, size_t size, size_t* at, size_t n);
+
+typedef struct {
+    int left, top, w, h;            /* the painting's box in the original's coordinates */
+    uint32_t* px;                   /* coloured: red, green, blue times the alpha, and it; a byte each from bit 0 on */
+} PAINTING;
+
+/* a fighter's file (n bytes at b) in those colours, its px to be freed; 0 when it is not valid */
+int nl_painting_coloured(PAINTING* p, const uint8_t* b, size_t n, int id, const uint16_t normal[128], const uint16_t* edit,
+                         const uint8_t* edited);
+
 #endif

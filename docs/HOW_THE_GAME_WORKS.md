@@ -199,6 +199,22 @@ is picked at random from a group and its bit is set in `Sys->char_open0` or `Sys
 start with their bit set. The select screen only offers a character whose bit is set, or one that a player's memory
 card brings.
 
+### The select screen (the mod's five)
+
+The select has one logic and five looks. `sel_main` and the steps round it (`src/select.c`) are the game's own: they
+choose the characters, the colours, the assists and the speed, whatever is drawn. The player chooses the look in
+F1 > SYSTEM: Classic, Ribbon, Globe, Spread or Reels, the last four in three themes.
+
+- **How a cursor moves** is part of the game. `sel_look` holds each side's layout; 0 walks the game's grid, and
+  `sel_look_step` (`src/sel_look.c`) walks the others by `sel_look_next` (`include/sel_look_tbl.h`), a table of the cell next
+  to each character's. Both machines of a netplay match know both layouts, and a match's carry has them
+  (`dc_match_get_carry`, `src/dc/system.c`), so a replay plays back. A scripted run stays on the grid unless it asks.
+- **What is drawn** is not. `disp_all` (`src/disp.c`) asks `host_select_on`; if a new screen is up, `sel_look_disp` fills a
+  `SELECT_VIEW` (`include/sel_look.h`) and the port draws it (`ports/port/nl/select_draw.c`). The classic screen is still gone
+  through, undrawn, so that the state is the same on both machines whatever each one shows.
+- **The live previews** are six, one for each member of each side (`sel_preview_update`, `src/select.c`). Classic shows only
+  that of the member being chosen; the new screens show all.
+
 ---
 
 ## Inputs
@@ -2072,5 +2088,6 @@ keyboard (the port never does): it reads the arrows, Enter and Esc as a pad's ke
 | the test program | removed from the tree (`v0.6.84.5.2:src/test/main.c`, `v0.6.84.5.2:src/test/test_mode.c`) |
 | the Dreamcast's loading | `src/dc/am_load.c`, `src/tex_load.c`; `pl_work_init`, `src/pl_sub.c` |
 | the home menus | `src/dc/home_menu.c`, `src/dc/secret.c`, `src/vms.c`, the `src/dc/dm*` files |
+| the select screen | `src/select.c`, `src/sel_name.c`, `src/sel_label.c`; the mod's new ones: `src/sel_look.c`, `include/sel_look.h`, `ports/port/nl/select_*.c`, their art `tools/select_bake/` |
 | training | `src/pl_sw.c`, `src/dc/pause_*.c`, `include/system.h` `TRAINING_WORK`; the port's tabbed training page: `src/dc/training_api.c` (`menu_page`, `menu_native`), `ports/port/sdl/menu_sdl.c` (`menu_game_*`), the keys it lists: `ports/port/training/training_keys.h` |
 | the network | the lobby's source is removed (last in `v0.6.84.5.2`); what is left of its keyboard: `src/dc/kbd.c` (`kbd_read`); the mod's netplay: `ports/port/net`, `src/dc/home_menu.c` |

@@ -23,13 +23,16 @@ const char state_mod_text[] =
     "mod skip b:sel_label:sel_label_key#0\n"
     "mod skip b:sel_label:sel_label_loaded#0\n"
     "mod skip b:sel_label:sel_title_made#0\n"
-    /* the select screen's two character files (2.88 MB): not kept, and the tag of which file each holds goes with it, so
+    /* the select screen's six character files (8.65 MB): not kept, and the tag of which file each holds goes with it, so
        that sel_preview_set (src/select.c) loads the file again when a rollback has put back a type the buffer no longer
        holds. Both are written by that code alone */
     "mod skip b:select:sel_preview_buf#0\n"
     "mod skip b:select:sel_preview_held#0\n"
     /* the training stage's dome as it is drawn past the ceiling: copied and moved whole at each drawing */
     "mod skip b:training_dome:dome_obj#0\n"
+    /* how each side's cursor moves over the select screen: the session's, the same on both peers */
+    "mod sum b:sel_look:sel_look#0\n"
+    "mod sum b:sel_look:sel_look_kept#0\n"
 
     /* the mod's gameplay statics, which play decides and the peers must agree on. pds_victims holds a token made from
        a pointer (pl_pds.c): it is equal on both peers only because the checksum makes the pointers alike (same_word).

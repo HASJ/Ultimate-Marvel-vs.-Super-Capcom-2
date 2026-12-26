@@ -15,6 +15,7 @@
 #include "naomi_host.h"
 #include "naomi_input.h"
 #include "rd.h"
+#include "select_choice.h"
 #include "sdl_front.h"
 #include "training.h"
 #include "training_pick.h"
@@ -165,7 +166,7 @@ const char* training_pick_teams(const int p1_team[3], const int p2_team[3]) {
     return training_pick_teams_typed(p1_team, p2_team, NULL, NULL);
 }
 
-int training_start_on_char(const char* arg) {
+static int start_on_char(const char* arg) {
     int p1_team[3], p2_team[3] = { 0x00, 0x05, 0x27 };
     int id = -1, saved_discard;
     uint64_t t0 = (uint64_t)SDL_GetTicks();
@@ -206,4 +207,12 @@ int training_start_on_char(const char* arg) {
     }
     host_log("training: started on character %02x (%u ms)", id, (unsigned)((uint64_t)SDL_GetTicks() - t0));
     return 1;
+}
+
+int training_start_on_char(const char* arg) {
+    int ok;
+    select_choice_steer(1);     /* the pick walks tp_grid, whatever screen is chosen */
+    ok = start_on_char(arg);
+    select_choice_steer(0);
+    return ok;
 }

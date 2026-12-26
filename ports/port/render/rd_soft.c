@@ -3233,6 +3233,11 @@ void rd_end_frame565(uint16_t* frame, int pitch, int f) {
 static void end_frame(void) {
     double start = now_ms();
     int list, i;
+#ifdef RD_AHEAD
+    for (i = 0; i < RD_AHEAD; i++) {
+        rd_ahead_whole[i] = rd_ahead[i] != NULL ? rd_ahead[i]->serial : 0;     /* it reads the texels where they are */
+    }
+#endif
     if (zbuf == NULL && !make_tables()) {
         return;
     }

@@ -17,6 +17,8 @@
 
 #include "naomi_host.h"
 #include "nl_painting_art.h"
+#include "select_art.h"
+#include "select_sheet.h"
 
 #ifdef NL_PAINTINGS
 
@@ -26,7 +28,7 @@
                                late picture may still take its place; a cut-in's never does */
 
 static uint32_t frame_no;
-_Static_assert(RD_AHEAD >= TEXTURES * PICTURES, "a place for each texture");
+_Static_assert(RD_AHEAD >= SELECT_PLACES + TEXTURES * PICTURES, "a place for each texture, after the select screens'");
 
 int nl_painting_index = -1, nl_painting_full;
 const RD_TEXTURE* nl_painting_texture;
@@ -112,6 +114,9 @@ int nl_painting_asks(int bars) {
 
 void nl_painting_frame(void) {
     int i, k, waiting = 0;
+    if (!rd_discard) {
+        select_sheet_frame();
+    }
     if (!nl_painting_on || (rd_discard && !rd_lead_in)) {
         return;
     }
@@ -137,7 +142,7 @@ void nl_painting_frame(void) {
         /* the renderer takes those made, of the fighters asked for, ahead of the first model that shows them: all the small
            ones first, which the versus screen needs */
         for (k = 0; k < TEXTURES; k++) {
-            rd_ahead[k * PICTURES + i] =
+            rd_ahead[SELECT_PLACES + k * PICTURES + i] =
                 p->held && p->asked == frame_no && state_of(p, part_of[k]) == MADE ? &p->tex[k] : NULL;
         }
     }
@@ -145,6 +150,7 @@ void nl_painting_frame(void) {
     if (waiting) {
         nl_painting_start();
     }
+    select_art_frame();
 }
 
 /* 1 when a picture may be drawn in that place now, ready or not: see places[] */

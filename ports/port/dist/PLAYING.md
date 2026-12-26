@@ -82,6 +82,12 @@ Each new life bar shows its fighter's assist type as the arcade's do: pink for a
 Beside it is the face from the fighter's painting, in the colours worn, on red for alpha, green for beta or blue for gamma.
 The bar drains to its end by the clock: pointed in Chrome Circuit and Panel Break, round in After Hours. It is empty only at 0 health.
 
+SELECT SCREEN, on the same page, chooses the character select: Classic (the default), Ribbon, Globe, Spread or Reels. The cursor moves as the screen is laid out. A change shows the next time a select opens, and in netplay from the next session on.
+SELECT THEME gives the new screens their look, at once: Chrome Circuit, Panel Break, After Hours, or As life bars (the default), which follows LIFE BARS and is Chrome Circuit where those are Classic.
+Del or X puts the first on Classic and the second on As life bars.
+In `mvc2.cfg` they are `select_screen` (`classic`, `ribbon`, `globe`, `spread`, `reels`) and `select_theme` (`auto`, `chrome`, `panel`, `jazz`).
+Online each player sees the screen he chose, and each cursor moves by its own player's. In local versus both cursors move by the one chosen here. A replay keeps the way the cursors moved.
+
 F1 changes the picture while you play. `mvc2.cfg` next to the executable keeps every setting, with notes on each.
 
 ### Renderer (`renderer`)

@@ -57,29 +57,36 @@
 #include "net_code.h"
 #include "net_relay.h"
 #include "game_id.h"
+#ifdef MVC2_FIGHT_HUD
+#include "select_choice.h"
+#endif
 #ifdef _WIN32
 #include "patch_dll.h"
 #endif
 
 #define INPUT_SIZE 4
-/* 15: 14 with the patch id and a hash of the play-changing MVC2_ switches in the hello (the fork's own: a rollback or stress
+/* 16: 15 with how each side's cursor moves over the select (the joining side's in the hello, both in the welcome): not
+   compared as the hashes are, for the two may differ
+   15: 14 with the patch id and a hash of the play-changing MVC2_ switches in the hello (the fork's own: a rollback or stress
    session needs the default patch's names; the 14 names of port/env/host_env.c that change play, which nothing else exchanges)
    14: upstream's 13 (each side's own delay) with the fork's dash and super jump buttons in an input (the fork's own 13) */
-#define PROTO 15
+#define PROTO 16
 #define LATE_MOST 512
 #define HELLO_FIELDS 35       /* then a tag (the room code's key's), and the joining side's public key */
 /* The hello's extension: one 8-byte hash for each thing both sides must have alike besides the game's code (the
    build). Now the patch (hello_make: own_patch) and the MVC2_ switches that change play (settings_hash). A new one goes at the end of the list and in HELLO_EXT_SIZE
-   (the room is the zeros of HELLO_SIZE; past 28 bytes HELLO_SIZE and WELCOME_SIZE grow together), is made in
+   (the room is the zeros of HELLO_SIZE; past 29 bytes HELLO_SIZE and WELCOME_SIZE grow together), is made in
    hello_make, and is compared in the host's M_HELLO case (handle) and in got_ready. The ready that repeats the
    hello is laid out from HELLO_BODY on (READY_*), the cookie hashes the hello up to HELLO_BODY, and the ready's MAC
    covers it all, so nothing else moves. */
 #define HELLO_EXT 75
 #define HELLO_EXT_SIZE 16     /* the patch id's hash, then the hash of the play-changing MVC2_ switches */
-#define HELLO_BODY (HELLO_EXT + HELLO_EXT_SIZE)
-#define HELLO_SIZE 103        /* as long as the welcome, the end zeros */
-#define WELCOME_SIZE 103
-#define WELCOME_MAC 87
+#define HELLO_LAYOUT (HELLO_EXT + HELLO_EXT_SIZE)     /* the joining side's select layout, one of its terms */
+#define HELLO_BODY (HELLO_LAYOUT + 1)
+#define HELLO_SIZE 105        /* as long as the welcome, the end zeros */
+#define WELCOME_SIZE 105
+#define WELCOME_LAYOUTS 87    /* both select layouts, the host's (player 1) first */
+#define WELCOME_MAC (WELCOME_LAYOUTS + 2)
 #define IMAGE_SIZE 16          /* each side's executable's place and its patch DLL's (put_image) */
 /* the ready: the hello's fields, then the token, the joining side's delay from the ping, the image and the MAC */
 #define READY_TOKEN HELLO_BODY
@@ -184,7 +191,27 @@ static struct {
     uint8_t window, delay;  /* the lower prediction window and the longer delay of the two sides' */
     uint8_t auto_delay;     /* either side's net_delay = auto */
     uint32_t rate;          /* the frame rate both keep, in mHz: the slower side's */
+    uint8_t layout[2];      /* how each side's cursor moves over the select, for the whole session */
 } shared;
+
+/* this side's, taken once as it begins: the ready must repeat the hello's */
+static uint8_t own_layout;
+
+static uint8_t layout_now(void) {
+#ifdef MVC2_FIGHT_HUD
+    return (uint8_t)select_choice_own(role == HOST ? 0 : 1);
+#else
+    return 0;       /* the game's own grid: these ports have no other screen */
+#endif
+}
+
+static int layout_ok(int layout) {
+#ifdef MVC2_FIGHT_HUD
+    return select_choice_sound(layout);
+#else
+    return layout == 0;     /* the game here has no tables for another */
+#endif
+}
 
 /* this side's frame rate in mHz: a front's fixed one, else mvc2.cfg's */
 static uint32_t own_rate(void) {
@@ -304,6 +331,7 @@ static double stop_since;
 typedef struct {
     uint8_t limited, catches_up, window, delay, auto_delay;
     uint32_t rate;
+    uint8_t layout;     /* the joining side's select layout */
 } TERMS;
 
 /* after the start: each side's data (game_data_id), sent until each has the other's */
@@ -769,6 +797,7 @@ static void hello_make(unsigned char* p, int type, uint32_t time) {
     hello_tag(p + 35, p, join_key);
     put64(p + HELLO_EXT, own_patch());
     put64(p + HELLO_EXT + 8, settings_hash());
+    p[HELLO_LAYOUT] = own_layout;
     memset(p + HELLO_BODY, 0, HELLO_SIZE - HELLO_BODY);
 }
 
@@ -777,7 +806,8 @@ static void hello_make(unsigned char* p, int type, uint32_t time) {
 static int hello_terms(const unsigned char* p, TERMS* t) {
     uint32_t rate = get32(p + 18);
     int theirs = p[17] == DELAY_AUTO ? 1 : p[17];
-    if (p[14] > 1 || p[15] > 1 || p[16] > 16 || theirs > 10 || rate < RATE_LO || rate > RATE_HI || p[22] > 1) {
+    if (p[14] > 1 || p[15] > 1 || p[16] > 16 || theirs > 10 || rate < RATE_LO || rate > RATE_HI || p[22] > 1 ||
+        !layout_ok(p[HELLO_LAYOUT])) {
         return 0;
     }
     t->limited = (uint8_t)(want_limited || p[14]);
@@ -786,6 +816,7 @@ static int hello_terms(const unsigned char* p, TERMS* t) {
     t->delay = (uint8_t)(theirs > delay ? theirs : delay);
     t->auto_delay = (uint8_t)(p[17] == DELAY_AUTO || delay_auto);
     t->rate = rate < own_rate() ? rate : own_rate();
+    t->layout = p[HELLO_LAYOUT];
     return 1;
 }
 
@@ -811,6 +842,7 @@ static void welcome(const char* to, const unsigned char* h, const TERMS* t, uint
     put64(p + n, cookie(to, h)), n += 8;
     p[n++] = t->auto_delay;
     memcpy(p + n, own_public, 32), n += 32;
+    p[n++] = own_layout, p[n++] = t->layout;
     mac_put(p, n, k.mac_hj);
     crypto_wipe(&k, sizeof k);
     send_to(to, p, WELCOME_SIZE);
@@ -838,7 +870,8 @@ static void got_welcome(const unsigned char* p, int n) {
     clock = (int64_t)get64(p + 17);
     rate = get32(p + 29);
     if (p[14] > 1 || p[15] > 1 || p[16] > 1 || p[25] > 1 || p[26] > 1 || clock < CLOCK_LO || clock > CLOCK_HI ||
-        p[27] > 16 || p[28] > 10 || p[37] > 4 || p[54] > 1 || rate < RATE_LO || rate > RATE_HI) {
+        p[27] > 16 || p[28] > 10 || p[37] > 4 || p[54] > 1 || rate < RATE_LO || rate > RATE_HI ||
+        !layout_ok(p[WELCOME_LAYOUTS]) || p[WELCOME_LAYOUTS + 1] != own_layout) {
         snprintf(refused, sizeof refused, "The host's settings could not be read.");
         return;
     }
@@ -853,6 +886,7 @@ static void got_welcome(const unsigned char* p, int n) {
     shared.window = p[27], shared.delay = p[28], shared.rate = rate;
     shared.country = p[37];
     shared.auto_delay = p[54];
+    shared.layout[0] = p[WELCOME_LAYOUTS], shared.layout[1] = p[WELCOME_LAYOUTS + 1];
     welcome_time = get32(p + 33);
     ping_ms = (double)((uint32_t)now_ms() + time_base - welcome_time);
     if (!game_take(shared.dc)) {
@@ -928,6 +962,7 @@ static void got_ready(const char* from, const unsigned char* p, int n) {
         if (rate_slack() && shared.delay < 10) {
             shared.delay++;
         }
+        shared.layout[0] = own_layout, shared.layout[1] = t.layout;
         peer_catches_up = t.catches_up;
         memcpy(token, p + READY_TOKEN, TOKEN_SIZE);
         have_token = 1;
@@ -1375,6 +1410,7 @@ int net_start(const NET_FRONT* f) {
         tell_front(title);
         return 0;
     }
+    own_layout = layout_now();
     if (role == HOST) {
         e = test ? host_env_str("MVC2_CLOCK") : NULL;
         shared.dc = (uint8_t)game_is_dc();
@@ -1487,6 +1523,9 @@ int net_start(const NET_FRONT* f) {
     host_shared_clock = shared.clock;
     host_frame_us = (uint32_t)(1000000.0 / (shared.rate / 1000.0) + 0.5);     /* as snd_set_rate rounds it */
     host_saves_off = 1;
+#ifdef MVC2_FIGHT_HUD
+    select_choice_freeze(shared.layout[0], shared.layout[1]);
+#endif
     int asked_lockstep = lockstep;
     window = shared.window;
     lockstep = window == 0;
@@ -2225,6 +2264,11 @@ void net_close(void) {
     state_close();
     crypto_wipe(&keys, sizeof keys);
     crypto_wipe(own_secret, sizeof own_secret);
+#ifdef MVC2_FIGHT_HUD
+    if (role != OFF) {
+        select_choice_thaw();
+    }
+#endif
     role = OFF;
     cfg_off = 1;        /* mvc2.cfg's net_host or net_join started this run's first session at most */
     port = own_port = 0;

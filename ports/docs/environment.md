@@ -130,6 +130,8 @@ Test runs show no message boxes and run as fast as they can unless `MVC2_FPS` is
   select on; the log says when each is made and when one goes up on the screen, and which one was not ready (the game's picture
   then stays for as long as that one is up; in the life bars of the port's looks only the flat colour shows until the face is made). A scripted run (`MVC2_FRAMES`) waits for them unless it has a frame rate (`MVC2_FPS`), and a player's game does not. Only
   the picture changes: no save state or netplay check knows of it.
+  The new select screens take the paintings and the faces from the same folder (`SELECT.PNS`, `PL2A.PNO`,
+  `port/nl/select_art.c`), and with `0` have none.
   `ports/tools/paintings_test.ps1` is its end-to-end test (`mvc2_test run paintings`);
 - `MVC2_TRAINING_KEYS=tick:name,...` (test runs only) fires training actions (`save`, `load`, `slotprev`,
   `slotnext`, `reset`, `resetleft`, `resetright`, `resetcenter`, `pause`, `step`, `slower`, `faster`, `speed100`,

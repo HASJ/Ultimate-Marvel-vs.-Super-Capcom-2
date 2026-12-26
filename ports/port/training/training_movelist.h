@@ -25,6 +25,8 @@ typedef enum ML_TAB {
 
 void training_movelist_init(void);
 
+/* the shown character aside: assist 0 to 2 of any, its move's name and its kind; 0 when there is no movelist */
+int  training_movelist_assist(int id, int no, const char** name, const char** kind);
 int  training_movelist_is_open(void);
 void training_movelist_set_open(int on);        /* only turns on in a live training fight; never in netplay or replays */
 void training_movelist_toggle(void);

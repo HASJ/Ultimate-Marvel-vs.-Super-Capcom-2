@@ -506,6 +506,15 @@ void training_movelist_init(void) {
     ml_nrows = 0;
 }
 
+int training_movelist_assist(int id, int no, const char** name, const char** kind) {
+    const MlPage* pg = ml_get(id);
+    if (pg == NULL || no < 0 || no >= pg->n_assists) {
+        return 0;
+    }
+    *name = pg->assists[no].name, *kind = pg->assists[no].type;
+    return 1;
+}
+
 int training_movelist_is_open(void) {
     return ml_open;
 }

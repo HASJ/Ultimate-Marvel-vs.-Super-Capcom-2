@@ -196,6 +196,8 @@ const HOST_ENV_ROW host_env_rows[] = {
     ROW("MVC2_SECTIONS", PATH, VALUE, HOST, TS, "the folder of the palette section files (PL2A.SEC) in place of sections beside the exe; 0: none, every sprite in the game's own colours"),
     ROW("MVC2_SECTION_COLOURS", PATH, VALUE, HOST, TS, "a file that colours palette sections, a line each: <id hex> <colour 0-5 or *> <section> <slot>=<ARGB4444 hex> ..."),
     ROW("MVC2_PAINTINGS", PATH, VALUE, HOST, TS, "the folder of the packed paintings and shouting drawings (PL2A.PNT, PL2AS.PNT, GLOW.PNT) in place of paintings beside the exe; 0: none, the game's own pictures of the fighters"),
+    ROW("MVC2_SELECT_LAYOUT", LIST, VALUE, HOST, TS, "how the cursors move over the select screen: n, or n,n for the two players; 0 the game's grid, 1 Ribbon, 2 Globe, 3 Spread, 4 Reels. In netplay each machine sends its own side's. The screen drawn is player 1's (2's where his is 0), or mvc2.cfg's select_screen where that is set. Unset: mvc2.cfg's select_screen, and in a test run the game's grid"),
+    ROW("MVC2_SELECT_THEME", STR, VALUE, HOST, TS, "the new select screens' theme, over mvc2.cfg's select_theme: auto (as the life bars), chrome, panel or jazz"),
     ROW("MVC2_TEX_SKIP", BOOL, NUMON, HOST, 0, "textures not wanted are skipped; the word 0 turns it off"),
     ROW("MVC2_TEX_KEEP_FREED", BOOL, NOT0, HOST, 0, "freed textures kept; on when set and not 0"),
     ROW("MVC2_TEX_LATER", BOOL, NUM, HOST, 0, "textures decoded later; on when not 0 (unset: the platform's choice)"),

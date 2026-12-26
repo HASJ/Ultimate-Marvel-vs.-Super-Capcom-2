@@ -178,3 +178,55 @@ int sprite_disp( PLAYER_WORK *w )
 	return n ;
 }
 #endif
+
+/* The select scene's six previews can ask for more than the 0x180 tiles a frame has: Doctor Doom's win pose alone takes
+   228 and Sentinel's taunt 118. What does not fit goes into a second run as long, the list's other half, whose textures
+   are those of the fight's sprite sets: the select has none, and every scene starts with all textures freed. */
+#define MORE_TEX	0x390
+#define MORE_TOP( top )	( MORE_TEX - 0x180 + ( ( top ) == 400 ? 0x180 : 0 ) )	/* where tile_load_top and tile_disp_top are for it */
+
+/* right after Texture_Init, whose list of textures (sprite_init) this loads again for the second run */
+void sprite_more_init( void )
+{
+	if( sprite_keep_flag ) return ;
+	nlSetCommonTextureOffset( MORE_TEX ) ;
+	nlSpriteLoadTexture( SYS_TEX_LIST, SYS_TEX ) ;
+	nlSetCommonTextureOffset( 0 ) ;
+}
+
+/* sprite_tex_set, in the second run where the first has no room; -1 when neither has */
+int sprite_more_set( PLAYER_WORK *w )
+{
+	SPR_TILE *p = tile_p ;
+	Sint32 cnt = tile_cnt ;
+	Uint32 top = tile_load_top ;
+	int n ;
+
+	n = sprite_tex_set( w ) ;
+	if( n >= 0 ) return n ;
+	tile_cnt = 0x180 + tile_more_cnt ;
+	tile_p = &tile_buff[tile_cnt] ;
+	tile_load_top = MORE_TOP( top ) ;
+	tile_more = 0x180 ;
+	n = sprite_tex_set( w ) ;
+	if( n >= 0 ) tile_more_cnt = n - 0x180 ;
+	tile_cnt = cnt ;
+	tile_p = p ;
+	tile_load_top = top ;
+	tile_more = 0 ;
+	return n ;
+}
+
+int sprite_more_disp( PLAYER_WORK *w )
+{
+	Uint32 top = tile_disp_top ;
+	int n ;
+
+	if( w->tile_top < 0x180 ) return sprite_disp( w ) ;
+	tile_disp_top = MORE_TOP( top ) ;
+	tile_more = 0x180 ;
+	n = sprite_disp( w ) ;
+	tile_disp_top = top ;
+	tile_more = 0 ;
+	return n ;
+}

@@ -12,12 +12,27 @@
 extern void *host_malloc( Uint32 size );
 #endif
 extern void col_set( void *col, int no, int cnt );
+#ifdef HOST_PORT
+/* sprite_host.c: the previews' tiles, with a second run of them for when the frame's are used up */
+extern void sprite_more_init( void );
+extern int sprite_more_set( PLAYER_WORK *w );
+extern int sprite_more_disp( PLAYER_WORK *w );
+#else
 extern int sprite_tex_set( PLAYER_WORK *w );
 extern int sprite_disp( PLAYER_WORK *w );
+#define sprite_more_init()
+#define sprite_more_set		sprite_tex_set
+#define sprite_more_disp	sprite_disp
+#endif
 extern void pl_char_set( PLAYER_WORK *pl_w, Uint8 group, Uint8 no );
 extern Sint8 pl_char_move( PLAYER_WORK *pl_w );
 static Uint8 char_bit_get( Uint32 *bit, Sint8 no );
 extern VEC3 sel_name_pic_pos[2];	/* sel_name.c: where each side's still picture stands */
+#ifdef MVC2_SELECT_LOOK
+extern Uint8 sel_look[2] ;	/* sel_look.c: each side's layout */
+extern void sel_look_init( void );
+extern void sel_look_step( PLAYER_WORK *tw, Uint8 side, Uint16 sw );
+#endif
 
 extern void disp_all( void );
 extern void stage_decide( void );
@@ -191,19 +206,23 @@ Sint32 def_team_tbl[2][3] = {
 } ;
 
 #if defined(HOST_PORT) && !defined(__3DS__)
-static Uint8 sel_preview_buf[2][0x160000];
-/* the file each side's buffer holds, plus 1 (0: none). GekkoNet's state leaves the buffer and this tag out (mod skip,
+static Uint8 sel_preview_buf[2][3][0x160000];
+/* the file each member's buffer holds, plus 1 (0: none). GekkoNet's state leaves the buffer and this tag out (mod skip,
    ports/port/naomi/state_mod.c) and puts back the rest, so after a rollback sel_preview_type and sel_preview_w name a
    file that the buffer may no longer hold: sel_preview_set loads it again when the tag says so */
-static Uint8 sel_preview_held[2];
+static Uint8 sel_preview_held[2][3];
 extern Sint32 gd_drv_req ;	/* system.c: the drive is busy; the again-load leaves it as the state has it */
 #else
 static Uint8 *sel_char_cache[64];
 #endif
-static PLAYER_WORK sel_preview_w[2];
-static Sint8 sel_preview_type[2] = { -1, -1 };
-static Sint8 sel_preview_col[2] = { -1, -1 };
-static Uint8 sel_preview_active[2] = { 0, 0 };
+/* a live preview for each side's member, whatever the select screen: the classic one draws only that of the member being
+   chosen, the new ones (sel_look.c) all, but the game's state must not tell them apart */
+static PLAYER_WORK sel_preview_w[2][3];
+static Sint8 sel_preview_type[2][3];	/* the character loaded, -1 none */
+static Sint8 sel_preview_col[2][3];		/* and the colour */
+static Uint8 sel_preview_active[2][3];	/* 1 up, 2 and the frame's tiles were enough for it */
+static Uint8 sel_preview_cur[2];		/* the one the classic screen shows: its member plus 1, 0 none */
+static Uint8 sel_preview_at[2][3];		/* each member's place in the arrays above: a pick taken back trades two */
 
 /* what a confirmed member's preview plays: the taunt, then a win pose picked at random, which loops */
 #define SEL_POSE_IDLE	0	/* not confirmed: standing */
@@ -211,20 +230,34 @@ static Uint8 sel_preview_active[2] = { 0, 0 };
 #define SEL_POSE_WIN	2
 #define SEL_POSE_DONE	3	/* confirmed with nothing more to play: standing */
 #define SEL_POSE_TAUNT_MAX	240	/* frames; a taunt that never reports its end gives way to the win pose */
-static Uint8 sel_pose_phase[2] = { SEL_POSE_IDLE, SEL_POSE_IDLE };
-static Uint16 sel_pose_timer[2];
-static Uint32 sel_pose_seed;
+static Uint8 sel_pose_phase[2][3];
+static Uint16 sel_pose_timer[2][3];
+static Uint8 sel_pose_full[2];		/* the side's team is whole and all three pose */
+static Uint32 sel_pose_seed[2];		/* for the previews the classic screen shows, and for the rest, which leave its picks alone */
 
-static Uint8 *sel_preview_load( Uint8 side, Uint8 type )
+/* the scene starts with no preview loaded */
+static void sel_preview_init( void )
+{
+	Uint8 i ;
+
+	memset( sel_preview_type, -1, sizeof( sel_preview_type ) ) ;
+	memset( sel_preview_col, -1, sizeof( sel_preview_col ) ) ;
+	memset( sel_preview_active, 0, sizeof( sel_preview_active ) ) ;
+	sel_preview_cur[0] = sel_preview_cur[1] = 0 ;
+	sel_pose_full[0] = sel_pose_full[1] = 0 ;
+	for( i = 0 ; i < 6 ; i ++ ) sel_preview_at[i & 1][i >> 1] = i >> 1 ;
+}
+
+static Uint8 *sel_preview_load( Uint8 side, Uint8 at, Uint8 type )
 {
 	Uint8 *buf ;
 #ifndef TARGET_DC
 	Sint16 *src ;
 #endif
 
-	if( type >= 64 || side >= 2 ) return NULL ;
+	if( type >= 64 || side >= 2 || at >= 3 ) return NULL ;
 #if defined(HOST_PORT) && !defined(__3DS__)
-	buf = sel_preview_buf[side] ;
+	buf = sel_preview_buf[side][at] ;
 #else
 	if( sel_char_cache[type] ) return sel_char_cache[type] ;
 	buf = ( Uint8 * )host_malloc( 0x160000 ) ;
@@ -238,25 +271,27 @@ static Uint8 *sel_preview_load( Uint8 side, Uint8 type )
 	Meltw( src, ( Uint16 * )( buf + 0x130000 ) ) ;
 #endif
 #if defined(HOST_PORT) && !defined(__3DS__)
-	sel_preview_held[side] = ( Uint8 )( type + 1 ) ;
+	sel_preview_held[side][at] = ( Uint8 )( type + 1 ) ;
 #else
 	sel_char_cache[type] = buf ;
 #endif
 	return buf ;
 }
 
-static void sel_preview_set( Uint8 side, Sint8 type, Sint8 color )
+static void sel_preview_set( Uint8 side, Uint8 no, Sint8 type, Sint8 color )
 {
 	Uint8 *buf ;
 	PLAYER_WORK *w ;
+	Uint8 at ;
 #ifndef TARGET_DC
 	Uint8 *chr ;
 #endif
 
-	if( type < 0 || type >= 64 || side >= 2 ) return ;
-	w = &sel_preview_w[side] ;
-	if( sel_preview_type[side] != type ){
-		buf = sel_preview_load( side, ( Uint8 )type ) ;
+	if( type < 0 || type >= 64 || side >= 2 || no >= 3 ) return ;
+	at = sel_preview_at[side][no] ;
+	w = &sel_preview_w[side][at] ;
+	if( sel_preview_type[side][at] != type ){
+		buf = sel_preview_load( side, at, ( Uint8 )type ) ;
 		if( !buf ) return ;
 		memset( w, 0, sizeof( PLAYER_WORK ) ) ;
 		w->pl_index = side ;
@@ -267,7 +302,6 @@ static void sel_preview_set( Uint8 side, Sint8 type, Sint8 color )
 		w->spr_adrs = SEL_FILE_PART( buf, 1 ) ;
 		w->col_adrs = SEL_FILE_PART( buf, 2 ) ;
 		w->col_flag = 1 ;
-		w->col_no = 16 + side * 8 ;
 		w->char_ofs = ( type == 0x34 ) ? 0x200 : 0x100 ;
 #ifdef TARGET_DC
 		w->char_adrs = SEL_FILE_PART( buf, 5 ) ;
@@ -279,116 +313,201 @@ static void sel_preview_set( Uint8 side, Sint8 type, Sint8 color )
 #endif
 		pl_char_set( w, Char_Stand, 0 ) ;
 		w->cg_se = 0 ;
-		sel_pose_phase[side] = SEL_POSE_IDLE ;
-		sel_preview_type[side] = type ;
-		sel_preview_col[side] = -1 ;
+		sel_pose_phase[side][at] = SEL_POSE_IDLE ;
+		sel_preview_type[side][at] = type ;
+		sel_preview_col[side][at] = -1 ;
 	}
 #if defined(HOST_PORT) && !defined(__3DS__)
-	else if( sel_preview_held[side] != ( Uint8 )( type + 1 ) ){
+	else if( sel_preview_held[side][at] != ( Uint8 )( type + 1 ) ){
 		/* a rollback put back the type and the work, not the file (sel_preview_held): the buffer reads the same again.
 		   That is not a game event (the first run did not load here), so what a load leaves in the game's state is put
 		   back: gd_drv_req, which file_read sets and clears and gd_door_ck then polls */
 		Sint32 req = gd_drv_req ;
-		Uint8 *again = sel_preview_load( side, ( Uint8 )type ) ;
+		Uint8 *again = sel_preview_load( side, at, ( Uint8 )type ) ;
 		gd_drv_req = req ;
 		if( !again ) return ;
 	}
 #endif
-	if( sel_preview_col[side] != color ){
+	if( sel_preview_col[side][at] != color ){
 		w->load_color = color ;
+		w->col_no = 16 + ( no * 2 + side ) * 8 ;	/* the lines the member has in the fight (col_no_tbl) */
 		col_set( ( Uint16 * )w->col_adrs + color * 0x80, w->col_no, 8 ) ;
-		sel_preview_col[side] = color ;
+		sel_preview_col[side][at] = color ;
 	}
-	sel_preview_active[side] = 1 ;
+	sel_preview_active[side][at] = 1 ;
 }
 
-/* the side's live preview is up */
+/* the classic screen shows a live preview of the side */
 Uint8 sel_preview_shown( Uint8 side )
 {
-	return side < 2 && sel_preview_active[side] ;
+	return side < 2 && sel_preview_cur[side] ;
 }
 
-/* 0 to n - 1; its own generator, so the fights' random numbers are not touched */
-static Uint8 sel_pose_rand( Uint8 n )
+/* any preview is up, shown or not */
+Uint8 sel_preview_any( void )
 {
-	sel_pose_seed += ( Uint32 )Sys->game_timer0 * 2654435761u + 1 ;
-	if( !sel_pose_seed ) sel_pose_seed = 1 ;
-	sel_pose_seed ^= sel_pose_seed << 13 ;
-	sel_pose_seed ^= sel_pose_seed >> 17 ;
-	sel_pose_seed ^= sel_pose_seed << 5 ;
-	return ( Uint8 )( ( sel_pose_seed >> 8 ) % n ) ;
+	Uint8 i ;
+
+	for( i = 0 ; i < 6 ; i ++ ) if( sel_preview_active[i & 1][i >> 1] ) return 1 ;
+	return 0 ;
+}
+
+/* 0 to n - 1; its own generators, so the fights' random numbers are not touched */
+static Uint8 sel_pose_rand( Uint8 n, Uint32 *seed )
+{
+	*seed += ( Uint32 )Sys->game_timer0 * 2654435761u + 1 ;
+	if( !*seed ) *seed = 1 ;
+	*seed ^= *seed << 13 ;
+	*seed ^= *seed >> 17 ;
+	*seed ^= *seed << 5 ;
+	return ( Uint8 )( ( *seed >> 8 ) % n ) ;
 }
 
 /* the confirmed character's win pose, picked from its list */
-static void sel_pose_win_set( Uint8 side, const SEL_POSE *p )
+static void sel_pose_win_set( Uint8 side, Uint8 at, const SEL_POSE *p, Uint32 *seed )
 {
-	sel_pose_phase[side] = SEL_POSE_WIN ;
-	pl_char_set( &sel_preview_w[side], Char_Win, ( Uint8 )p->win[sel_pose_rand( p->win_cnt )] ) ;
+	sel_pose_phase[side][at] = SEL_POSE_WIN ;
+	pl_char_set( &sel_preview_w[side][at], Char_Win, ( Uint8 )p->win[sel_pose_rand( p->win_cnt, seed )] ) ;
 }
 
-/* a frame of the side's preview: standing, or once confirmed its taunt and then a win pose */
-static void sel_pose_move( Uint8 side, Uint8 confirmed )
+/* a frame of the member's preview: standing, or its taunt and then a win pose */
+static void sel_pose_move( Uint8 side, Uint8 at, Uint8 posing, Uint32 *seed )
 {
-	PLAYER_WORK *w = &sel_preview_w[side] ;
+	PLAYER_WORK *w = &sel_preview_w[side][at] ;
 	const SEL_POSE *p = sel_pose_get( ( Uint8 )w->load_type ) ;
 	Sint8 end ;
 
-	if( !confirmed || !p ){
-		if( sel_pose_phase[side] != SEL_POSE_IDLE ){
-			sel_pose_phase[side] = SEL_POSE_IDLE ;
+	if( !posing || !p ){
+		if( sel_pose_phase[side][at] != SEL_POSE_IDLE ){
+			sel_pose_phase[side][at] = SEL_POSE_IDLE ;
 			pl_char_set( w, Char_Stand, 0 ) ;
 		}
 		pl_char_move( w ) ;
 		return ;
 	}
-	if( sel_pose_phase[side] == SEL_POSE_IDLE ){
-		sel_pose_timer[side] = 0 ;
+	if( sel_pose_phase[side][at] == SEL_POSE_IDLE ){
+		sel_pose_timer[side][at] = 0 ;
 		if( p->taunt_grp != SEL_POSE_NONE ){
-			sel_pose_phase[side] = SEL_POSE_TAUNT ;
+			sel_pose_phase[side][at] = SEL_POSE_TAUNT ;
 			pl_char_set( w, ( Uint8 )p->taunt_grp, ( Uint8 )p->taunt_no ) ;
 			return ;
 		}
 		if( p->win_cnt ){
-			sel_pose_win_set( side, p ) ;
+			sel_pose_win_set( side, at, p, seed ) ;
 			return ;
 		}
-		sel_pose_phase[side] = SEL_POSE_DONE ;
+		sel_pose_phase[side][at] = SEL_POSE_DONE ;
 	}
 	end = pl_char_move( w ) ;
-	if( sel_pose_phase[side] != SEL_POSE_TAUNT ) return ;
-	if( end >= 0 && ++sel_pose_timer[side] < SEL_POSE_TAUNT_MAX ) return ;
+	if( sel_pose_phase[side][at] != SEL_POSE_TAUNT ) return ;
+	if( end >= 0 && ++sel_pose_timer[side][at] < SEL_POSE_TAUNT_MAX ) return ;
 	if( p->win_cnt ){
-		sel_pose_win_set( side, p ) ;
+		sel_pose_win_set( side, at, p, seed ) ;
 		return ;
 	}
-	sel_pose_phase[side] = SEL_POSE_DONE ;
+	sel_pose_phase[side][at] = SEL_POSE_DONE ;
 	pl_char_set( w, Char_Stand, 0 ) ;
+}
+
+/* the side's members whose previews are up, a bit each; and in cur the one the classic screen shows, plus 1 (0 none) */
+static Uint8 sel_preview_want( Uint8 side, Uint8 *cur )
+{
+	PLAYER_WORK *pw = &pl_work[side] ;
+	Uint8 pick = sel_w.pick_flag[side] & 7 ;
+
+	*cur = 0 ;
+	/* the computer's team, from when its faces come in; the last fight's enemy has none */
+	if( ( Sys->r_no_2 == 2 || Sys->r_no_3 == 5 ) && side == sel_w.cpu_side ) return Sys->r_no_4 >= 2 && Sys->stage_cnt != 7 ? pick : 0 ;
+	if( Sys->r_no_2 == 2 ) return Sys->r_no_4 >= 1 ? pick : 0 ;
+	if( !( ( Sys->new_side | Sys->play_side ) & ( 1 << side ) ) || Sys->r_no_3 < 3 || Sys->r_no_3 > 5 ) return 0 ;
+	if( Sys->r_no_3 == 5 ) return pick ;
+	if( pw->routine_0 >= 4 && pw->routine_0 <= 6 ){	/* after them timer1 is past the last member */
+		*cur = pw->timer1 + 1 ;
+		pick |= 1 << pw->timer1 ;
+	}
+	return Sys->r_no_3 == 4 || pw->routine_0 >= 4 ? pick : 0 ;
 }
 
 static void sel_preview_update( void )
 {
-	Uint8 side ;
+	Uint8 want[2], full ;
+	Uint8 side, no, at, i, load ;
 
 	for( side = 0 ; side < 2 ; side ++ ){
-		PLAYER_WORK *pw = &pl_work[side] ;
+		no = sel_preview_cur[side] ;
+		want[side] = sel_preview_want( side, &sel_preview_cur[side] ) ;
+		if( sel_preview_cur[side] && no > sel_preview_cur[side] ){
+			/* a pick taken back: the member goes on with the character under the cursor, whose preview is the later one's */
+			at = sel_preview_at[side][no - 1] ;
+			sel_preview_at[side][no - 1] = sel_preview_at[side][sel_preview_cur[side] - 1] ;
+			sel_preview_at[side][sel_preview_cur[side] - 1] = at ;
+			sel_preview_col[side][at] = -1 ;
+		}
+		/* the third assist chosen: all three start their poses together */
+		full = want[side] == 7 && sel_w.pick_flag[side] == 0x77 && ( Sys->r_no_3 != 3 || pl_work[side].routine_0 >= 7 ) ;
+		if( full && !sel_pose_full[side] ) for( no = 0 ; no < 3 ; no ++ ) sel_pose_phase[side][no] = SEL_POSE_IDLE ;
+		sel_pose_full[side] = full ;
+	}
+	load = 0 ;
+	/* first the two the classic screen shows, which can't be left without tiles by the others; those load one file a frame */
+	for( i = 0 ; i < 12 ; i ++ ){
 		PLAYER_WORK *cw ;
-		Sint8 col ;
+		Uint8 cur, pick ;
 
-		if( !( ( Sys->new_side | Sys->play_side ) & ( 1 << side ) ) || Sys->r_no_3 < 3 || Sys->r_no_3 > 4 || pw->routine_0 < 4 || pw->routine_0 >= 10 ){
-			sel_preview_active[side] = 0 ;
-			sel_pose_phase[side] = SEL_POSE_IDLE ;
+		side = i & 1 ;
+		no = i / 2 % 3 ;
+		at = sel_preview_at[side][no] ;
+		cur = sel_preview_cur[side] == no + 1 ;
+		if( cur != ( i < 6 ) ) continue ;
+		cw = &pl_work[no * 2 + side] ;
+		pick = sel_w.pick_flag[side] >> no & 1 ;
+		if( ( want[side] >> no & 1 ) && !cur && sel_preview_type[side][at] != cw->load_type ){
+			if( load ) want[side] &= ~( 1 << no ) ;
+			load = 1 ;
+		}
+		sel_preview_active[side][at] = 0 ;
+		if( want[side] >> no & 1 ) sel_preview_set( side, no, cw->load_type, pick ? cw->load_color : 0 ) ;
+		if( !sel_preview_active[side][at] ){
+			sel_pose_phase[side][at] = SEL_POSE_IDLE ;
 			continue ;
 		}
-		cw = &pl_work[pw->timer1 * 2 + side] ;
-		col = ( pw->routine_1 >= 2 ) ? cw->load_color : 0 ;
-		sel_preview_set( side, cw->load_type, col ) ;
-		if( sel_preview_active[side] ){
-			sel_pose_move( side, pw->routine_0 == 6 && pw->routine_1 >= 2 ) ;
-			sel_preview_w[side].cg_se = 0 ;
-			sprite_tex_set( &sel_preview_w[side] ) ;
-		}
+		sel_pose_move( side, at, sel_pose_full[side] || ( cur && pick ), &sel_pose_seed[!cur] ) ;
+		sel_preview_w[side][at].cg_se = 0 ;
+		if( sprite_more_set( &sel_preview_w[side][at] ) >= 0 ) sel_preview_active[side][at] = 2 ;
 	}
 }
+
+#ifdef MVC2_SELECT_LOOK
+/* the member's preview can be drawn; whether it poses, and its colour's palette lines */
+Uint8 sel_preview_drawn( Uint8 side, Uint8 no, Uint8 *posing, Uint16 **normal )
+{
+	Uint8 at = sel_preview_at[side][no] ;
+	PLAYER_WORK *w = &sel_preview_w[side][at] ;
+
+	if( sel_preview_active[side][at] != 2 ) return 0 ;
+	*posing = sel_pose_phase[side][at] == SEL_POSE_TAUNT || sel_pose_phase[side][at] == SEL_POSE_WIN ;
+	*normal = ( Uint16 * )w->col_adrs + w->load_color * 0x80 ;
+	return 1 ;
+}
+
+/* the member's preview, its feet at x and y; from a copy, so that what the classic screen's leaves in the work stands */
+void sel_preview_put( Uint8 side, Uint8 no, Float x, Float y, Float scale, Float z )
+{
+	PLAYER_WORK w = sel_preview_w[side][sel_preview_at[side][no]] ;
+
+	w.disp_x = x ;
+	w.disp_y = y ;
+	w.disp_z = z ;
+	w.disp_zm_x = w.disp_zm_y = scale ;
+	w.disp_ang = 0 ;
+	w.disp_flip = side ? 0 : 1 ;
+	w.disp_list = 0 ;
+	w.disp_ofs_x = 0 ;
+	w.disp_ofs_y = 0 ;
+	w.alpha = 0xff ;
+	sprite_more_disp( &w ) ;
+}
+#endif
 
 /* The still picture of sel_name.c is a quad of SEL_PIC_W by SEL_PIC_H units showing SEL_PIC_TEX texels of the
    pose each way; the preview takes its place, its depth and its scale, standing on the picture's feet. */
@@ -435,7 +554,7 @@ static Float sel_preview_project( const VEC3 *p, Float *sx, Float *sy )
 
 void sel_preview_disp( void )
 {
-	Uint8 side ;
+	Uint8 side, at ;
 
 	if( Sys->r_no_0 != 2 || Sys->r_no_1 != 1 || Sys->r_no_2 != 1 ) return ;
 	for( side = 0 ; side < 2 ; side ++ ){
@@ -443,8 +562,10 @@ void sel_preview_disp( void )
 		VEC3 foot, top ;
 		Float x, y, tx, ty, depth, dots ;
 
-		if( !sel_preview_active[side] ) continue ;
-		w = &sel_preview_w[side] ;
+		if( !sel_preview_cur[side] ) continue ;
+		at = sel_preview_at[side][sel_preview_cur[side] - 1] ;
+		if( !sel_preview_active[side][at] ) continue ;
+		w = &sel_preview_w[side][at] ;
 		foot = sel_name_pic_pos[side] ;
 		foot.y += SEL_PIC_FOOT_Y ;
 		depth = sel_preview_project( &foot, &x, &y ) ;
@@ -464,7 +585,7 @@ void sel_preview_disp( void )
 		w->disp_ofs_x = 0 ;
 		w->disp_ofs_y = 0 ;
 		w->alpha = 0xff ;
-		sprite_disp( w ) ;
+		sprite_more_disp( w ) ;
 	}
 }
 
@@ -576,14 +697,15 @@ static void sel_init( void )
 	if( !( Sys->play_side & 1 ) ) pl_data_no_init( 0 ) ;
 	if( !( Sys->play_side & 2 ) ) pl_data_no_init( 1 ) ;
 #endif
-	sel_preview_type[0] = sel_preview_type[1] = -1 ;
-	sel_preview_col[0] = sel_preview_col[1] = -1 ;
-	sel_preview_active[0] = sel_preview_active[1] = 0 ;
+	sel_preview_init() ;
+#ifdef MVC2_SELECT_LOOK
+	sel_look_init() ;
+#endif
 #if !(defined(HOST_PORT) && !defined(__3DS__))
 	{
 		int s, k ;
 		for( s = 0 ; s < 2 ; s ++ ){
-			for( k = 0 ; k < 3 ; k ++ ) sel_preview_load( ( Uint8 )s, ( Uint8 )def_team_tbl[s][k] ) ;
+			for( k = 0 ; k < 3 ; k ++ ) sel_preview_load( ( Uint8 )s, ( Uint8 )k, ( Uint8 )def_team_tbl[s][k] ) ;
 		}
 	}
 #endif
@@ -595,6 +717,7 @@ static void sel_init( void )
 	work_init() ;
 	Palette_Init() ;
 	Texture_Init() ;
+	sprite_more_init() ;
 #ifdef TARGET_DC
 	sel_w.stage_ex_cnt = vms_work.stage_ex_cnt ;
 #ifdef HOST_PORT
@@ -1289,6 +1412,12 @@ static void sel_pl_pick_char( PLAYER_WORK *pl_w )
 	}
 	if( sel_sw_on[pl_w->pl_index] & KEY_LEVER ){
 		na_req( pl_w->pl_index * 2 + 64 ) ;
+#ifdef MVC2_SELECT_LOOK
+		if( sel_look[pl_w->pl_index] ){
+			sel_look_step( sel_char_w, pl_w->pl_index, sel_sw_on[pl_w->pl_index] ) ;
+			sel_cursor_set( pl_w ) ;	/* the grid's cursor goes with it: a pick taken back reads it */
+		} else
+#endif
 		while( 1 ){
 			if( sel_sw_on[pl_w->pl_index] & KEY_LEFT ) sel_w.cur_col[pl_w->pl_index] -- ;
 			if( sel_sw_on[pl_w->pl_index] & KEY_RIGHT ) sel_w.cur_col[pl_w->pl_index] ++ ;
@@ -1980,6 +2109,7 @@ void sel_main( void )
 		Work_move( CHAIN_EF ) ;
 		Work_move( CHAIN_SHL ) ;
 	}
+	sel_preview_update() ;
 	SysTransSet( disp_all ) ;
 }
 
@@ -2003,9 +2133,11 @@ static void sel_main_init( void )
 	Sys->join_flag = 0 ;
 	Sys->heart_step = 0 ;
 	Sys->sel_done_flag = 0 ;
+	sel_preview_init() ;
 	work_init() ;
 	Palette_Init() ;
 	Texture_Init() ;
+	sprite_more_init() ;
 	sel_w.unk_0c = 0 ;
 	sel_w.cur_char[0] = sel_w.cur_char[1] = 0 ;
 	sel_w.pick_no[0] = sel_w.pick_no[1] = 0 ;
@@ -2172,14 +2304,12 @@ static void sel_main_fade( void )
 /*--------------------------------------------------------------*/
 static void sel_main_end( void )
 {
-	sel_preview_type[0] = sel_preview_type[1] = -1 ;
-	sel_preview_col[0] = sel_preview_col[1] = -1 ;
-	sel_preview_active[0] = sel_preview_active[1] = 0 ;
+	sel_preview_init() ;
 #if !(defined(HOST_PORT) && !defined(__3DS__))
 	{
 		int s, k ;
 		for( s = 0 ; s < 2 ; s ++ ){
-			for( k = 0 ; k < 3 ; k ++ ) sel_preview_load( ( Uint8 )s, ( Uint8 )def_team_tbl[s][k] ) ;
+			for( k = 0 ; k < 3 ; k ++ ) sel_preview_load( ( Uint8 )s, ( Uint8 )k, ( Uint8 )def_team_tbl[s][k] ) ;
 		}
 	}
 #endif

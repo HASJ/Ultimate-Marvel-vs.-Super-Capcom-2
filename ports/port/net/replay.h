@@ -68,7 +68,7 @@ typedef struct MVC2R_CHAPTER {
 typedef struct MVC2R_FILE {
     MVC2R_HEADER hdr;
     uint8_t carry[MVC2R_CARRY_MAX];     /* the game's carried state, given back after the canonical start ("MVC2RCS1") */
-    uint32_t carry_len;                 /* 0: none (netplay, training) */
+    uint32_t carry_len;                 /* 0: none (training, and netplay's first match before v4) */
     uint32_t* frames;       /* packed (p1_u16 | ((uint32_t)p2_u16 << 16)) per frame */
     uint32_t frame_cap;
     uint64_t* checksums;    /* savestate_game_hash() every checksum_interval frames */
