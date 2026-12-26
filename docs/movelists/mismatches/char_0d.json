@@ -208,14 +208,16 @@
       "st": "24",
       "act": "1",
       "rec": "59",
-      "hit": "KD",
+      "hit": "HKD",
       "blk": "-26",
-      "air": "KD",
+      "air": "HKD",
       "down": "OTG"
     },
     "deltas": {
       "act": null,
-      "blk": 10
+      "hit": null,
+      "blk": 10,
+      "air": null
     },
     "note": "st_from_hit",
     "code_timers": [

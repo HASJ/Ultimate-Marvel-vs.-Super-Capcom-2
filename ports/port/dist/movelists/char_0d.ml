@@ -36,6 +36,6 @@ MOVE	SPEC	Gamma Tornado (HP)	63214+HP	21	2	37	KD	-21	M	Calc:Blk
 MOVE	SPEC	Gamma Charge (upward) (LK)	[2]8+LK	4	16	38	Launch	-36	M	Calc:Hit/Blk
 MOVE	SPEC	Gamma Charge (upward) (HK)	[2]8+HK	4	32	57	Launch	-71	M	Calc:Hit/Blk
 MOVE	HYPER	Gamma Crush	214+PP	14	35	-	HKD	-48	M	
-MOVE	HYPER	Gamma Wave	236+PP	24	1	59	KD	-26	M	Projectile
+MOVE	HYPER	Gamma Wave	236+PP	24	1	59	HKD	-26	M	Projectile
 MOVE	HYPER	Gamma Quake	236+KK	7	14(5)	80	KD	+0	M	
 NOTE	Gamma Crush: recovery continues in a later state, so it is not listed

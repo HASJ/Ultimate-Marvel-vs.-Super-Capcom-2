@@ -127,10 +127,10 @@ Input `214+PP`, status OK.
 Harness note: st_from_hit,contact_cut,keep_act,keep_rec
 - code timer: `killerbee_init:2147 timer0 {'*': 32}`
 - code timer: `killerbee_init:2148 timer1 {'*': 0}`
-- code timer: `killerbee_dive:2281 timer1 {'*': 1}`
-- code timer: `killerbee_dive:2295 timer0 {'*': 16}`
-- code timer: `killerbee_catch:2496 timer1 {'*': 8}`
-- code timer: `killerbee_keep:2512 timer1 {'*': 24}`
+- code timer: `killerbee_dive:2284 timer1 {'*': 1}`
+- code timer: `killerbee_dive:2298 timer0 {'*': 16}`
+- code timer: `killerbee_catch:2499 timer1 {'*': 8}`
+- code timer: `killerbee_keep:2515 timer1 {'*': 24}`
 
 ## Cammy (24): Reverse Shaft Breaker `sp_shaft:*`
 
@@ -145,7 +145,7 @@ Input `214+KK`, status OK.
 | blk | -106 | -101 | +5 |
 | vs air | KD | HKD |  |
 | vs downed | OTG | OTG |  |
-- code timer: `shaft_up:2823 timer0 {'*': 0}`
+- code timer: `shaft_up:2826 timer0 {'*': 0}`
 
 ## Cammy (24): Killer Bee Assault (air) `sp_killerbee_air:*`
 
@@ -162,7 +162,7 @@ Input `air 214+PP`, status OK.
 Harness note: st_from_hit,contact_cut,keep_act,keep_rec
 - code timer: `killerbee_init:2147 timer0 {'*': 32}`
 - code timer: `killerbee_init:2148 timer1 {'*': 0}`
-- code timer: `killerbee_dive:2281 timer1 {'*': 1}`
-- code timer: `killerbee_dive:2295 timer0 {'*': 16}`
-- code timer: `killerbee_catch:2496 timer1 {'*': 8}`
-- code timer: `killerbee_keep:2512 timer1 {'*': 24}`
+- code timer: `killerbee_dive:2284 timer1 {'*': 1}`
+- code timer: `killerbee_dive:2298 timer0 {'*': 16}`
+- code timer: `killerbee_catch:2499 timer1 {'*': 8}`
+- code timer: `killerbee_keep:2515 timer1 {'*': 24}`

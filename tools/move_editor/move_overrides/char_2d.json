@@ -1,5 +1,10 @@
 {
   "full_page": true,
+  "assists": {
+    "alpha": {"thc": "Hyper Mystic Smash"},
+    "beta": {"thc": "Hyper Mystic Smash"},
+    "gamma": {"thc": "Hyper Mystic Ray"}
+  },
   "traits": [
     "Mystic Stare ([4]6+P) and Mystic Smash ([4]6+K) are charge moves; only one Stare eye can be out at a time, and Smash homes in on the nearest enemy. Stare with LP+HP sends the eyes on to the edge of the screen.",
     "Devitalization (63214+K) is a grab: he rises carrying the opponent, throws them, and the opponent falls.",
