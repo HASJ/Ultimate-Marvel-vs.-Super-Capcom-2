@@ -197,6 +197,9 @@ RrMachine *rr_machine_new(const StrMap *funcs, const StrMap *tables, const StrMa
         /* Only reviewed fields in the character's main routine. Do not
          * treat unknown locals/pointers or subsequent effects as zero. */
         if (data->char_id == 0x03) {
+            /* Silhouette Blade: its pillars last while she lives (shl03_02_move, src/shl03_02.c) */
+            if (opts.has_sp_type && opts.sp_type == 9)
+                calc_map_set(fighter->fields, calc_sym("vital_new"), calc_int(ENGINE_VITAL_MAX));
             calc_map_set(fighter->local, calc_sym("col_timer"), calc_int(0));
             calc_map_set(fighter->local, calc_sym("dash_ef_flag"), calc_int(0));
             calc_map_set(fighter->local, calc_sym("dash_flag"), calc_int(0));

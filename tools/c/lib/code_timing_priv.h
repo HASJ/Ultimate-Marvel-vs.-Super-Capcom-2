@@ -152,9 +152,9 @@ typedef struct CtState {
 /* A list of states: each element holds one reference. */
 typedef VEC(CtState *) CtStates;
 
-/* _Out: fall through, break, return. */
+/* _Out: fall through, break, return, continue. */
 typedef struct CtOut {
-    CtStates fall, brk, ret;
+    CtStates fall, brk, ret, cont;
 } CtOut;
 
 /* _Frame. */

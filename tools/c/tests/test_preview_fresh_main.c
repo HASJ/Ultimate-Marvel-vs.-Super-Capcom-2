@@ -952,7 +952,7 @@ static void test_entry_and_input_context(void)
         {0x0c,"Specials","Web Swing (LK)",66,1},
         {0x0c,"Specials","Web Swing (HK)",72,1},
         {0x0c,"Assists","Web Swing (H)",72,1},
-        {0x1e,"Hypers","Shun Goku Satsu",77,1},
+        {0x1e,"Hypers","Shun Goku Satsu",66,1},
         {0x22,"Hypers","Shun Goku Satsu",92,1},
         {0x1f,"Hypers","Apple for You",182,1},
         {0x07,"Assists","Berserker Barrage (H)",65,1},

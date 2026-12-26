@@ -459,6 +459,7 @@ static void out_drop(CtOut *o)
     sl_drop(&o->fall);
     sl_drop(&o->brk);
     sl_drop(&o->ret);
+    sl_drop(&o->cont);
 }
 
 /* ---- _Interp.__init__ and the frame ---- */
@@ -846,7 +847,7 @@ static CtStates *pending_pop(CtInterp *it, const char *label)
 
 static CtStatus ct_interp_run_seq(CtInterp *it, CtNode *const *items, size_t nitems, const CtStates *states, const CtFrame *fr, CtOut *out)
 {
-    CtStates fall = sl_dup(states), brk = {0}, ret = {0}, again = {0};
+    CtStates fall = sl_dup(states), brk = {0}, ret = {0}, cont = {0}, again = {0};
     StrMap labels;
     CtStatus st = CT_OK;
     memset(out, 0, sizeof *out);
@@ -872,6 +873,7 @@ static CtStatus ct_interp_run_seq(CtInterp *it, CtNode *const *items, size_t nit
             fall = o.fall;
             sl_move(&brk, &o.brk);
             sl_move(&ret, &o.ret);
+            sl_move(&cont, &o.cont);
         }
         while (smap_next(&labels, &li, &k, &v))
             if (v.i <= (int64_t)i && smap_get(&it->pending, k, NULL)) strlist_push(&names, k);
@@ -898,6 +900,7 @@ static CtStatus ct_interp_run_seq(CtInterp *it, CtNode *const *items, size_t nit
                     sl_move(&again, &o.fall);
                     sl_move(&brk, &o.brk);
                     sl_move(&ret, &o.ret);
+                    sl_move(&cont, &o.cont);
                 }
             }
             ct_states_free(it, &fresh);
@@ -910,17 +913,20 @@ static CtStatus ct_interp_run_seq(CtInterp *it, CtNode *const *items, size_t nit
         st = ct_interp_uniq(it, &fall);
         if (st == CT_OK) st = ct_interp_uniq(it, &brk);
         if (st == CT_OK) st = ct_interp_uniq(it, &ret);
+        if (st == CT_OK) st = ct_interp_uniq(it, &cont);
     }
     if (st != CT_OK) {
         sl_drop(&fall);
         sl_drop(&brk);
         sl_drop(&ret);
+        sl_drop(&cont);
         sl_drop(&again);
         return st;
     }
     out->fall = fall;
     out->brk = brk;
     out->ret = ret;
+    out->cont = cont;
     return CT_OK;
 }
 
@@ -992,10 +998,11 @@ static CtStatus run_if(CtInterp *it, const CtNode *n, const CtStates *states, co
     sl_move(&o1.fall, &o2.fall);
     sl_move(&o1.brk, &o2.brk);
     sl_move(&o1.ret, &o2.ret);
-    keep_cond = o1.brk.n || o1.ret.n;
+    sl_move(&o1.cont, &o2.cont);
+    keep_cond = o1.brk.n || o1.ret.n || o1.cont.n;
     {
-        CtStates *groups[3] = {&o1.fall, &o1.brk, &o1.ret};
-        for (int g = 0; g < 3; g++)
+        CtStates *groups[4] = {&o1.fall, &o1.brk, &o1.ret, &o1.cont};
+        for (int g = 0; g < 4; g++)
             for (size_t i = 0; i < groups[g]->n; i++) {
                 CtState *s = groups[g]->v[i];
                 s->ended = outer_ended;
@@ -1008,6 +1015,7 @@ static CtStatus run_if(CtInterp *it, const CtNode *n, const CtStates *states, co
     st = ct_interp_uniq(it, &o1.fall);
     if (st == CT_OK) st = ct_interp_uniq(it, &o1.brk);
     if (st == CT_OK) st = ct_interp_uniq(it, &o1.ret);
+    if (st == CT_OK) st = ct_interp_uniq(it, &o1.cont);
     if (st != CT_OK) goto fail;
     *out = o1;
     ct_states_free(it, &sts);
@@ -1074,7 +1082,8 @@ static CtStatus ct_interp_run(CtInterp *it, const CtNode *n, const CtStates *sta
         out->brk = sl_dup(states);
         return CT_OK;
     case CTK_CONTINUE:
-        return ct_unsupported("continue");
+        out->cont = sl_dup(states);
+        return CT_OK;
     case CTK_IF:
         return run_if(it, n, states, fr, out);
     case CTK_WHILE:
@@ -1173,6 +1182,7 @@ static CtStatus ct_interp_loop_passes(CtInterp *it, const CtNode *n, const CtSta
             if (st != CT_OK) break;
             sl_move(&leave, &o.brk);
             sl_move(&ret, &o.ret);
+            sl_move(&o.fall, &o.cont);
             st = ct_interp_effects(it, text, &o.fall, fr, n->line, true, &f2, &cond);
             ct_states_free(it, &o.fall);
             if (st != CT_OK) break;
@@ -1201,6 +1211,7 @@ static CtStatus ct_interp_loop_passes(CtInterp *it, const CtNode *n, const CtSta
                 ct_states_free(it, &yes);
                 if (st != CT_OK) break;
                 f = o.fall;
+                sl_move(&f, &o.cont); /* a continue goes on with the step */
                 sl_move(&leave, &o.brk);
                 sl_move(&ret, &o.ret);
             } else {
@@ -1244,7 +1255,7 @@ typedef struct SwEntry {
 
 static CtStatus ct_interp_run_switch(CtInterp *it, const CtNode *n, const CtStates *states0, const CtFrame *fr, CtOut *out)
 {
-    CtStates states, fall = {0}, ret = {0};
+    CtStates states, fall = {0}, ret = {0}, cont = {0};
     char *text;
     CtNode *const *items;
     size_t nitems;
@@ -1344,6 +1355,7 @@ static CtStatus ct_interp_run_switch(CtInterp *it, const CtNode *n, const CtStat
                 sl_move(&fall, &o.fall);
                 sl_move(&fall, &o.brk);
                 sl_move(&ret, &o.ret);
+                sl_move(&cont, &o.cont);
             }
         }
         VEC_FREE(&entries);
@@ -1353,8 +1365,9 @@ static CtStatus ct_interp_run_switch(CtInterp *it, const CtNode *n, const CtStat
     VEC_FREE(&labels);
     free(text);
     if (st == CT_OK) {
-        bool any_ret = ret.n > 0;
+        bool any_ret = ret.n > 0 || cont.n > 0;
         st = ct_interp_uniq(it, &fall);
+        if (st == CT_OK) st = ct_interp_uniq(it, &cont);
         if (st == CT_OK) st = ct_interp_uniq(it, &ret);
         if (st == CT_OK && !any_ret) {
             for (size_t i = 0; i < fall.n; i++) {
@@ -1367,11 +1380,13 @@ static CtStatus ct_interp_run_switch(CtInterp *it, const CtNode *n, const CtStat
         sl_drop(&states);
         sl_drop(&fall);
         sl_drop(&ret);
+        sl_drop(&cont);
         return st;
     }
     ct_states_free(it, &states);
     out->fall = fall;
     out->ret = ret;
+    out->cont = cont;
     return CT_OK;
 }
 
@@ -2270,6 +2285,7 @@ static CtStatus ct_interp_call_func(CtInterp *it, const char *name, const StrLis
     res = o.fall;
     sl_move(&res, &o.ret);
     ct_states_free(it, &o.brk);
+    ct_states_free(it, &o.cont);
     for (size_t i = 0; i < res.n; i++) env_del_prefix(res.v[i], prefix);
     st = ct_interp_uniq(it, &res);
     if (st != CT_OK) {
@@ -2413,6 +2429,7 @@ CtStatus ct_interp_run_entry(CtInterp *it, const char *name, CtState *state, CtS
     res = o.fall;
     sl_move(&res, &o.ret);
     ct_states_free(it, &o.brk);
+    ct_states_free(it, &o.cont);
     st = ct_interp_uniq(it, &res);
     if (st == CT_OK && !it->mark) {
         for (size_t i = 0; i < res.n; i++)

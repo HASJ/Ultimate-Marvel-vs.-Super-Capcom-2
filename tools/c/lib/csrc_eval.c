@@ -4,9 +4,8 @@
  * EvErr.msg) and 2 for another Python exception (its name in EvErr.err). c_eval's `||`/`&&` fallback catches Unknown only.
  *
  * Quirks kept from the Python:
- *   - The binary operators build a dict of every operator's result before they pick one, so `a << b` and `a >> b` run for
- *     every operator but `&&` and `||`: a negative `b` raises ValueError whatever the operator is. The division by zero
- *     check comes first (Unknown "div0").
+ *   - A shift by a negative number raises ValueError. (The Python raised it for a negative right side of every operator
+ *     but `&&` and `||`, which stopped the catalog on a plain `x * -1`; this one does not.)
  *   - `/` is int(a / b) on floats, `%` floors, `~v` is -v - 1.
  *   - A table entry is evaluated with c_eval on the same env, so a table that names itself recurses without end in Python
  *     (RecursionError); here the nesting depth is limited to CSRC_MAX_DEPTH and the program stops.
@@ -409,7 +408,7 @@ static int ev(const Node *n, const CEnv *env, EvErr *e, int64_t *out)
     st = ev(n->b, env, e, &b);
     if (st) return st;
     if ((n->op == OP_DIV || n->op == OP_MOD) && b == 0) return unknown(e, "div0");
-    if (b < 0) return raise_err(e, "ValueError"); /* the dict's `a << b` and `a >> b` entries */
+    if (b < 0 && (n->op == OP_SHL || n->op == OP_SHR)) return raise_err(e, "ValueError");
     switch (n->op) {
     case OP_OR: *out = a | b; break;
     case OP_XOR: *out = a ^ b; break;
