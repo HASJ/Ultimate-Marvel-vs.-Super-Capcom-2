@@ -877,7 +877,8 @@ static bool add_shared(Taker *k, const BuildInputs *built)
         if (test_files_match("*.dll", files.v[i], true)) ok = add_installed(k, files.v[i]);
     strlist_free(&files);
     if (ok && test_files_state(disc) == TEST_FILES_NONE) {
-        stale(k, BUILD_GAME, "there is no %s/disc: put the game's data there and install", TEST_DIST);
+        stale(k, BUILD_GAME, "there is no %s/disc: put the game's data there and install (in a new worktree ports/tools/worktree_build.ps1 does both)",
+              TEST_DIST);
     } else if (ok) {
         ok = test_files_walk(disc, &files) || fail(k, "%s/disc cannot be listed", TEST_DIST);
         for (size_t i = 0; ok && i < files.n; i++) {
