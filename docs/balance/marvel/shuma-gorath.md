@@ -42,6 +42,8 @@
     - On frame 22 he closes his eye, the rays go out and the aim stays where it is, 10 frames before the shot (`sniper_lock`)
     - Shuma calls "Mystic Sniper!" from the first frame, so that "Sniper" falls on the shot (voice 26 in `sniper_nml`, `sniper_move`, `src/s_pl2d.c`). A hit or a throw cuts the call short, as it does his other calls
   - The shot is one straight beam, wider than Mystic Ray's (`PL2D_SNIPER_RADIUS` 22, against 12), at the middle of the opponent's body, at any angle (`sniper_aim`, `sniper_ray_move`). His pose goes from 45 degrees down to straight up; past that only the beam turns
+    - Fired downwards from the air, by either Sniper, his whole body turns with the aim, down to straight below him: the eye looks along the beam and the tentacles rise behind it (`sniper_tilt_set`, `src/s_pl2d.c`). He is upright again before he can move
+    - The beam opens round from the pupil to its full width, as Mystic Ray's and Hyper Mystic Ray's do (`ray_beam`, `ray_root_glow`, `src/disp.c`). This is the drawing only: what it hits is unchanged
     - It stays out for 14 frames and hits once for 20 base damage. It can be blocked, and it hits an opponent who lies on the floor
     - A standing, crouching, walking or dashing opponent is hit. A jump begun around the blink gets over it
     - It does not set off stuck Mystic Stare eyes, whose explosion would take its bounce; they keep their fuse

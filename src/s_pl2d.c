@@ -473,7 +473,8 @@ static int dive_hit_ck( PLAYER_WORK *pl_w )
 /*			where no move can start: a release waits there		*/
 /*			for the bounce. The limit of one a normal jump		*/
 /*			holds: after a Sniper or a Smash he has no normal	*/
-/*			left to dive with									*/
+/*			left to dive with. A super jump's two count on		*/
+/*			through the dive (sniper_cnt)						*/
 /*==============================================================*/
 static void dive_sniper_ck( PLAYER_WORK *pl_w )
 {
@@ -638,6 +639,7 @@ static void power_color( PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw );
 static void catch_color( PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw );
 static void dive_color( PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw );
 static void punch_color( PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw );
+static int sniper_step( PLAYER_WORK *pl );
 static void smash_drag_ck( PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw );
 static void sniper_color( PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw );
 
@@ -653,6 +655,11 @@ void pl2d_main( PLAYER_WORK *pl_w )
 	punch_color( pl_w, lw ) ;
 	smash_drag_ck( pl_w, lw ) ;
 	if( pl_w->pl_stance != STANCE_AIR ) lw->sniper_cnt = pl_w->jump_com_cnt = 0 ;	/* a Sniper out of a ground Smash's flight counts one too, and no jump comes to clear it */
+	if( lw->sniper_tilt && !sniper_step( pl_w ) ){	/* cut short: upright at once */
+		pl_w->rot[2] = 0 ;
+		pl_w->rot_ofs_x = pl_w->rot_ofs_y = 0.0f ;
+		lw->sniper_tilt = 0 ;
+	}
 	sniper_color( pl_w, lw ) ;
 }
 
@@ -1974,6 +1981,7 @@ static void sp_hray( PLAYER_WORK *pl )
 #define SNIPER_FAN		0x2c00	/* the rays' spread at first, to each side of the aim (62 degrees), and as they go out */
 #define SNIPER_FAN_END	0x0200
 #define SNIPER_TURN		4	/* poses he turns through in a frame, at most */
+#define SNIPER_POSE_0	12	/* the pose that looks straight ahead */
 #define SNIPER_LEVEL	0x1000	/* up to 22.5 degrees over or under level the shot bounces the opponent off the wall */
 #define SNIPER_BODY		45.0f	/* the middle of his body, in dots */
 #define SNIPER_TINT		16	/* the steps of the eye's colour */
@@ -2041,13 +2049,14 @@ static void sniper_target( PLAYER_WORK *em, Float *x, Float *y )
 	if( n ) *y = em->pos.y + DOT_Y( ( lo + hi ) / 2.0f * em->scale.y ) ;
 }
 
-/* The pupil's place in an aiming pose: 38 dots from the pivot (26, 68), as in ray_move */
+/* The pupil's place in an aiming pose: 38 dots from the pivot (26, 68), as in ray_move. Turned in the air
+   (sniper_tilt_set) it goes round on the screen, where a dot across is shorter than one down */
 static void sniper_eye( PLAYER_WORK *pl, int pose, Float *x, Float *y )
 {
 	int ang = ( pose - 12 ) * 0x2000 / 12 ;
 
 	*x = pl->pos.x + ( pl->disp_dir ? 1 : -1 ) * DOT_X( 26 + 38 * nlCos( ang ) ) ;
-	*y = pl->pos.y + DOT_Y( 68 + 38 * nlSin( ang ) ) ;
+	*y = pl->pos.y + DOT_Y( 68 ) + ( pl->pl_stance == STANCE_AIR && pose < SNIPER_POSE_0 ? DOT_X( 38 * nlSin( ang ) ) : DOT_Y( 38 * nlSin( ang ) ) ) ;
 }
 
 /* and in the windup's second and third poses, where it is still on its way there */
@@ -2057,6 +2066,31 @@ static void sniper_windup_eye( PLAYER_WORK *pl, Float *x, Float *y )
 
 	*x = pl->pos.x + ( pl->disp_dir ? 1 : -1 ) * DOT_X( n ? 49.0f : 44.0f ) ;
 	*y = pl->pos.y + DOT_Y( n ? 45.0f : 52.0f ) ;
+}
+
+/*==============================================================*/
+/*			His body for the aim. On the ground his feet stay	*/
+/*			where they are and the art goes down to 45 degrees.	*/
+/*			In the air a shot downwards turns all of him, in	*/
+/*			the pose that looks ahead, about the art's pivot:	*/
+/*			the eye looks along the beam and the tentacles go	*/
+/*			up behind it. The blink of a level shot is drawn	*/
+/*			in that pose too									*/
+/*==============================================================*/
+static void sniper_tilt_set( PLAYER_WORK *pl, PL2D_LOCAL_W *lw )
+{
+	int n = pl->pl_stance == STANCE_AIR && lw->sniper_pose < SNIPER_POSE_0 ? SNIPER_POSE_0 - lw->sniper_pose : 0 ;
+
+	pl->rot[2] = n * 0x2000 / 12 ;
+	pl->rot_ofs_x = n ? -26.0f : 0.0f ;
+	pl->rot_ofs_y = n ? -68.0f : 0.0f ;
+	lw->sniper_tilt = n ;
+}
+
+static void sniper_pose_set( PLAYER_WORK *pl, PL2D_LOCAL_W *lw )
+{
+	sniper_tilt_set( pl, lw ) ;
+	pl_char_set2( pl, Char_Special, 21, 3 + lw->sniper_pose + lw->sniper_tilt ) ;
 }
 
 /* The angle from (x, y) to the target, over 0x4000 for one behind */
@@ -2074,13 +2108,13 @@ static int sniper_angle( PLAYER_WORK *pl, Float x, Float y, Float tx, Float ty )
 static void sniper_aim( PLAYER_WORK *pl, PL2D_LOCAL_W *lw, int turn )
 {
 	Float x, y, tx, ty ;
-	int ang, pose ;
+	int ang, pose, low = pl->pl_stance == STANCE_AIR ? -12 : 0 ;
 
 	pl_dir_set( pl ) ;
 	sniper_target( pl->target_w, &tx, &ty ) ;
 	ang = sniper_angle( pl, pl->pos.x + ( pl->disp_dir ? 1 : -1 ) * DOT_X( 26.0f ), pl->pos.y + DOT_Y( 68.0f ), tx, ty ) ;
 	pose = ( ang + 0x2000 + 0x155 ) * 36 / 0x6000 ;
-	if( pose < 0 ) pose = 0 ;
+	if( pose < low ) pose = low ;
 	if( pose > 36 ) pose = 36 ;
 	if( pose > lw->sniper_pose + turn ) pose = lw->sniper_pose + turn ;
 	if( pose < lw->sniper_pose - turn ) pose = lw->sniper_pose - turn ;
@@ -2130,7 +2164,7 @@ static void sniper_ray_move( PLAYER_WORK *ew )
 	if( ew->routine_2 == PL2D_SNIPER_GATHER && now == 2 ){
 		if( SNIPER_DATA_OF( pl )->hyper ){	/* aimed after both players have moved: only a guard or invincibility saves the opponent */
 			sniper_lock( pl, lw, SNIPER_DATA_OF( pl ) ) ;
-			pl_char_set2( pl, Char_Special, 21, 3 + lw->sniper_pose ) ;
+			sniper_pose_set( pl, lw ) ;
 		}
 		ew->routine_2 = PL2D_SNIPER_SHOT ;
 		ew->timer0 = 0 ;
@@ -2257,8 +2291,11 @@ static void sniper_start( PLAYER_WORK *pl, PL2D_LOCAL_W *lw, const SNIPER_DATA *
 	else if( t == d->lock ) sniper_lock( pl, lw, d ) ;
 	else if( d->hyper && t >= d->open ) sniper_aim( pl, lw, SNIPER_TURN ) ;
 	if( t < SNIPER_AIM ) pl_char_set2( pl, Char_Special, 21, t < SNIPER_AIM - 4 ? 0 : t < SNIPER_AIM - 2 ? 1 : 2 ) ;
-	else if( t < d->lock || t >= d->open ) pl_char_set2( pl, Char_Special, 21, 3 + lw->sniper_pose ) ;
-	else pl_char_set2( pl, Char_Special, 22, t == d->lock || t == d->open - 1 ? 3 : 4 ) ;	/* drawn back, then closed */
+	else if( t < d->lock || t >= d->open ) sniper_pose_set( pl, lw ) ;
+	else {
+		sniper_tilt_set( pl, lw ) ;
+		pl_char_set2( pl, Char_Special, 22, t == d->lock || t == d->open - 1 ? 3 : 4 ) ;	/* drawn back, then closed */
+	}
 }
 
 /*==============================================================*/
@@ -2288,7 +2325,7 @@ static void sniper_move( PLAYER_WORK *pl, const SNIPER_DATA *d )
 		HIT_RESET( pl ) ;
 		pl_color_set( pl, PC_DEFAULT ) ;
 		lw->sniper_tint = 0 ;
-		lw->sniper_pose = 0 ;
+		lw->sniper_pose = pl->pl_stance == STANCE_AIR ? SNIPER_POSE_0 : 0 ;
 		pl->timer0 = pl->timer1 = 0 ;
 		sniper_start( pl, lw, d ) ;
 		if( !d->hyper ) pl_voice_req( pl, d->voice ) ;	/* "Sniper" falls on the shot; the hyper calls at its flash */
@@ -2336,6 +2373,10 @@ static void sniper_move( PLAYER_WORK *pl, const SNIPER_DATA *d )
 		break ;
 	default:
 		pl->timer0 ++ ;
+		if( lw->sniper_tilt && pl->timer0 > 8 ){	/* upright again after the second blink */
+			lw->sniper_pose += lw->sniper_tilt > 1 ? 2 : 1 ;
+			sniper_tilt_set( pl, lw ) ;
+		}
 		if( pl_char_move( pl ) < 0 && !pl->routine_3 ){
 			pl->routine_3 = 1 ;
 			if( d->rest ) pl_char_set( pl, Char_Super, 9 ) ;	/* Hyper Mystic Smash's recovery pose, as Hyper Mystic Ray */
