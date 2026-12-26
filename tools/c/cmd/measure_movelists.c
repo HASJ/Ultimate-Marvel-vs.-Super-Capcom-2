@@ -4,7 +4,10 @@
  * regenerated (unless --no-gen). With --out-dir DIR only this run's rows are written, one char_XX.txt per character
  * under DIR (made if missing; a measured character's earlier file there is replaced), and nothing in the repository
  * is written or regenerated (gen_merge_parse_measured of measure_results_path reads such a file).
- * --p2 A,B,C sets MVC2_MEASURE_P2 (player 2's team, three hex ids 00 to 3a) for the game it starts.
+ * --p2 A,B,C sets MVC2_MEASURE_P2 (player 2's team, three hex ids 00 to 3a) for the game it starts, and --p1 A,B sets
+ * MVC2_MEASURE_P1_PARTNERS (player 1's two partners).
+ * --dist DIR is the folder of the game to start, in place of ports/build-dist: with one each, runs side by side do not
+ * write over each other's files (mvc2_test gives each part such a folder, lib/game_run.h).
  * --cancel-file PATH: while the batches run the tool looks for PATH (before each batch, and while the game runs);
  * once it exists the game is stopped, no further batch starts, nothing is written or regenerated, and the tool
  * prints CANCELLED and exits with code 3. After the "measured " line it is no longer looked for. */
@@ -19,8 +22,8 @@
 #include "span.h"
 
 typedef struct {
-    const char *chars, *moves, *root, *out_dir, *p2_spec, *cancel_file;
-    char p2[9]; /* --p2, as "03,05,27" */
+    const char *chars, *moves, *root, *out_dir, *p1_spec, *p2_spec, *dist, *cancel_file;
+    char p1[6], p2[9]; /* --p1, --p2, as "00,27" and "03,05,27" */
     int64_t batch, timeout;
     bool all, no_gen;
 } Options;
@@ -28,8 +31,8 @@ typedef struct {
 static const char *const usage =
     "usage: measure_movelists (--chars IDS | --all | --moves KEYS)\n"
     "                         [--batch N] [--timeout SECONDS] [--no-gen]\n"
-    "                         [--out-dir DIR] [--p2 A,B,C] [--cancel-file PATH]\n"
-    "                         [--repo-root DIR]\n";
+    "                         [--out-dir DIR] [--p1 A,B] [--p2 A,B,C] [--cancel-file PATH]\n"
+    "                         [--repo-root DIR] [--dist DIR]\n";
 
 static bool parse_args(int argc, char **argv, Options *opt)
 {
@@ -53,6 +56,7 @@ static bool parse_args(int argc, char **argv, Options *opt)
             {"--chars", &opt->chars}, {"--moves", &opt->moves},
             {"--repo-root", &opt->root}, {"--out-dir", &opt->out_dir},
             {"--p2", &opt->p2_spec}, {"--cancel-file", &opt->cancel_file},
+            {"--p1", &opt->p1_spec}, {"--dist", &opt->dist},
         };
         bool matched = false;
         for (size_t n = 0; n < sizeof strings / sizeof *strings; n++) {
@@ -70,6 +74,8 @@ static bool parse_args(int argc, char **argv, Options *opt)
     }
     if (opt->out_dir && !*opt->out_dir) return false;
     if (opt->cancel_file && !*opt->cancel_file) return false;
+    if (opt->dist && !*opt->dist) return false;
+    if (opt->p1_spec && !measure_parse_partners(opt->p1_spec, opt->p1)) return false;
     if (opt->p2_spec && !measure_parse_team(opt->p2_spec, opt->p2)) return false;
     return (opt->chars != NULL) + (opt->moves != NULL) + opt->all == 1;
 }
@@ -181,7 +187,7 @@ static int run_measurement(const Options *opt, const char *root, const char *dis
         fprintf(stderr, "FAIL cannot make the folder %s\n", opt->out_dir);
         goto done;
     }
-    MeasureGameOptions game = {.p2 = opt->p2_spec ? opt->p2 : NULL, .cancel_file = opt->cancel_file};
+    MeasureGameOptions game = {.p2 = opt->p2_spec ? opt->p2 : NULL, .p1 = opt->p1_spec ? opt->p1 : NULL, .cancel_file = opt->cancel_file};
     MeasureRun run = measure_run(&chars, dist, outs->jobs, opt->batch, opt->timeout, measure_run_batch,
                                  &game, opt->moves ? &moves : NULL, opt->cancel_file);
     if (run.cancelled) { /* nothing of this run is written */
@@ -242,12 +248,12 @@ int main(int argc, char **argv)
         root = found_root;
     }
     GenOutputs outs = gen_outputs_under(root);
-    char *dist = util_path_join(root, "ports/build-dist");
+    char *dist = opts.dist ? util_xstrdup(opts.dist) : util_path_join(root, "ports/build-dist");
     char *exe = util_path_join(dist, MEASURE_EXE);
 
     int status = 2;
     if (!util_file_exists(exe)) {
-        print_missing(exe, "build and install the port first");
+        print_missing(exe, opts.dist ? "--dist names no folder with the game" : "build and install the port first");
     } else if (!util_file_exists(outs.jobs)) {
         print_missing(outs.jobs, "run tools/c/build/gen_movelists first");
     } else {

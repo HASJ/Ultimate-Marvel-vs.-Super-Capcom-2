@@ -36,6 +36,10 @@
     discard   frames that are run but not drawn (a measuring run of hers) take no more memory than without a file
     installed with nothing set, the section file beside the exe is read: no colours, as without a file; coloured, not
 
+.PARAMETER Game
+  A run folder that mvc2_test prepared ({dist}): the game, its sections, paintings and disc are taken from there and not from
+  ports/build-dist. Exit code 2 then says that the test could not do its work, which is no verdict: an error of the script, or a
+  run that did not end in time. Of each failed check only the first shot that it names is kept.
 .PARAMETER Out
   Where the runs, the files and report.txt go (made anew); by default ports/build/sections_test.
 .PARAMETER Disc
@@ -44,23 +48,29 @@
   A folder with a real PL2A.SEC: only `unedited` is run, with that file in place of the pattern.
 .PARAMETER Only
   A pattern for the runs' names (such as '^training'): the others, and the checks that need them, are left out.
+.PARAMETER Part
+  One of the parts that tests/registry/sections.txt names: its runs and the checks between them. Together they have every
+  check.
 .PARAMETER Jobs
   How many runs go side by side.
 
   Exit code 0: every check passed.
 #>
 param(
+    [string]$Game = '',
     [string]$Out = '',
     [string]$Disc = '',
     [string]$Sections = '',
     [string]$Only = '',
+    [string]$Part = '',
     [int]$Jobs = 5,
     [int]$TimeoutSec = 1800
 )
 
 $ErrorActionPreference = 'Stop'
+trap { if ($Game) { [Console]::Error.WriteLine("not run: $_"); exit 2 }; break }      # else an error's own exit code, 1, would say failed
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-$dist = Join-Path $root 'ports\build-dist'
+$dist = $Game ? (Resolve-Path -LiteralPath $Game).Path : (Join-Path $root 'ports\build-dist')
 $exe = Join-Path $dist 'mvc2dc.exe'
 $tool = Join-Path $PSScriptRoot 'sections_test.mjs'
 if ($Out -eq '') { $Out = Join-Path $root 'ports\build\sections_test' }
@@ -239,10 +249,24 @@ if ($Sections -eq '') {
     }
 }
 
+$parts = @{
+    soft = '^(soft|mirror|one|each)-'; discs = '^(soft-(plain|edited)$|disc-|own-|rollback-)'; gpu = '^(gpu|installed)-'; xbr = '^xbr-'
+    gl = '^(gl|memory)-'; colours = '^colours-'; glow = '^glow-'; burn = '^burn-'; training = '^(training|discard)-'
+}
+function Select-Pair([string]$Pattern) {        # the checks that need no other runs than those
+    $has = @('') + @($cases.name -match $Pattern)
+    $pairs | Where-Object { -not (@($_.a, $_.b, $_.all, $_.none, $_.plain, $_.slots) | Where-Object { $_ -is [string] -and $_ -notin $has }) }
+}
+if ($Part -ne '') {
+    if (-not $parts[$Part]) { throw "there is no part $Part" }
+    $inParts = @($parts.Values | ForEach-Object { Select-Pair $_ })
+    $none = @($pairs | Where-Object { $inParts -notcontains $_ })
+    if ($none) { throw "no part has the check $($none[0].check)" }
+    $Only = $parts[$Part]
+}
 if ($Only -ne '') {
+    $pairs = @(Select-Pair $Only)
     $cases = @($cases | Where-Object { $_.name -match $Only })
-    $has = $cases.name
-    $pairs = @($pairs | Where-Object { -not (@($_.a, $_.b, $_.all, $_.none, $_.plain, $_.slots) | Where-Object { $_ -is [string] -and $_ -notin @('') + $has }) })
 }
 
 # ---- the runs carried out, $Jobs side by side
@@ -258,6 +282,7 @@ $runs = Join-Path $Out 'runs'
 $began = Get-Date
 $times = [Collections.Generic.List[string]]::new()
 $bad = [Collections.Generic.List[string]]::new()
+$notRun = [Collections.Generic.List[string]]::new()
 $live = [Collections.Generic.List[hashtable]]::new()
 function Wait-Room([int]$Room) {
     while ($live.Count -gt $Room) {
@@ -269,7 +294,7 @@ function Wait-Room([int]$Room) {
                 if ($kb) { $r.mb = [int]($kb / 1024) }
             }
             if (-not $r.p.HasExited -and $over -lt $TimeoutSec) { continue }
-            if (-not $r.p.HasExited) { & taskkill /T /F /PID $r.p.Id 2>$null | Out-Null; $bad.Add("$($r.name) timed out") }
+            if (-not $r.p.HasExited) { & taskkill /T /F /PID $r.p.Id 2>$null | Out-Null; $bad.Add("$($r.name) timed out"); $notRun.Add($r.name) }
             elseif ($r.p.ExitCode -ne 0) { $bad.Add("$($r.name) ended with exit code $($r.p.ExitCode)") }
             if ($r.peak) { Set-Content (Join-Path $runs "$($r.name)\peak.txt") $r.mb }
             $times.Add(('{0}: {1:n0} s{2}' -f $r.name, $over, ($r.peak ? ", $($r.mb) MB at the most" : '')))
@@ -306,7 +331,7 @@ try {
 
 @{ pairs = $pairs; frames = $frames; disc = $Disc } | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $runs 'checks.json')
 $lines = @(& node $tool check $runs | ForEach-Object { $_ | ConvertFrom-Json })
-if ($LASTEXITCODE -ne 0 -or $lines.Count -ne $pairs.Count) { $bad.Add('sections_test.mjs check did not finish') }
+if ($LASTEXITCODE -ne 0 -or $lines.Count -ne $pairs.Count) { $bad.Add('sections_test.mjs check did not finish'); $notRun.Add('the checks') }
 $failed = @($lines | Where-Object { -not $_.ok }).Count + $bad.Count
 
 $report = @('Results', "  $made") +
@@ -317,4 +342,12 @@ $report = @('Results', "  $made") +
     ($times | ForEach-Object { "  $_" })
 $report | Set-Content (Join-Path $Out 'report.txt')
 $report
+if ($Game) {        # the shots and the changed discs take gigabytes
+    $keep = @(for ($i = 0; $i -lt $lines.Count; $i++) {
+        if (-not $lines[$i].ok -and $lines[$i].text -match '\b(\d+) \(') { $p = $pairs[$i]; $p.a, $p.b, $p.plain | ForEach-Object { "$_\shot_$($Matches[1]).bmp" } }
+    })
+    Get-ChildItem -LiteralPath $runs -Filter '*.bmp' -Recurse | Where-Object { "$($_.Directory.Name)\$($_.Name)" -notin $keep } | Remove-Item -Force
+    Remove-Item -LiteralPath $files -Recurse -Force
+}
+if ($Game -and $notRun.Count) { [Console]::Error.WriteLine("not run: $($notRun -join ', ')"); exit 2 }
 exit ($failed ? 1 : 0)

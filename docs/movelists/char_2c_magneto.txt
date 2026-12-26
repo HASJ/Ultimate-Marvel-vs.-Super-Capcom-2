@@ -67,7 +67,7 @@ Hypers
 ------
   Move                   | Input      | St | Act | Rec | Hit | Blk | Src | Properties
   -----------------------+------------+----+-----+-----+-----+-----+-----+-----------
-  Magnetic Shockwave     | 236+PP     | 24 | 1   | 87  | KD  | -51 | [M] | Projectile
+  Magnetic Shockwave     | 236+PP     | 24 | 1   | 87  | HKD | -51 | [M] | Projectile
   Magnetic Tempest       | 236+KK     | 36 | 1   | 119 | KD  | +11 | [M] | Projectile
   Magnetic Tempest (air) | air 236+KK | 36 | 1   | 119 | KD  | +11 | [M] | Projectile
 

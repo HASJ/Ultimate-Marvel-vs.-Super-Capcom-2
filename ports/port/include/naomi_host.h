@@ -281,7 +281,7 @@ int  host_handle_count(void);
 enum { HOST_SLOT_PD_DC, HOST_SLOT_PD_ARCADE, HOST_SLOT_GD, HOST_SLOT_ADX, HOST_SLOTS };
 void  host_handles_map(void);
 void* host_handle_slot(int slot, size_t size, void* fallback);
-void board_preserve_restart(int restore, void** out_log, int* out_log_init, int* out_ww);
+void board_preserve_restart(int restore, int* ww);
 extern void (*host_restart_hook)(int after);   /* the front end's settings in the layers taken before it (0), given back after (1) */
 void* host_keep_block(size_t size); /* memory kept through restarts (the sound's RAM), or NULL */
 
@@ -307,7 +307,8 @@ const char* host_exe_path(const char* name);
 const char* cli_get_opt(const char* name);
 const char* cli_get_opt_n(const char* name, int arg_idx);
 int cli_has_flag(const char* name);
-extern FILE* host_log_file;     /* set, host_log writes a copy there too */
+extern FILE* host_log_file;     /* set, host_log writes a copy there too; it outlives the restarts (sys/restart.c) */
+extern int host_log_opened;     /* the first line has opened it, or there is to be none */
 void host_log_off(void);        /* log = off: no log file from here on (the fork's mvc2.log is opened by the first line) */
 void config_set(const char* key, const char* value); /* and saves mvc2.cfg */
 int start_game(void);

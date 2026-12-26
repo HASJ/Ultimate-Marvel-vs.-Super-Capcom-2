@@ -1,6 +1,6 @@
 # One way to test, measure and review: design
 
-Status: approved by the user on 2026-12-24. Nothing here is built yet.
+Status: approved by the user on 2026-12-24. The plan, `docs/superpowers/plans/2026-12-24-one-way-to-test.md`, shows what is built.
 
 ## Why
 
@@ -170,7 +170,7 @@ One folder on the PC, shared by every worktree, copy and session, outside the re
 | Case | Answer | Way past it |
 |---|---|---|
 | The result stands | Shows it and runs nothing | `--again "<reason>"` |
-| A suspected flake | Runs once more. If the two results differ, the test is marked flaky: `need` says so and its results stop standing. The mark goes when the test was repaired and passes twice in a row with `--again "fixed: <what>"` | `--again "flake: <what looked wrong>"`, once |
+| A suspected flake | Runs once more. If the two results differ, the part is marked flaky: `need` says so and its results stop standing. The mark goes when the test was repaired and passes twice in a row with `--again "fixed: <what>"` | `--again "flake: <what looked wrong>"`, once |
 | The expected time is over the limit | Refuses, shows the expected time and where it goes, and names the narrower runs that exist | `--long "<reason>"` |
 | No time is known yet | Runs one part first and works out the rest from it, then applies the row above | |
 | The build lacks the change | Refuses with the build commands | none: the result would be untrue |

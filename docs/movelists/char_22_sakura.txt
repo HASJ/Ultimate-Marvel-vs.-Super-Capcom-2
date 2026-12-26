@@ -77,7 +77,7 @@ Hypers
 ------
   Move                  | Input         | St | Act    | Rec | Hit    | Blk | Src | Properties
   ----------------------+---------------+----+--------+-----+--------+-----+-----+---------------------
-  Haru Ichiban          | 214+KK        | 16 | 54(28) | 47  | KD     | -83 | [M] |
+  Haru Ichiban          | 214+KK        | 16 | 54(28) | 47  | HKD    | -83 | [M] |
   Dark Sakura Change    | 421+LK        | -  | -      | 81  | -      | -   | [M] | Invuln:1-24F
   Midare Zakura         | 236+PP        | 26 | 25     | 37  | KD     | -33 | [M] |
   Shinkuu Hadouken      | 214+PP        | 15 | 1      | 127 | Launch | -60 | [M] |

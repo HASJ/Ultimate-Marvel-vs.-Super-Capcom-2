@@ -1,19 +1,6 @@
 # Computed versus measured mismatches: Ken (27)
 
-11 move(s) where the in-game measurement differs from the computed frame data.
-
-## Ken (27): Crouch HP `norm_2hp`
-
-Input `2HP`, status OK.
-
-| Field | Computed | Measured | Delta |
-|-------|---------:|---------:|------:|
-| st | 6 | 10 | +4 |
-| act | 5 | 5 |  |
-| rec | 21 | 21 |  |
-| hit | Launch | Launch |  |
-| blk | -6 | -6 |  |
-| vs air | Launch | Launch |  |
+10 move(s) where the in-game measurement differs from the computed frame data.
 
 ## Ken (27): Hadouken (LP) `sp_hadou:LP`
 
@@ -43,6 +30,8 @@ Input `236+HP`, status OK.
 | hit | -14 | -14 |  |
 | blk | -21 | -21 |  |
 | vs air | Launch | Launch |  |
+
+Harness note: st_from_hit
 - code timer: `shl27_00_init:103 timer1 {'LP': 61, 'HP': 61}`
 - code timer: `shl27_00_air_init:246 timer1 {'LP': 24, 'HP': 24}`
 - code timer: `hadou_move:1489 cancel_timer {'LP': 100, 'HP': 100}`
@@ -71,8 +60,11 @@ Input `214+LK`, status OK.
 | act | 36(10) | 36(10) |  |
 | rec | 32 | 32 |  |
 | hit | KD | KD |  |
-| blk | -16 | -36 | -20 |
+| blk | -16 | -20 | -4 |
 | vs air | KD | KD |  |
+| vs downed | OTG | OTG |  |
+
+Harness note: far_whiff
 - code timer: `tatsumaki_rise:1691 timer0 {'LK': 3, 'HK': 3}`
 
 ## Ken (27): Tatsumaki Senpuukyaku (HK) `sp_tatsumaki:HK`
@@ -85,7 +77,7 @@ Input `214+HK`, status OK.
 | act | 36(10) | 36(10) |  |
 | rec | 44 | 44 |  |
 | hit | KD | KD |  |
-| blk | -28 | -62 | -34 |
+| blk | -28 | -52 | -24 |
 | vs air | KD | KD |  |
 - code timer: `tatsumaki_rise:1691 timer0 {'LK': 3, 'HK': 3}`
 
@@ -98,9 +90,9 @@ Input `air 214+LK`, status OK.
 | st | 7 | 7 |  |
 | act | 2 | 10(4) |  |
 | rec | 6 | 18 | +12 |
-| hit | KD | +17 |  |
+| hit | KD | KD |  |
 | blk | - | +16 |  |
-| vs air | KD | Launch |  |
+| vs air | KD | KD |  |
 - code timer: `jtatsumaki_init:1825 timer0 {'LK': 1, 'HK': 3}`
 
 ## Ken (27): Tatsumaki Senpuukyaku in the air (HK) `sp_jtatsumaki:HK`
@@ -112,9 +104,9 @@ Input `air 214+HK`, status OK.
 | st | 7 | 7 |  |
 | act | 2 | 26(8) |  |
 | rec | 6 | 2 | -4 |
-| hit | KD | +17 |  |
+| hit | KD | KD |  |
 | blk | - | +16 |  |
-| vs air | KD | Launch |  |
+| vs air | KD | KD |  |
 - code timer: `jtatsumaki_init:1825 timer0 {'LK': 1, 'HK': 3}`
 
 ## Ken (27): Shouryuu Reppa `sp_reppa:*`

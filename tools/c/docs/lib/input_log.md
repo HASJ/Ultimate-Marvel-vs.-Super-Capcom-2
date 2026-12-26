@@ -4,6 +4,7 @@ Paths in this page are relative to `tools/c`.
 
 - `input_log` and `gen_stamp` (`tests/test_input_log.c`, suite `input_log`): the record of what a run read, the base of "regenerate only what changed".
   `input_log_push(log)` makes a log collect, `input_log_pop` ends it, and the logs form a per-thread stack (a note goes to every pushed log; with none pushed a note does nothing, so no output changes).
+  The runners' `--reads` lists what a suite read from such a log ([tests](../tests.md)).
   `util_read_bytes`, `util_read_text`, `util_file_exists` and `util_list_dir` note what they touch (a file path, or a folder and its pattern with the names found).
   Paths are stored absolute, with `/`, a lower-case drive, deduplicated and sorted.
   A cache of a source file or of something parsed from one must note that file on a hit too, because a hit skips the read: `input_log_note_file`, `input_log_note_join`, or `input_log_capture_begin/end/replay` (a log kept beside each entry and replayed on a hit).

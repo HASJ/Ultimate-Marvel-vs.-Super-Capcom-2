@@ -35,5 +35,6 @@ RES	24	sp_drill:LK	OK	11	12	12	31	KD	-17		KD	-
 RES	24	sp_drill:HK	OK	11	24	24	30	KD	-29		KD	-
 RES	24	sp_smasher:*	OK	19	64	60	51	KD	-61	far_clock,keep_rec	KD	OTG
 RES	24	sp_killerbee:*	OK	41	63	48	95	KD	-45	st_from_hit,contact_cut,keep_act,keep_rec	KD	OTG
-RES	24	sp_shaft:*	OK	14	48	48	76	KD	-101		KD	OTG
+STAMP	umvsc2-20000529-9a807bed	0ae8c90a75fc9d8d	5854b688b6f725b4
+RES	24	sp_shaft:*	OK	14	48	48	76	HKD	-101		HKD	OTG
 RES	24	sp_killerbee_air:*	OK	41	84	63	96	KD	-49	st_from_hit,contact_cut,keep_act,keep_rec	KD	OTG

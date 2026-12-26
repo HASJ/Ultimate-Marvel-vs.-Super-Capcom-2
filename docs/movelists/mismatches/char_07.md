@@ -112,9 +112,9 @@ Input `236+PP`, status OK.
 | st | 22 | 74 | +52 |
 | act | 4 | 4 |  |
 | rec | 52 | 52 |  |
-| hit | -31 | KD |  |
+| hit | -31 | HKD |  |
 | blk | -38 | -38 |  |
-| vs air | Launch | KD |  |
+| vs air | Launch | HKD |  |
 | vs downed | OTG | DM0 |  |
 
 Harness note: far_clock,keep_rec

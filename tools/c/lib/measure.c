@@ -527,21 +527,31 @@ StrList measure_game_env(void)
     return env;
 }
 
-bool measure_parse_team(const char *spec, char out[9])
+/* n ids between commas, each as two hex digits and a comma or the end into out (3 * n bytes) */
+static bool parse_ids(const char *spec, int count, char *out)
 {
     const char *p = spec;
-    unsigned ids[3];
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < count; i++) {
         size_t n = strspn(p, "0123456789abcdefABCDEF");
-        if (n < 1 || n > 2 || p[n] != (i < 2 ? ',' : '\0')) return false;
+        if (n < 1 || n > 2 || p[n] != (i + 1 < count ? ',' : '\0')) return false;
         char hex[3] = {p[0], n == 2 ? p[1] : '\0', '\0'};
         int64_t id;
         if (!util_py_int(hex, 16, &id) || id > 0x3a) return false;
-        ids[i] = (unsigned)id;
+        snprintf(out + 3 * i, 3, "%02x", (unsigned)id & 0xffu);
+        if (i) out[3 * i - 1] = ',';
         p += n + 1;
     }
-    snprintf(out, 9, "%02x,%02x,%02x", ids[0], ids[1], ids[2]);
     return true;
+}
+
+bool measure_parse_team(const char *spec, char out[9])
+{
+    return parse_ids(spec, 3, out);
+}
+
+bool measure_parse_partners(const char *spec, char out[6])
+{
+    return parse_ids(spec, 2, out);
 }
 
 char *measure_batch_note(const char *stderr_data, size_t stderr_len)
@@ -578,6 +588,7 @@ MeasureBatchResult measure_run_batch(const char *dist, const char *jobs_name, co
     const char *argv[] = {exe, jobs.s, out.s};
     StrList env = measure_game_env();
     if (game && game->p2) proc_env_set(&env, "MVC2_MEASURE_P2", game->p2);
+    if (game && game->p1) proc_env_set(&env, "MVC2_MEASURE_P1_PARTNERS", game->p1);
     ProcOptions options = {
         .env = (const char *const *)env.v, .nenv = env.n, .cwd = cwd,
         .timeout_ms = timeout_ms, .use_show_window = true, .show_window = SW_SHOWMINNOACTIVE,

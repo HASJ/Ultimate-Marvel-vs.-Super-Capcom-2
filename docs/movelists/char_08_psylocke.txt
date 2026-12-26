@@ -75,6 +75,6 @@ Hypers
   Kocho-Gakure (air) | air 214+KK | 20 | 1      | 135 | KD  | -4  | [M] | Soft KD,Invuln:1-6F
   Psy-Thrust         | 236+PP     | 25 | 45     | 24  | KD  | -44 | [M] | Projectile,Calc:Rec
   Psy-Thrust (air)   | air 236+PP | 27 | 45     | 68  | KD  | -49 | [M] | Projectile
-  Psy-Maelstrom      | 236+KK     | 12 | 53(38) | 58  | KD  | -93 | [M] |
+  Psy-Maelstrom      | 236+KK     | 12 | 53(38) | 58  | HKD | -93 | [M] |
 
 [M] = measured in game, [C] = computed from the character data, [-] = no frame data

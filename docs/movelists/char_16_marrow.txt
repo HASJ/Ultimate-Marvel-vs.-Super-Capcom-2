@@ -63,7 +63,7 @@ Hypers
 ------
   Move             | Input      | St | Act | Rec | Hit    | Blk | Src | Properties
   -----------------+------------+----+-----+-----+--------+-----+-----+--------------------
-  Stinger Bones    | 236+PP     | 28 | -   | 80  | KD     | -37 | [M] | Projectile,Calc:Rec
+  Stinger Bones    | 236+PP     | 28 | -   | 80  | HKD    | -37 | [M] | Projectile,Calc:Rec
   Bone Burst       | 214+PP     | 29 | 1   | 50  | Launch | -6  | [M] |
   Bone Burst (air) | air 214+PP | 29 | 1   | 60  | Launch | -15 | [M] |
 

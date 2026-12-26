@@ -141,9 +141,9 @@ Input `214+KK`, status OK.
 | st | 14 | 14 |  |
 | act | 48 | 48 |  |
 | rec | 76 | 76 |  |
-| hit | KD | KD |  |
+| hit | KD | HKD |  |
 | blk | -106 | -101 | +5 |
-| vs air | KD | KD |  |
+| vs air | KD | HKD |  |
 | vs downed | OTG | OTG |  |
 - code timer: `shaft_up:2796 timer0 {'*': 0}`
 

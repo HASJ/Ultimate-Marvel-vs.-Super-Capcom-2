@@ -117,14 +117,16 @@ the move editor has not saved into gets the mod's data of every character. A cha
 the install and is named. The install prints one line for each file it rebuilt and a last line with the counts
 (`character data: 56 characters checked, 0 rebuilt`); a second install changes nothing (`docs/SPRITE_TOOLS.md`).
 The install also runs `tools/c/build/state_list_check.exe` (GekkoNet's state list against the build's names, `ports/NETPLAY.md`, "The state list"): it stops when a line of `port/naomi/state_mod.c` names nothing in the build or when more bss than it allows is named by no line.
+Last of all it copies `build_inputs.txt`: what the installed `mvc2dc.exe` and `dc_game.dll` were made from, each file with its
+hash. Every full Windows build in the repository writes it (`build/build_inputs.txt`, `tools/c/docs/lib/build_inputs.md`).
 
-Every host build compiles `gen_unifont` and, for a Windows target, `gen_patch_api` from the standalone
-`tools/c/host` project (six source files: `util.c`, `input_log_stub.c`, `sha256.c`, `proc.c` and the two generators),
+Every host build compiles `gen_unifont`, `paint_pack` and, for a Windows target, `gen_patch_api` from the standalone
+`tools/c/host` project; the native Windows build also compiles `gen_build_inputs`, which writes `build_inputs.txt`. They are built
 under the port's build directory (`host-gen/build` on native Windows, `host-tools/build` for the other hosts).
 Native Windows uses the port's compiler; the other SDL builds use a native host compiler (`MVC2_HOST_C_COMPILER`),
 not the target compiler. The host needs CMake 3.21 or newer, zlib and libunistring (and OpenSSL Crypto for the patch
 API generator on a non-Windows host), and no PCRE2. The project does not link the tools library: `input_log_stub.c`
-defines the two `input_log_note_*` calls that `util.c` makes as empty functions, because neither generator writes a
+defines the two `input_log_note_*` calls that `util.c` makes as empty functions, because no generator writes a
 stamp or a log, and a third `input_log_*` call in `util.c` is a link error there. The install still needs
 `tools/c/build` (`sign_patch_manifest.exe`, `char_dat_build.exe`, `state_list_check.exe`). Use libunistring 1.4.2 (Unicode 17) for the
 verified Python 3.15 glyph baseline. The 3DS and PSP do not use these generators. Native generator builds and
@@ -143,13 +145,15 @@ converter can process existing BMP captures without it.
 
 The fighters' palette sections (`port/nl/nl_section.c`; the files' format is in `assets/sections/format.md`) have an
 end-to-end test of their own, `ports/tools/sections_test.ps1`: scripted fights on the three renderers, their shots
-compared pixel by pixel. It needs an installed build and Node.js, and writes `ports/build/sections_test/report.txt`.
+compared pixel by pixel. It needs an installed build and Node.js.
+`tools/c/build/mvc2_test run sections` runs it in its parts; by itself it writes `ports/build/sections_test/report.txt`.
 
 The hyper cut-in, the tag freeze and the team hyper show the fighters' paintings (`port/nl/nl_painting.c`). The build packs
 the colour maps (`assets/portraits/maps/v2`), the frames and the glow (`assets/portraits/cutin`) into `build/paintings`,
 again only when they change, and the install puts them in the prefix's `paintings` folder (about 27 MB). The PSP, the 3DS
 and the MiSTer show the game's own pictures. `ports/tools/paintings_test.ps1` is their end-to-end test: it needs an
-installed build and Node.js, and writes `ports/build/paintings_test/report.txt`.
+installed build and Node.js.
+`tools/c/build/mvc2_test run paintings` runs it; by itself it writes `ports/build/paintings_test/report.txt`.
 
 The SDL builds' own screens (the controls screen, the training HUD and notes, the name boxes, the playback list and the
 netplay menu) draw text in any language. ASCII is the 5 by 7 font; every other character is GNU Unifont 18.0.01's

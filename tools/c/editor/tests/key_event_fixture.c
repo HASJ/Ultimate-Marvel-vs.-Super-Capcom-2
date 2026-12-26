@@ -5,12 +5,14 @@
 #include <tcl.h>
 
 #include "app_test.h"
+#include "input_log.h"
 #include "key_event_fixture.h"
 #include "test.h"
 
 typedef struct {
     HDESK desktop;
     void (*suite)(void);
+    InputLog *log; /* what the suite reads, when the runner notes it */
 } KeyEventSuite;
 
 static __thread bool private_desktop;
@@ -23,7 +25,9 @@ static unsigned __stdcall run_suite(void *context)
         return 1;
     }
     private_desktop = true;
+    if (run->log) input_log_push(run->log);
     run->suite();
+    if (run->log) input_log_pop();
     Tcl_FinalizeThread();
     return 0;
 }
@@ -38,7 +42,7 @@ void key_event_suite(void (*suite)(void))
     if (!desktop) return;
 
     /* The runner waits here so the suite retains exclusive access to its test state. */
-    KeyEventSuite run = { desktop, suite };
+    KeyEventSuite run = { desktop, suite, input_log_active() ? input_log_new() : NULL };
     HANDLE thread = (HANDLE)_beginthreadex(NULL, 0, run_suite, &run, 0, NULL);
     CHECK(thread != NULL);
     if (thread) {
@@ -47,6 +51,10 @@ void key_event_suite(void (*suite)(void))
         GetExitCodeThread(thread, &code);
         CHECK_INT_EQ(code, 0);
         CloseHandle(thread);
+    }
+    if (run.log) { /* the logs of a thread are its own (input_log.h): this one's get the notes here */
+        input_log_note_log(run.log);
+        input_log_free(run.log);
     }
     CloseDesktop(desktop);
 }

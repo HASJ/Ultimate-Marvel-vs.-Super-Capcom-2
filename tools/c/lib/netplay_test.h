@@ -105,6 +105,12 @@ void np_rmtree(const char *path);
  * above it that holds tools/c/CMakeLists.txt). Dies when there is none. */
 char *np_repo_root(void);
 
+/* The id of the patch in a run folder that mvc2_test prepared: it holds one. NULL when there is none. Malloc'ed. */
+char *np_game_patch(const char *game);
+/* Has a game not been started, or not ended in the time it was given? Then the test gives no verdict: with --game its
+ * exit code is 2, not 1. */
+bool np_no_verdict(void);
+
 /* ---- Python's text ---- */
 
 void np_repr_str(StrBuf *sb, const char *s);              /* repr(str) */

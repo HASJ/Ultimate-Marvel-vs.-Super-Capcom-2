@@ -21,8 +21,10 @@ RES	29	cmd_6_hp	OK	13	10	10	44	Launch	-36		Launch	-
 RES	29	sp_quake:LP	OK	14	8	8	46	+6	-27		Launch	OTG
 RES	29	sp_quake:HP	OK	18	6	6	56	-20	-37		Launch	OTG
 RES	29	sp_powerup:*	OK	-	-	-	50	-	-	non_attack		
-RES	29	sp_punch:LP	OK	14	12	12	40	KD	-26		KD	OTG
-RES	29	sp_punch:HP	OK	23	9	9	62	KD	-48	st_from_hit,contact_cut,keep_act,keep_rec	KD	OTG
+STAMP	umvsc2-20000529-9a807bed	df2284ab1584d76c	e5cf8290ac7414db
+RES	29	sp_punch:LP	OK	14	12	12	40	HKD	-26		HKD	OTG
+STAMP	umvsc2-20000529-9a807bed	df2284ab1584d76c	cead17cb4230f506
+RES	29	sp_punch:HP	OK	23	9	9	62	HKD	-48	st_from_hit,contact_cut,keep_act,keep_rec	HKD	OTG
 RES	29	sp_press:LK	OK	11	24	24	46	KD	-18		KD	-
 RES	29	sp_press:HK	OK	15	31	31	59	KD	-25	far_whiff	KD	-
 RES	29	sp_headcrush:*	OK	6	39	39	44	HKD	-46	st_from_hit,contact_cut,contact_move	HKD	DM2

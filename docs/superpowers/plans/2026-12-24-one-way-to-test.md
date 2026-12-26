@@ -21,7 +21,7 @@
 - Defaults from the spec: limit 5 minutes for a test that sets none; `tools-full` 15 minutes; probe 25 seconds; stop at 3 times the expected processor time; hung after 60 s without processor time; queue above 10 seconds; expected time is the middle of the last three runs; traces for the newest 3 records of a part; store at most 5 GB.
 - **Unknown means rerun.** Where the program cannot tell, a result does not stand.
 - Exit codes of `mvc2_test`: 0 pass, 1 the test failed, 2 usage error, 3 refused, 4 could not run (no result).
-- Work in a worktree of its own (`feat/one-way-to-test`), not in the shared main checkout. The PC is reserved while the user's focus order stands: no build before it is lifted.
+- Work in a worktree of its own (`feat/one-way-to-test`), not in the shared main checkout. Builds run behind Ultron's jobs with `HEAVY_PRIO=20` (the user, 2026-12-24).
 
 ## Decisions this plan adds to the spec
 
@@ -77,7 +77,7 @@
   `bool code_hash_file(const char *path_utf8, CodeHashKind kind, char hex[65]);`
   `CodeHashKind code_hash_kind_of(const char *path);` (`.c .h .cpp .hpp .inc` are code, everything else exact)
 
-- [ ] **Step 1: Write the test program with its first section, `hash`.** Take the shape of `cmd/test_env_list.c` (`--report FILE`, `check()`, the two report sections). Arguments name sections to run; none runs all. The assertions, on files it writes itself:
+- [x] **Step 1: Write the test program with its first section, `hash`.** Take the shape of `cmd/test_env_list.c` (`--report FILE`, `check()`, the two report sections). Arguments name sections to run; none runs all. The assertions, on files it writes itself:
 
 ```c
 same("int a; /* x */\n", "int a;   /* y, longer */\n");
@@ -91,10 +91,10 @@ differ("a = b+ +c;\n", "a = b++c;\n");                                    /* a b
 differ("#define A 1\nint b;\n", "#define A 1 int b;\n");                  /* a line end after a # line counts */
 ```
 
-- [ ] **Step 2: Build and run it: `tools/c/build/test_mvc2_test.exe hash`.** Expected: the build fails, `code_hash.h` is missing.
-- [ ] **Step 3: Implement the module.** One pass over the bytes with the states code, string, character, line comment, block comment. A comment becomes one blank; a run of blanks or line ends becomes one blank, but a line end that closes a preprocessor line stays; a backslash before a line end joins the lines; bytes in strings and characters are kept as they are. Hash the result. An unreadable file returns false.
-- [ ] **Step 4: Run again.** Expected: `overall: PASS`, exit 0.
-- [ ] **Step 5: Add `code_hash.c` to the host tools' sources, write the module's page and README row, commit** (`feat: a file's hash can leave out comments and blanks`).
+- [-] **Step 2: Build and run it: `tools/c/build/test_mvc2_test.exe hash`.** Expected: the build fails, `code_hash.h` is missing. (Not run: test and module were written together while builds were on hold.)
+- [x] **Step 3: Implement the module.** One pass over the bytes with the states code, string, character, line comment, block comment. A comment becomes one blank; a run of blanks or line ends becomes one blank, but the line ends before and after a preprocessor line stay; a backslash before a line end joins the lines; bytes in strings and characters are kept as they are. Hash the result. A text it cannot be sure of (an unclosed string, a raw string, a name such as `__LINE__` or `assert`; the list is in `code_hash.c`) is hashed byte for byte. An unreadable file returns false.
+- [x] **Step 4: Run again.** Expected: `overall: PASS`, exit 0.
+- [x] **Step 5: Add `code_hash.c` to the host tools' sources, write the module's page and README row, commit** (`feat: a file's hash can leave out comments and blanks`).
 
 ### Task 2: Every build says what it was made from
 
@@ -110,29 +110,30 @@ bool build_inputs_collect(const char *root, const char *build_dir, const char *o
 bool build_inputs_write(const char *path, const BuildInputs *in);         /* only when the text changes */
 bool build_inputs_read(const char *path, BuildInputs *out, char **err);
 void build_inputs_free(BuildInputs *in);
+/* several programs of one build folder: build_graph_open, build_graph_collect, build_graph_close (build_inputs.h) */
 ```
 - `build_inputs.txt`: first line `MVC2BUILDINPUTS 1`, then `O<TAB>hash of compiler and options`, `P<TAB>patch id` (the port only), `X<TAB>hash<TAB>file name` for each finished program (for the port `mvc2dc.exe` and the patch's `dc_game.dll`), and one line `I<TAB>hash<TAB>path` or `U<TAB>hash<TAB>path` per file, sorted by path, closed by `E<TAB>count`.
 
-- [ ] **Step 1: Add the section `build` to the test program.** It writes a small Ninja project (two C files, one header, one generated file) in a folder with a blank in its name, builds it with the installed `ninja` and `gcc`, collects, and asserts:
+- [x] **Step 1: Add the section `build` to the test program.** It writes a small Ninja project (two C files, one header, one generated file) in a folder with a blank in its name, builds it with the installed `ninja` and `gcc`, collects, and asserts:
   - all four sources are listed, the header too, and nothing outside the project;
   - the same project built in a second folder gives the same file but for the `X` lines;
   - changing a comment changes no hash; changing the header's code changes the header's line only;
   - a source saved while its own slow compile runs is listed as `U` (a stand-in compiler that waits before it writes);
   - a header edited before a build, with a generator that leaves its unchanged output alone, is **not** `U` after that build;
   - a file cut off before its `E` line is refused by `build_inputs_read`.
-- [ ] **Step 2: Run `test_mvc2_test.exe build`.** Expected: FAIL to build, `build_inputs.h` is missing.
-- [ ] **Step 3: Implement.** Walk back from `output` over the edges of `build.ninja`; add for each object its record in `.ninja_deps` (format version 4), read directly, never with `ninja -t deps`, which may rewrite the file during a build. Add the inputs of the edge that regenerates `build.ninja`. Keep files under the repository; leave out `VERSION`, the generated files that only carry it (`gen/mod_version.c`, `mvc2dc.rc`), and everything under the build folder, whose own inputs the walk reaches. `options` is the hash of the compiler's version line and of the flags, defines and link flags of every edge walked, with the repository and build paths replaced by `<root>` and `<build>`. Mark a file `U` when its last write is later than the time `.ninja_log` holds for an edge that read it (for a compile, when it started). The time of the output file itself is no measure: `fmac.py` and `game_id.py` leave an unchanged output alone, so it stays older than its inputs. Leave out `ports/build-deps`, which worktrees borrow from the main checkout: SDL counts as the installed DLL (Task 4).
-- [ ] **Step 4: Run again.** Expected: PASS.
-- [ ] **Step 5: Attach it.** In the port: a target `mvc2_build_inputs`, `ALL`, always run, depending on `mvc2dc`, that calls the host program and writes `ports/build/build_inputs.txt`; the install copies it beside `mvc2dc.exe` after the program itself. The host generators' own sources are inputs too. In `tools/c`: the same target after all programs, writing `<build>/build_inputs/<program>.txt` for each, `tools_c_tests`, `move_editor_tests` and `measure_cli_fixture` included. The module names in the `.tsv` files are read at configure time, so add those files to `CMAKE_CONFIGURE_DEPENDS`.
-- [ ] **Step 6: Prove it on the real build** (queue): build twice; the second writes nothing. Expected in `ports/build/build_inputs.txt`: `src/pl_main.c` (which the build compiles from a rewritten copy), `include/pl_work.h`, `ports/port/data/fmac_dc.tsv`; not `VERSION`; no `U` line. Record how long the step takes; above 3 s, keep hashes by path, size and time in the build folder.
-- [ ] **Step 7: Docs and commit** (`feat: a build lists what it was made from`).
+- [-] **Step 2: Run `test_mvc2_test.exe build`.** Expected: FAIL to build, `build_inputs.h` is missing. (Not run: test and module were written together.)
+- [x] **Step 3: Implement.** Walk back from `output` over the edges of `build.ninja`; add for each object its record in `.ninja_deps` (format version 4), read directly, never with `ninja -t deps`, which may rewrite the file during a build. Add the inputs of the edge that regenerates `build.ninja`. Keep files under the repository; leave out `VERSION`, the generated files that only carry it (`gen/mod_version.c`, `mvc2dc.rc`), and everything under the build folder, whose own inputs the walk reaches. `options` is the hash of the compiler's version line and of the flags, defines and link flags of every edge walked, with the repository and build paths replaced by `<root>` and `<build>`. Mark a file `U` when its last write is later than the time `.ninja_log` holds for an edge that read it (for a compile, when it started). The time of the output file itself is no measure: `fmac.py` and `game_id.py` leave an unchanged output alone, so it stays older than its inputs. The host program adds `lib/sha256.c` and its hash library itself, as `gen_patch_api` does. Leave out `ports/build-deps`, which worktrees borrow from the main checkout: SDL counts as the installed DLL (Task 4).
+- [x] **Step 4: Run again.** Expected: PASS.
+- [x] **Step 5: Attach it.** In the port: a target `mvc2_build_inputs`, `ALL`, always run, depending on `mvc2dc`, that calls the host program and writes `ports/build/build_inputs.txt`; the install copies it beside `mvc2dc.exe` after the program itself. The host generators' own sources are inputs too. In `tools/c`: the same target after all programs, writing `<build>/build_inputs/<program>.txt` for each, `tools_c_tests`, `move_editor_tests` and `measure_cli_fixture` included. The module names in the `.tsv` files are read at configure time, so add those files to `CMAKE_CONFIGURE_DEPENDS`.
+- [x] **Step 6: Prove it on the real build** (queue): build twice; the second writes nothing. Expected in `ports/build/build_inputs.txt`: `src/pl_main.c` (which the build compiles from a rewritten copy), `include/pl_work.h`, `ports/port/data/fmac_dc.tsv`; not `VERSION`; no `U` line. Record how long the step takes; above 3 s, keep hashes by path, size and time in the build folder.
+- [x] **Step 7: Docs and commit** (`feat: a build lists what it was made from`).
 
 ### Task 3: Which files are a character's
 
 **Files:** Create `tools/c/lib/char_reach.c`, `char_reach.h`, `tests/character_calls.txt`.
 
 **Interfaces:**
-- Consumes: `csrc_parse_functions` (`lib/csrc.h`).
+- Consumes: `BuildInputs` (Task 2). It has a reader of its own: `csrc_strip_comments` does not know strings, and the build's edit tables (`ports/port/data/board_reads.tsv`) make references too (`2b` uses `2c`).
 - Produces:
 ```c
 int char_reach_family(const char *repo_path);     /* the character of a file by its name, or -1 */
@@ -143,7 +144,7 @@ void char_reach_chars(const CharReach *r, int char_id, bool out[59]);   /* the c
 void char_reach_free(CharReach *r);
 ```
 
-- [ ] **Step 1: Add the section `reach`,** on the real sources:
+- [x] **Step 1: Add the section `reach`,** on the real sources:
 
 ```c
 family("src/s_pl05.c", 0x05); family("src/pls1e_00b.c", 0x1e); family("src/shl2d_00.c", 0x2d);
@@ -155,11 +156,11 @@ not_shared("src/s_pl05.c"); not_shared("src/pls05_01.c");
 reaches(0x1d, 0x1c); reaches(0x39, 0x07); reaches(0x3a, 0x10); not_reaches(0x05, 0x00);
 ```
   And on a made-up tree: a new call from a shared file into `src/pls05_01.c` that is not in `character_calls.txt` makes that file shared.
-- [ ] **Step 2: Run it.** Expected: FAIL to build.
-- [ ] **Step 3: Implement.** Families: `src/s_plXX.c`, `src/plsXX_*`, `src/shlXX_*`, `include/plXX_*`, `include/shlXX_*`, `ports/port/game/shlXX_*`, XX from `00` to `3a`. A character's file is shared when a shared file names one of its functions or variables in a call that `character_calls.txt` does not list, when a shared file includes it (20 headers today), or when a shared character file names it. Names come from the definitions, never from a prefix: `pl04_voice_req` and its like are defined in `src/sound.c`.
-- [ ] **Step 4: Fill `tests/character_calls.txt`,** one line per call: caller file, caller function, callee, and what guards it. The reviewed ones: `pl_work_init` and `pl_char_init` (`src/pl_sub.c`), `sel_tbl_set` (`src/sel_label.c`, whose names are pasted together by a macro, so its line names them all), `pl_appear_move`, `pl_color_set`, `sp_ok_common_ck`, `fly_start3_init`, `abyss_damage`, `hit_box_ck` for `pl2d_ray_hit`, and `dc_training_set_char_state` with the two Morrigan calls of `src/dc/training_api.c`. Read each in the source before listing it.
-- [ ] **Step 5: Run again.** Expected: PASS, and the report lists every shared character file with the reason.
-- [ ] **Step 6: Docs and commit** (`feat: the tools know which files belong to one character`).
+- [-] **Step 2: Run it.** Expected: FAIL to build. (Not run: test and module were written together.)
+- [x] **Step 3: Implement.** Families: `src/s_plXX.c`, `src/plsXX_*`, `src/shlXX_*`, `include/plXX_*`, `include/shlXX_*`, `ports/port/game/shlXX_*`, XX from `00` to `3a`. A character's file is shared when a shared file names one of its functions or variables in a call that `character_calls.txt` does not list, when a shared file includes it (20 headers today), or when a shared character file names it. Names come from the definitions, never from a prefix: `pl04_voice_req` and its like are defined in `src/sound.c`.
+- [x] **Step 4: Fill `tests/character_calls.txt`,** one line per call: caller file, caller function, callee, and what guards it. The reviewed ones: `pl_work_init` and `pl_char_init` (`src/pl_sub.c`), `sel_tbl_set` (`src/sel_label.c`, whose names are pasted together by a macro, so its line names them all), `pl_appear_move`, `pl_color_set`, `sp_ok_common_ck`, `fly_start3_init`, `abyss_damage`, `hit_box_ck` for `pl2d_ray_hit`, and `dc_training_set_char_state` (`src/dc/training_api.c`). Its two Morrigan calls are not listed: their test for Morrigan lies in her own file. Each line holds its guard's text; a line whose call or guard is gone is an error.
+- [x] **Step 5: Run again.** Expected: PASS, and the report lists every shared character file with the reason.
+- [x] **Step 6: Docs and commit** (`feat: the tools know which files belong to one character`).
 
 ### Task 4: The registry, the inputs, the store, and `run`, `need`, `show`
 
@@ -185,9 +186,10 @@ bool test_store_put(TestStore *s, const TestRecord *r, const char *files_dir);
 
 int test_run_main(const TestRunOptions *o);     /* need and run share the plan it makes */
 ```
+- As built, `test_inputs_of` takes a tree (`test_tree_open`) instead of a root, so that parts share the hashes; `lib/test_files` holds the path and pattern helpers the modules share. The headers are the reference.
 - Registry format: as in the spec, section 2. `#` starts a comment after a blank, `reads` may repeat, `{part}`, `{out}`, `{root}` and `{dist}` (the part's run folder) are replaced, an unknown word on the left is an error that names file and line. `team` is the line for all parts, `team XX` the one for a part that differs. A test with several parts at once that starts the game must use `{dist}`, else the file is refused.
 
-- [ ] **Step 1: Add the section `stand`.** A made-up repository (`VERSION`, `git init`, one commit, a blank and an accented letter in its path) with a registry of three tests whose commands are small `cmd` scripts that append a line to a counter file, and a hand-written `build_inputs.txt`. Each case asserts the counter as well as the exit code:
+- [x] **Step 1: Add the section `stand`.** A made-up repository (`VERSION`, `git init`, one commit, a blank and an accented letter in its path) with a registry of three tests whose commands are small `cmd` scripts that append a line to a counter file, and a hand-written `build_inputs.txt`. Each case asserts the counter as well as the exit code:
 
 | Case | Expected |
 |---|---|
@@ -212,12 +214,12 @@ int test_run_main(const TestRunOptions *o);     /* need and run share the plan i
 | two `run a` at once | runs once, both exit 0 |
 | two at once, the first is killed | the second runs it, one record |
 
-- [ ] **Step 2: Run it.** Expected: FAIL, no `mvc2_test.exe`.
-- [ ] **Step 3: Implement registry and inputs.** `game:shared` is every `I` line of the installed `build_inputs.txt` whose file is shared, with `O`, plus by content the installed DLLs and every file of `disc` that is no character's `PLXX_DAT.BIN`. `game:char/XX` is the files of the characters `char_reach_chars` gives and the installed `PLXX_DAT.BIN`. `game:team` is that for everybody in `team`. `tool:X` is the program's own file from `<tools build>/build_inputs/`. `dist:<path or pattern>` is an installed file under `ports/build-dist`, by content, and `absent` when it is missing. `file:` takes a path or a pattern (`**` allowed) over tracked files and untracked files that are not ignored. The key is the SHA-256 of the sorted `name<TAB>hash<LF>` lines, with the test's `run` line, its teams and `needs`, the standard settings of a game run, and `TEST_JUDGE_VERSION`, a number in `test_run.h` that goes up when the code that judges or sets up a run changes. A build is stale for a part when an input's hash differs between the tree and the list, when a program differs from its `X` line, when a `movelists`, `sections` or `paintings` file the part reads differs from its source, or when `pl_dat_build_char` gives other bytes than the installed file. The last check leaves out 18, 19 and 1a, which the install never builds: for them the installed bytes alone count.
-- [ ] **Step 4: Implement the store.** `MVC2_TEST_STORE`, else `test-store` beside the main checkout (`git rev-parse --path-format=absolute --git-common-dir`, its parent's parent). A record is made in a temporary folder and renamed into `<test>/<part>/<key>/`: `report.md`, `inputs.txt`, the files of `{out}`. The lock is an open file, which Windows releases when the process dies. Convert paths once at the edges: the `util_*` functions take the system code page, `proc` and `sha256_file` take UTF-8.
-- [ ] **Step 5: Implement `need`, `run`, `show`** with the messages of the spec, section 1. `run` takes the inputs under the lock right before the start and again after the end, and records only when they are equal. Every command starts without the caller's `MVC2_*` variables, with `MVC2_TEST_RUN=1` and what the registry file states. A row for `MVC2_TEST_STORE` goes into `host_env.c` as a `TOOL` row.
-- [ ] **Step 6: Run again.** Expected: PASS for every case.
-- [ ] **Step 7: `ports/ENV.md` regenerated with the new game, `test_env_list` passes, docs, commit** (`feat: mvc2_test keeps results and knows when they still stand`).
+- [-] **Step 2: Run it.** Expected: FAIL, no `mvc2_test.exe`. (Not run: test and code were written together; five deliberate breaks each made it fail.)
+- [x] **Step 3: Implement registry and inputs.** `game:shared` is every `I` line of the installed `build_inputs.txt` whose file is shared, with `O`, plus by content the installed DLLs and every file of `disc` that is no character's `PLXX_DAT.BIN`. `game:char/XX` is the files of the characters `char_reach_chars` gives and the installed `PLXX_DAT.BIN`. `game:team` is that for everybody in `team`. `tool:X` is the program's own file from `<tools build>/build_inputs/`. `dist:<path or pattern>` is an installed file under `ports/build-dist`, by content, and `absent` when it is missing. `file:` takes a path or a pattern (`**` allowed) over tracked files and untracked files that are not ignored. The key is the SHA-256 of the sorted `name<TAB>hash<LF>` lines, with the test's `run` line, its teams and `needs`, the standard settings of a game run, and `TEST_JUDGE_VERSION`, a number in `test_run.h` that goes up when the code that judges or sets up a run changes. A build is stale for a part when an input's hash differs between the tree and the list, when a program differs from its `X` line, when a `movelists`, `sections` or `paintings` file the part reads differs from its source, or when `pl_dat_build_char` gives other bytes than the installed file. The last check leaves out 18, 19 and 1a, which the install never builds: for them the installed bytes alone count.
+- [x] **Step 4: Implement the store.** `MVC2_TEST_STORE`, else `test-store` beside the main checkout (`git rev-parse --path-format=absolute --git-common-dir`, its parent's parent). A record is made in a temporary folder and renamed into `<test>/<part>/<key>/`: `report.md`, `inputs.txt`, the files of `{out}`. The lock is an open file, which Windows releases when the process dies. Convert paths once at the edges: the `util_*` functions take the system code page, `proc` and `sha256_file` take UTF-8.
+- [x] **Step 5: Implement `need`, `run`, `show`** with the messages of the spec, section 1. `run` takes the inputs under the lock right before the start and again after the end, and records only when they are equal. Every command starts without the caller's `MVC2_*` variables, with `MVC2_TEST_RUN=1` and what the registry file states. A row for `MVC2_TEST_STORE` goes into `host_env.c` as a `TOOL` row.
+- [x] **Step 6: Run again.** Expected: PASS for every case.
+- [x] **Step 7: `ports/ENV.md` regenerated with the new game, `test_env_list` passes, docs, commit** (`feat: mvc2_test keeps results and knows when they still stand`).
 
 ### Task 5: Processor time
 
@@ -226,11 +228,11 @@ int test_run_main(const TestRunOptions *o);     /* need and run share the plan i
 **Interfaces:**
 - Produces: in `ProcOptions`: `unsigned long cpu_limit_ms, idle_limit_ms; unsigned long priority_class;` (0 is as today); in `ProcResult`: `unsigned long long cpu_ms; bool cpu_stopped, idle_stopped;`
 
-- [ ] **Step 1: Add the section `cpu`:** a child that spins is stopped by a 500 ms processor limit with `cpu_stopped`; one that sleeps 5 s is stopped by a 1 s idle limit with `idle_stopped`; a parent that sleeps while its own child spins is **not** idle; `cpu_ms` of that pair includes the grandchild; the child runs at Below Normal. The test program starts itself as the child.
-- [ ] **Step 2: Run it.** Expected: FAIL to build.
-- [ ] **Step 3: Implement** with the job object's accounting (`QueryInformationJobObject`, `JobObjectBasicAccountingInformation`), asked every 200 ms. Idle time counts only the time this process could look itself, at most 1 s per look, so a PC that slept or was too loaded to run the watcher does not count as a hang.
-- [ ] **Step 4: Run again; run the existing suite `proc`.** Expected: PASS for both.
-- [ ] **Step 5: Docs and commit** (`feat: a started program can be limited by processor time`).
+- [x] **Step 1: Add the section `cpu`:** a child that spins is stopped by a 500 ms processor limit with `cpu_stopped`; one that sleeps 5 s is stopped by a 1 s idle limit with `idle_stopped`; a parent that sleeps while its own child spins is **not** idle; `cpu_ms` of that pair includes the grandchild; the child runs at Below Normal. The test program starts itself as the child.
+- [x] **Step 2: Run it.** Expected: FAIL to build.
+- [x] **Step 3: Implement** with the job object's accounting (`QueryInformationJobObject`, `JobObjectBasicAccountingInformation`), asked every 200 ms. Idle time counts only the time this process could look itself, at most 1 s per look, so a PC that slept or was too loaded to run the watcher does not count as a hang. A look that finds no new processor time also reads the thread states: a thread that waits for its share of a loaded PC is not idle. `timeout_ms` still goes by the clock, so it must not judge whether a run is too long.
+- [x] **Step 4: Run again; run the existing suite `proc`.** Expected: PASS for both.
+- [x] **Step 5: Docs and commit** (`feat: a started program can be limited by processor time`).
 
 ### Task 6: One game run, and `probe`
 
@@ -245,12 +247,12 @@ typedef struct { int code; bool started, stopped; unsigned long long cpu_ms, wal
 bool game_run(const GameRun *g, GameRunResult *out, char **err);
 ```
 
-- [ ] **Step 1: Add the section `game`,** with a stand-in `mvc2dc.exe` (the test program copied under that name) that writes its environment, arguments and working folder. Assert: no `MVC2_*` of the caller arrives (the test sets `MVC2_MEASURE_P2=01,02,03` first); `MVC2_SOUND=0`, `MVC2_ARMFAST=1`, `MVC2_DEV_PATCHES=1`, `SDL_WINDOW_ACTIVATE_WHEN_SHOWN=0` and `MVC2_TEST_RUN=1` do; two runs at once have different folders; the folder's `mvc2.cfg` is the fixed one; a probe over its limit is stopped and says how to go on; the same probe a second time is answered from the store.
-- [ ] **Step 2: Run it.** Expected: FAIL to build.
-- [ ] **Step 3: Implement the run folder** as `cast-fast.ps1` of the known-bugs work does it: copies of `mvc2dc.exe` and its DLLs, junctions for `disc`, `patches`, `sections`, `paintings` and `movelists` (removing a junction removes the link only), a fixed `mvc2.cfg` (`mode = dc`, log on, everything else default), no memory card file. Start it with `proc_run`, `SW_SHOWMINNOACTIVE`, Below Normal, its processes ended with it. Read `frames after the boots`, `restarts` and the patch id from `mvc2.log`; the patch id must be the one in `build_inputs.txt`, and the copied program and the patch's DLL must have the hashes of its `X` lines, else the run counts as not run.
-- [ ] **Step 4: `probe <jobs file>` and `probe -- <arguments>`:** 25 s, at once; `--long "<reason>"` through the queue; `--trace`, `--sound`, `--teams P1a,P1b/P2a,P2b,P2c`. The teams are always set and printed. Rows go to the screen, the rest to the store under `probe/`. A build without `build_inputs.txt` may be probed (`--build DIR`); its result is not kept.
-- [ ] **Step 5: Run again, then one real probe** (`probe` on a two-job file of Strider). Expected: PASS; rows equal to those of the same jobs in the last whole-cast run.
-- [ ] **Step 6: Docs and commit** (`feat: mvc2_test runs one-off game probes with the standard settings`).
+- [x] **Step 1: Add the section `game`,** with a stand-in `mvc2dc.exe` (the test program copied under that name) that writes its environment, arguments and working folder. Assert: no `MVC2_*` of the caller arrives (the test sets `MVC2_MEASURE_P2=01,02,03` first); `MVC2_SOUND=0`, `MVC2_ARMFAST=1`, `MVC2_DEV_PATCHES=1`, `SDL_WINDOW_ACTIVATE_WHEN_SHOWN=0` and `MVC2_TEST_RUN=1` do; two runs at once have different folders; the folder's `mvc2.cfg` is the fixed one; a probe over its limit is stopped and says how to go on; the same probe a second time is answered from the store.
+- [-] **Step 2: Run it.** Expected: FAIL to build. (Not run: test and code were written together; deliberate breaks made it fail.)
+- [x] **Step 3: Implement the run folder** as `cast-fast.ps1` of the known-bugs work does it: copies of `mvc2dc.exe` and its DLLs, junctions for `disc`, `sections`, `paintings` and `movelists` (removing a junction removes the link only), a real `patches` folder with the listed patch copied into it (`--patch-check` writes there), a fixed `mvc2.cfg` (`mode = dc`, log on, everything else default), no memory card file. Start it with `proc_run`, `SW_SHOWMINNOACTIVE`, Below Normal, its processes ended with it. Read `frames after the boots`, `restarts` and the patch id from `mvc2.log`; the patch id must be the one in `build_inputs.txt`, and the copied program and the patch's DLL must have the hashes of its `X` lines, else the run counts as not run.
+- [x] **Step 4: `probe <jobs file>` and `probe -- <arguments>`:** 25 s of processor time, at once; `--long "<reason>"` through the queue; `--trace`, `--sound`, `--teams P1a,P1b/P2a,P2b,P2c`. The teams are always set and printed. Rows go to the screen, the rest to the store under `probe/`. A build without `build_inputs.txt` may be probed (`--build DIR`); its result is not kept.
+- [x] **Step 5: Run again, then one real probe** (`probe` on a two-job file of Strider). Expected: PASS; rows equal to those of the same jobs in the last whole-cast run.
+- [x] **Step 6: Docs and commit** (`feat: mvc2_test runs one-off game probes with the standard settings`).
 
 ### Task 7: The first registered tests
 
@@ -260,22 +262,25 @@ bool game_run(const GameRun *g, GameRunResult *out, char **err);
 - Consumes: Task 6.
 - Produces: `measure_movelists --dist DIR` (the folder that replaces `ports/build-dist`) and `--p1 A,B`; the runner's `--list` (one entry a line: name, parts, `fast` or not); `mvc2_test accept <measurement>[/<part>]`; `mvc2_test compare <test> <version|key> <version|key>`.
 
-- [ ] **Step 1: Add the section `measure`** with the stand-in game: rows in another order and with `STAMP` lines are equal; a changed field, a missing and an extra row each fail and are named; fewer rows than jobs, or only `UNSELECTABLE` rows, give exit 4 and no record; `accept` writes the rows and the next `need` is empty; an accepted file changed after a pass gives exit 1 and starts nothing; a character 06 file makes part `27` due; `MVC2_MEASURE_P2` set by the caller reaches no game; `compare` of two recorded keys runs nothing.
-- [ ] **Step 2: Run it.** Expected: FAIL, unknown option `--dist`.
-- [ ] **Step 3: Implement.** Rows are compared by character and move over the 13 fields. Parts run side by side, `jobs` at a time, longest job file first, each in its own run folder. `test_measure.c` pins today's paths: `--dist` left out behaves as today.
-- [ ] **Step 4: Register.** `measure-cast` as in the spec, but with `run measure_movelists --repo-root {root} --chars {part} --dist {dist} --out-dir {out}`, `team 00: 00 with 05,27 against 00,05,27`, `team 27: 27 with 00,06 against 00,05,27` and `limit 180 s`. `tools-fast`: one part, both runners with `--fast`, reading `file:src/**`, `file:include/**`, `file:data/**`, `file:docs/**`, `file:tools/**`, `file:ports/**`, `dist:disc/**`, `dist:movelists/**` and `tool:` for both runners, `gen_movelists`, `measure_movelists` and `measure_cli_fixture`; `when change`. `tools-full`: the same reads, `when merge`, `limit 900 s`, `alone`; both runners in full, one record a suite from the runner's result lines, and a suite reported as `no result` is not recorded. `game-checks`: one part for each check flag with a function, except `measure`, `versus_rec`, `replay_verify` and `takeover` (no replay file is tracked); a part passes with exit 0 **and** its `PASS` line in `mvc2.log`; it reads `game:shared`, every character and `dist:` `movelists`, `sections` and `paintings`. `front-door`: `test_mvc2_test`, reading `tool:test_mvc2_test` and `tool:mvc2_test`. Checks marked `keeps_sound` keep it.
-- [ ] **Step 5: Run each for real** (queue) and record the times. Expected: `tools-fast` and `game-checks` pass; `measure-cast` in under 180 s with the known differences, and rows equal to those of commit `aa94916a`'s run for every character no later commit reaches. A check that fails today is reported, not hidden and not fixed here.
-- [ ] **Step 6: Show the user the list of differing rows** with the commit that explains each, where one does. Accept them only after their word.
-- [ ] **Step 7: Try the point of it all:** change one line of `src/shl2d_00.c` (Shuma-Gorath), build, install. Expected: `need` lists `measure-cast/2d` and no other character of the cast. Undo it, build, install. Expected: nothing is due, and nothing was run for it. Then the same with `src/s_pl05.c`, who stands in every run: all 56 parts are due.
-- [ ] **Step 8: Docs and commit** (`feat: the cast's measurement, the suites and the self-checks are registered tests`).
+- [x] **Step 1: Add the section `measure`** with the stand-in game: rows in another order and with `STAMP` lines are equal; a changed field, a missing and an extra row each fail and are named; fewer rows than jobs, or only `UNSELECTABLE` rows, give exit 4 and no record; `accept` writes the rows and the next `need` is empty; an accepted file changed after a pass gives exit 1 and starts nothing; a character 06 file makes part `27` due; `MVC2_MEASURE_P2` set by the caller reaches no game; `compare` of two recorded keys runs nothing.
+- [-] **Step 2: Run it.** Expected: FAIL, unknown option `--dist`. (Not run: test and code were written together.)
+- [x] **Step 3: Implement.** Rows are compared by character and move over the 13 fields. Parts run side by side, `jobs` at a time, longest job file first, each in its own run folder. `test_measure.c` pins today's paths: `--dist` left out behaves as today.
+- [x] **Step 4: Register.** `measure-cast` as in the spec, but with `run measure_movelists --repo-root {root} --chars {part} --dist {dist} --out-dir {out}`, `team 00: 00 with 05,27 against 00,05,27`, `team 27: 27 with 00,06 against 00,05,27` and `limit 180 s`. `tools-fast`: one part, both runners with `--fast`, reading `file:src/**`, `file:include/**`, `file:data/**`, `file:docs/**`, `file:tools/**`, `file:ports/**`, `dist:disc/**`, `dist:movelists/**` and `tool:` for both runners, `gen_movelists`, `measure_movelists` and `measure_cli_fixture`; `when change`. `tools-full`: the same reads, `when merge`, `limit 900 s`, `alone`; both runners in full, one record a suite from the runner's result lines, and a suite reported as `no result` is not recorded. `game-checks`: one part for each check flag with a function, except `measure`, `versus_rec`, `replay_verify` and `takeover` (no replay file is tracked); a part passes with exit 0 **and** its `PASS` line in `mvc2.log`; it reads `game:shared`, every character and `dist:` `movelists`, `sections` and `paintings`. `front-door`: `test_mvc2_test`, reading `tool:test_mvc2_test` and `tool:mvc2_test`. Checks marked `keeps_sound` keep it.
+- [x] **Step 4b: Two repairs the first runs showed.** (a) A file whose change time alone is newer than the build (a hard link does that) was marked `U`; it is not when the build folder knows that the same run of the command read this content (`build_inputs_runs.txt`; the list before is no safe witness). (b) A program's list holds only the library files that were linked into it, by the linker's map, so that an edit elsewhere in `tools/c/lib` does not make the cast due. The files left out stand in the list as `N` lines: they are not in the key, but while one differs from the build the run is refused until a build has shown whether the linker takes it.
+- [x] **Step 5: Run each for real** (queue) and record the times. Expected: `tools-fast` and `game-checks` pass; `measure-cast` in under 180 s with the known differences, and rows equal to those of commit `aa94916a`'s run for every character no later commit reaches. A check that fails today is reported, not hidden and not fixed here.
+  Run on 2026-12-25 at `v0.6.86.47.13`: `measure-cast` 176 s, all 1,962 rows equal to the last whole cast (`v0.6.86.45.0`), 52 rows in 25 characters not as accepted; `tools-fast` 5 s, pass; `front-door` 75 s, pass; `game-checks` 11 of 14 pass (`movelist-check`, `display-check` and `netplay-match-check` fail; each has a bead). `tools-full` at `v0.6.86.47.16`, in batches: 94 of 101 parts have a result, 11 fail and 7 have none. One known bug (bead `esjh`: `build_catalog` stops on `sp_ray`) makes the page suites, `pages_changed`, `whole_cast#3` and the 7 fail; `code_timing` and `move_catalog2` compare with pinned texts older than the game's code; `editor_data` has a bead; `preview_roster#3` is not looked into.
+- [x] **Step 6: Show the user the list of differing rows** with the commit that explains each, where one does. Accept them only after their word.
+  Accepted by the user on 2026-12-25: 21 characters (44 rows). `04`, `05`, `28` and `2d` stay unaccepted (8 rows); each has a bead.
+- [x] **Step 7: Try the point of it all:** change one line of `src/shl2d_00.c` (Shuma-Gorath), build, install. Expected: `need` lists `measure-cast/2d` and no other character of the cast. Undo it, build, install. Expected: nothing is due, and nothing was run for it. Then the same with `src/s_pl05.c`, who stands in every run: all 56 parts are due.
+- [x] **Step 8: Docs and commit** (`feat: the cast's measurement, the suites and the self-checks are registered tests`).
 
 ### Task 8: The page
 
 **Files:** Create `docs/TESTING.md`; modify `tools/c/docs/tests.md`, `ports/docs/measuring.md`, `ports/docs/self-checks.md`.
 
-- [ ] **Step 1: Write `docs/TESTING.md`,** at most two screens: the five commands of daily work with an example each; the steps for a new test (spec, section 6); what to do when a test is too long (section 7); how a review goes (section 8); what counts as a reason.
-- [ ] **Step 2: Point the three other pages at it** where they tell the reader to start a runner, a check or a measurement by hand.
-- [ ] **Step 3: `mvc2_test run tools-fast`.** Expected: PASS (it holds `doc_refs`). Commit (`docs: one page on testing`).
+- [x] **Step 1: Write `docs/TESTING.md`,** at most two screens: the five commands of daily work with an example each; the steps for a new test (spec, section 6); what to do when a test is too long (section 7); how a review goes (section 8); what counts as a reason.
+- [x] **Step 2: Point the three other pages at it** where they tell the reader to start a runner, a check or a measurement by hand.
+- [x] **Step 3: `mvc2_test run tools-fast`.** Expected: PASS (it holds `doc_refs`). Commit (`docs: one page on testing`).
 
 ## Stage 2: refusals
 
@@ -287,14 +292,14 @@ bool game_run(const GameRun *g, GameRunResult *out, char **err);
 - Consumes: Tasks 4 to 7.
 - Produces: `--again "<reason>"`, `--long "<reason>"`, `mvc2_test times`, `mvc2_test log`, `mvc2_test new <name>`; `test-store/settings.txt` with `queue = <command>`; `test-store/overrides.txt`, one line each: UTC time, worktree, test and parts, `again`, `long` or `stopped`, the reason, seconds spent, separated by tabs.
 
-- [ ] **Step 1: Add the section `refuse`:**
+- [x] **Step 1: Add the section `refuse`:**
 
 | Case | Expected |
 |---|---|
 | `--again ""` | exit 2 |
 | `--again "x"` on a standing result | runs; one line in the log |
 | `--again "flake: x"` twice on the same inputs | the second is refused, exit 3 |
-| the repeat gives another result | the test is marked flaky, `need` says so, nothing of it stands |
+| the repeat gives another result | the part is marked flaky, `need` says so, nothing of that part stands |
 | two passes in a row with `--again "fixed: x"` | the mark is gone |
 | expected time over the limit | exit 3; the message has the time, the slowest parts and the narrower command |
 | the same with `--long "x"` | runs; one line in the log |
@@ -304,12 +309,12 @@ bool game_run(const GameRun *g, GameRunResult *out, char **err);
 | `new b` where `a` reads the same files | shows `a` with its question before writing the file |
 | store over its size (limit set small for the test) | the oldest traces go first, records stay |
 
-- [ ] **Step 2: Run it.** Expected: FAIL, unknown option `--again`.
-- [ ] **Step 3: Implement.** The front door queues its own command line and does the work inside the slot. Two calls that wait for the queue hold no part lock while they wait. A refusal for time prints where the time goes: frames, frames per second, the share spent on restarts, the slowest parts.
-- [ ] **Step 4: Run again.** Expected: PASS. `--again` never lifts the time limit; a call that needs both gives both.
-- [ ] **Step 5: With the real queue:** `mvc2_test run measure-cast --again "first run through the queue"`. Expected: one job in the queue, `--all`, the exit code comes back, one line in the log.
-- [ ] **Step 6: Docs and commit** (`feat: mvc2_test refuses reruns and long runs without a reason`).
-- [ ] **Step 7: The queue session's hourly check reads `overrides.txt`** and tells the user what is new since the last check (outside the repository: `queue-state.md` of that session).
+- [-] **Step 2: Run it.** Expected: FAIL, unknown option `--again`. (Not run: test and code were written together; 22 deliberate breaks made it fail.)
+- [x] **Step 3: Implement.** The front door queues its own command line and does the work inside the slot. Two calls that wait for the queue hold no part lock while they wait. A refusal for time prints where the time goes: frames, frames per second, the share spent on restarts, the slowest parts.
+- [x] **Step 4: Run again.** Expected: PASS. `--again` never lifts the time limit; a call that needs both gives both.
+- [x] **Step 5: With the real queue:** `mvc2_test run measure-cast --again "first run through the queue"`. Expected: one job in the queue, `--all`, the exit code comes back, one line in the log.
+- [x] **Step 6: Docs and commit** (`feat: mvc2_test refuses reruns and long runs without a reason`).
+- [x] **Step 7: The queue session's hourly check reads `overrides.txt`** and tells the user what is new since the last check (outside the repository: `queue-state.md` of that session).
 
 ### Task 10: The suites say what they read
 
@@ -318,12 +323,15 @@ bool game_run(const GameRun *g, GameRunResult *out, char **err);
 **Interfaces:**
 - Produces: the runner's `--reads DIR`: one process a suite, and a file `DIR/<suite>.txt` with the repository files it read, their hashes taken before the suite and again after; a file that changed in between leaves the suite without a record.
 
-- [ ] **Step 1: Add the section `reads`** on the built runner: for the suites `span`, `code_timing` and `fold_group`, a file each suite is known to read is in its list; a suite on the declared list has none and says `declared`.
-- [ ] **Step 2: Run it.** Expected: FAIL, the runner takes `--reads` for a foreign option.
-- [ ] **Step 3: Implement** in `run_here`, around the suite's `run()`, and hand the log to the thread `key_event_suite` starts. A value entry of the repo index (`repo_reach`, `repo_hitwork`) adds all of `src/**` and `include/**`. Files under the scratch folder and the compiler's build folders are dropped; those under `ports/build-dist` stay, missing ones too. A suite's inputs are its list and the `tool:` entries of Task 7, which hold its own source and the library.
-- [ ] **Step 4: Declare in the registry** the suites whose list cannot be trusted, with the coarse reads of Task 7: those that start programs (12 tools suites, 4 editor suites), those on the pages store, those whose content reads go around `util_*`, those that read on worker threads, and `input_log`. The two scout lists of names are in the plan's appendix.
-- [ ] **Step 5: Check the lists by trying to fool them:** for ten suites picked over both programs, change one listed file so that the suite fails, and one unlisted file of the same folder. Expected: due and failing for the first, standing for the second, and running it anyway passes.
-- [ ] **Step 6: Run `tools-full` once** and compare its time with Task 7's. If a process per suite costs more than a quarter extra, keep the shares for the suites on the declared list. Docs, commit (`feat: a change makes only the suites that read it due`).
+- [x] **Step 1: Add the section `reads`** on the built runner: for the suites `span`, `code_timing` and `fold_group`, a file each suite is known to read is in its list; a suite on the declared list has none and says `declared`.
+- [-] **Step 2: Run it.** Expected: FAIL, the runner takes `--reads` for a foreign option.
+- [x] **Step 3: Implement** in `run_here`, around the suite's `run()`, and hand the log to the thread `key_event_suite` starts. A value entry of the repo index (`repo_reach`, `repo_hitwork`) adds all of `src/**` and `include/**`. Files under the scratch folder and the compiler's build folders are dropped; those under `ports/build-dist` stay, missing ones too. A suite's inputs are its list and the `tool:` entries of Task 7, which hold its own source and the library.
+- [x] **Step 4: Declare in the registry** the suites whose list cannot be trusted, with the coarse reads of Task 7: those that start programs (12 tools suites, 4 editor suites), those on the pages store, those whose content reads go around `util_*`, those that read on worker threads, and `input_log`. The two scout lists of names are in the plan's appendix.
+- [x] **Step 5: Check the lists by trying to fool them:** for ten suites picked over both programs, change one listed file so that the suite fails, and one unlisted file of the same folder. Expected: due and failing for the first, standing for the second, and running it anyway passes.
+- [x] **Step 5b: Two gaps the first full run showed.** A suite that the runner splits is named by its plain name too (`tools-full/whole_cast` is `whole_cast#1` to `#4`), and a suite's record keeps everything it printed, standard error included.
+- [x] **Step 6: Run `tools-full` once** and compare its time with Task 7's. If a process per suite costs more than a quarter extra, keep the shares for the suites on the declared list. Docs, commit (`feat: a change makes only the suites that read it due`).
+
+  Run at `v0.6.86.47.18`: 97 of 101 parts have a result, 10 fail, 4 have none, all as before; its usual time is 16 min against 10 min in Task 7, partly the loaded PC.
 
 ## Stage 3: the scripts and standalone programs
 
@@ -331,11 +339,14 @@ bool game_run(const GameRun *g, GameRunResult *out, char **err);
 
 **Files:** Create one registry file each: `sections`, `paintings`, `super-tag`, `dat-flash`, `fight-hud`, `netplay-e2e`, `netplay-match`, `netplay-gekko`, `training-settings`, `env-list`, `state-list`; modify the scripts only to take the run folder and to exit 0 or 1.
 
-- [ ] **Step 1: For each, read what it opens** and write its `reads`, its parts (`--only`, scenarios, `--char`) and `needs sound` where the check needs it. `netplay-match` takes about 21 minutes in its recorded run: `when release`, with that limit, and a bead `category::complaints` with the times of its scenarios.
-- [ ] **Step 2: Run each once** (queue). Expected: the exit code and the report agree. A script that fails today is recorded as failing and gets a bead.
-- [ ] **Step 3: Break each once** (undo the change it guards, or damage its input). Expected: it fails. One that cannot fail is not registered.
-- [ ] **Step 4: Left out, with a line in `docs/TESTING.md`:** `graphics_test.ps1`, `hop_trace.ps1`, `ken_dash_trace.ps1`, `hunt` and `fcreplay` give no verdict. They are tools for looking, started as probes or by hand.
-- [ ] **Step 5: Commit** (`feat: the end-to-end scripts are registered tests`), one commit for the scripts and one for the programs.
+- [x] **Step 0: The game's log keeps its first lines** (bead `y3l9`). Two of 56 measuring runs gave no result because the damaged log had lost the patch's line.
+- [x] **Step 1: For each, read what it opens** and write its `reads`, its parts (`--only`, scenarios, `--char`) and `needs sound` where the check needs it. `netplay-match` takes about 21 minutes in its recorded run: `when release`, with that limit, and a bead `category::complaints` with the times of its scenarios.
+- [x] **Step 2: Run each once** (queue). Expected: the exit code and the report agree. A script that fails today is recorded as failing and gets a bead.
+- [x] **Step 3: Break each once** (undo the change it guards, or damage its input). Expected: it fails. One that cannot fail is not registered.
+- [x] **Step 4: Left out, with a line in `docs/TESTING.md`:** `graphics_test.ps1`, `hop_trace.ps1`, `ken_dash_trace.ps1`, `hunt` and `fcreplay` give no verdict. They are tools for looking, started as probes or by hand.
+- [x] **Step 5: Commit** (`feat: the end-to-end scripts are registered tests`), one commit for the scripts and one for the programs.
+
+  Registered on 2026-12-25; each was seen to fail. Failing on today's code, each with a bead: `sections` (6 of 9 parts), `super-tag/tag`, `netplay-e2e`. `sections` is `when release` with 30 minutes, because the software renderer draws every frame. Five of the six scenarios of `netplay-match` were not run.
 
 ## Stage 4: the old ways close
 
@@ -349,7 +360,7 @@ bool game_run(const GameRun *g, GameRunResult *out, char **err);
 - [ ] **Step 2: Run it.** Expected: FAIL, the runners start.
 - [ ] **Step 3: Implement** one function in `checks.c`, called once in `main_sdl.c` after `test_run` is known and before the window opens, over the rows of `CHECK_ROWS` that have a function, except `versus_rec`; and one test at the top of the runner's `main`. `measure_game_env`, `np_spawn_mvc2dc` and the ctest entries set the variable.
 - [ ] **Step 4: Run again; then `mvc2_test need --merge` and `run --needed --merge` (with `--long` and its reason if refused).** Expected: PASS.
-- [ ] **Step 5: Change the rules** to four lines and a pointer: tests go through `mvc2_test`; ask `need` before running anything; a standing result is not rerun; a review reads the records first. Take out what contradicts them. `AGENTS.md`, `GEMINI.md` and `.agent/rules` say the same.
+- [/] **Step 5: Change the rules** (`AGENTS.md` has its section since 2026-12-25, by the user's word; the other files wait) to four lines and a pointer: tests go through `mvc2_test`; ask `need` before running anything; a standing result is not rerun; a review reads the records first. Take out what contradicts them. `AGENTS.md`, `GEMINI.md` and `.agent/rules` say the same.
 - [ ] **Step 6: Check that a trainer still starts its worker** on a game built from this code: start one worker with the trainer's own arguments, hidden. Commit (`feat: tests are started through mvc2_test only`).
 
 ### Task 13: One full run from scratch
@@ -358,6 +369,8 @@ bool game_run(const GameRun *g, GameRunResult *out, char **err);
 - [ ] **Step 2: Hand over:** `mvc2_test times`, slowest first, to the user. The slowest tests get a plan of their own (the spec's stage 5), written from these numbers.
 
 ## Appendix: suites whose read lists cannot be trusted
+
+As built, the `declared` line of `tests/registry/tools-full.txt` is the list that counts. `hit_audit` and `pl_dat_build` were added; `char_props`, `app_baseline`, `app_drafts`, `char_panel`, `key_actions`, `movelist_table` and `move_tree_view` came off, checked with a hook on the Windows file calls. Below is the list the plan started from.
 
 - Start programs: `backup_git`, `editor_data`, `input_log`, `measure`, `mod_version`, `pages_changed`, `pages_generated`, `pages_movelists3`, `pages_movelists4`, `proc`, `runner_shares`, `src_stage`; editor: `app_dialogs`, `app_save`, `app_test_game`, `app_jobs`.
 - On the pages store: `pages_forms`, `pages_movelists`, `pages_routine_run`.

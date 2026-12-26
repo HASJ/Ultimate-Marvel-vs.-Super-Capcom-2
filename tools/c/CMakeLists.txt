@@ -1,4 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
+# the time at which the configure began to read: a file saved after it may not be what the configure read
+# (tools/c/lib/build_inputs.c marks it as unsure)
+file(TOUCH ${CMAKE_BINARY_DIR}/CMakeFiles/configure_started)
 project(mvc2tools C)
 
 set(CMAKE_C_STANDARD 11)
@@ -14,6 +17,14 @@ add_compile_definitions(__USE_MINGW_ANSI_STDIO=1)
 # Floats in SSE2 registers, as the port compiles the game (ports/CMakeLists.txt): the 32-bit gcc otherwise computes in
 # x87's 80-bit registers and rounds twice, and a float or double result could then differ from Python's.
 add_compile_options(-mfpmath=sse -msse2)
+
+# The linker's map of a program, <build>/<program>.map: it says which members of the static libraries the program holds, so
+# that its list of inputs names those alone (lib/build_inputs.c). An output of the link (a BYPRODUCT, which only a command
+# after the link can have): a map that is gone is made again.
+function(mvc2_link_map program)
+  target_link_options(${program} PRIVATE -Wl,-Map=${program}.map)
+  add_custom_command(TARGET ${program} POST_BUILD COMMAND ${CMAKE_COMMAND} -E true BYPRODUCTS ${program}.map VERBATIM)
+endfunction()
 
 # The static library: every lib/*.c.
 file(GLOB MVC2TOOLS_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/lib/*.c)
@@ -92,7 +103,8 @@ if(NOT "${SUITES_OLD}" STREQUAL "${SUITE_LINES}")
 endif()
 
 get_filename_component(MVC2_REPO_ROOT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../.. ABSOLUTE)
-add_executable(tools_c_tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/runner.c ${CMAKE_CURRENT_SOURCE_DIR}/tests/runner_shares.c ${MVC2TOOLS_TESTS} ${MVC2TOOLS_TEST_FIXTURES})
+add_executable(tools_c_tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/runner.c ${CMAKE_CURRENT_SOURCE_DIR}/tests/runner_shares.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/tests/runner_reads.c ${MVC2TOOLS_TESTS} ${MVC2TOOLS_TEST_FIXTURES})
 target_include_directories(tools_c_tests PRIVATE ${CMAKE_CURRENT_BINARY_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/tests)
 target_compile_definitions(tools_c_tests PRIVATE MVC2_REPO_ROOT="${MVC2_REPO_ROOT_DIR}"
   MVC2_TEST_TMP="${CMAKE_CURRENT_BINARY_DIR}/test_tmp")
@@ -197,6 +209,7 @@ if(MVC2_EDITOR)
     file(WRITE ${EDITOR_SUITES_INC} "${EDITOR_SUITE_LINES}")
   endif()
   add_executable(move_editor_tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/runner.c ${CMAKE_CURRENT_SOURCE_DIR}/tests/runner_shares.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/tests/runner_reads.c
     ${CMAKE_CURRENT_SOURCE_DIR}/editor/tests/key_event_fixture.c ${CMAKE_CURRENT_SOURCE_DIR}/editor/tests/scratch_fixture.c
     ${MVC2EDITOR_TESTS})
   target_include_directories(move_editor_tests PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/editor_tests
@@ -223,3 +236,27 @@ if(MVC2_EDITOR)
   add_executable(move_editor_bench ${CMAKE_CURRENT_SOURCE_DIR}/editor/bench_main.c)
   target_link_libraries(move_editor_bench PRIVATE mvc2editor psapi)
 endif()
+
+# What each program was made from: <build>/build_inputs/<program>.txt (lib/build_inputs.h), written at the end of every
+# full build and only when it changed. The program that writes them is the one the port's build uses.
+set(BUILD_INPUTS_PROGRAMS)
+foreach(cmd_src IN LISTS MVC2TOOLS_CMDS)
+  get_filename_component(cmd_name ${cmd_src} NAME_WE)
+  list(APPEND BUILD_INPUTS_PROGRAMS ${cmd_name})
+endforeach()
+list(APPEND BUILD_INPUTS_PROGRAMS tools_c_tests measure_cli_fixture)
+if(MVC2_EDITOR)
+  list(APPEND BUILD_INPUTS_PROGRAMS move_editor move_editor_bench move_editor_tests)
+endif()
+set(BUILD_INPUTS_FILES)
+foreach(program IN LISTS BUILD_INPUTS_PROGRAMS)
+  mvc2_link_map(${program})
+  list(APPEND BUILD_INPUTS_FILES $<TARGET_FILE_NAME:${program}>)
+endforeach()
+add_executable(gen_build_inputs ${CMAKE_CURRENT_SOURCE_DIR}/host/build_inputs_main.c)
+target_link_libraries(gen_build_inputs PRIVATE mvc2tools)
+add_custom_target(tools_c_build_inputs ALL
+  COMMAND gen_build_inputs --root ${MVC2_REPO_ROOT_DIR} --build ${CMAKE_CURRENT_BINARY_DIR}
+    --each ${CMAKE_CURRENT_BINARY_DIR}/build_inputs ${BUILD_INPUTS_FILES}
+  COMMENT "Listing what the programs were made from" VERBATIM)
+add_dependencies(tools_c_build_inputs ${BUILD_INPUTS_PROGRAMS})

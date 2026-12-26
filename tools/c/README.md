@@ -9,6 +9,8 @@ A sentence of more than about 300 characters breaks after a `;` or a `,` (after 
 
 ## Build and test
 
+Tests are started with `mvc2_test` ([docs/TESTING.md](../../docs/TESTING.md)); the commands of the runners below are what it starts, for work on the runners themselves.
+
 ```bash
 export PATH=/c/msys64/mingw32/bin:$PATH
 cmake -G Ninja -S tools/c -B tools/c/build -DCMAKE_C_COMPILER=C:/msys64/mingw32/bin/gcc.exe
@@ -25,6 +27,7 @@ The test runners (`tools_c_tests` and `move_editor_tests`), their options, the l
 
 The build must stay free of warnings (`-Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Wmissing-prototypes`).
 Build directories named `tools/c/build*` are git-ignored.
+A full build ends by writing what each program was made from to `<build>/build_inputs/<program>.txt` ([build_inputs](docs/lib/build_inputs.md)).
 
 In addition to PCRE2 (`mingw-w64-i686-pcre2`), the configure needs two MSYS2 packages beside the compiler, linked statically into `gen_unifont` and `make_filter_sheet`: `mingw-w64-i686-zlib` and `mingw-w64-i686-libunistring`.
 Without one of them it stops and names the `pacman` line.
@@ -95,6 +98,17 @@ A module's text goes in its page, and this README stays the index: a new module 
 - [frame_data](docs/lib/frame_data.md): The frame-data calculator: the `PL??_DAT.BIN` loader, `calc_core` and the command-normal part
 - [code_timing](docs/lib/code_timing.md): The code timing reader and walker (`move_editor/code_timing.py`)
 - [sha256](docs/lib/sha256.md): SHA-256 of a buffer, a stream and a file
+- [code_hash](docs/lib/code_hash.md): The content hash of a file, exact or as code (comments and blanks reduced)
+- [build_inputs](docs/lib/build_inputs.md): What a finished build read: every file with its hash, the compiler and its options
+- [char_reach](docs/lib/char_reach.md): Which source files are one character's own, and which can run in anybody's match
+- [test_files](docs/lib/test_files.md): UTF-8 paths, lists, patterns and file states for the modules of `mvc2_test`
+- [test_registry](docs/lib/test_registry.md): The registered tests: the form of the files in `tests/registry`
+- [test_inputs](docs/lib/test_inputs.md): What a test's result depends on, each input by its content, and when a build cannot be used
+- [test_store](docs/lib/test_store.md): The recorded results, their locks and usual times, the override log and the flaky marks, in one folder for all worktrees
+- [test_run](docs/lib/test_run.md): What is due, what is refused, the queue, running (side by side, or several suites by one command) and recording
+- [test_rows](docs/lib/test_rows.md): The rows of a measurement: whether they are whole, how they differ, accepting them
+- [game_run](docs/lib/game_run.md): One hidden run of the game in a folder of its own, with the standard settings
+- [test_probe](docs/lib/test_probe.md): `mvc2_test probe`: one game run to find something out, answered from the store when nothing changed
 - [proc](docs/lib/proc.md): Hidden child processes: run to the end, or started and waited for later (`proc_spawn`, `proc_wait`)
 - [backup_git](docs/lib/backup_git.md): The editor's backups (`BackupManager`), its git helper (`GitManager`) and `rebuild_pc_port`
 - [field_bits](docs/lib/field_bits.md): The bit helpers of the editor's form handlers
@@ -122,6 +136,7 @@ A module's text goes in its page, and this README stays the index: a new module 
 
 ### Programs (`cmd/`)
 
+- [gen_build_inputs](docs/cmd/gen_build_inputs.md): Writes what the programs of a build were made from (`host/build_inputs_main.c`)
 - [gen_patch_api](docs/cmd/gen_patch_api.md): Writes `patch_api_gen.h`, `host_api_fill.c`, `dll_thunks.c` and `patch_id.txt` from `dc.o`
 - [gen_unifont](docs/cmd/gen_unifont.md): Writes the overlays' glyph table from GNU Unifont
 - [paint_pack](docs/cmd/paint_pack.md): Packs the fighters' paintings and their glow for the port
@@ -139,6 +154,8 @@ A module's text goes in its page, and this README stays the index: a new module 
 - [art_gdip](docs/cmd/art_gdip.md): The two art programs on Windows GDI+ (`dm0c_netplay_art` and `sel_label_art`)
 - [test_netplay](docs/cmd/test_netplay.md): `test_netplay_e2e` and `test_netplay_match`, the two netplay tests that start the game
 - [test_training_settings](docs/cmd/test_training_settings.md): The check of the training settings that `mvc2.cfg` keeps, run by hand with the port installed
+- [mvc2_test](docs/cmd/mvc2_test.md): Starts the registered tests, answers from recorded results while they stand, and refuses redundant or over-long runs; runs one-off game probes
+- [test_mvc2_test](docs/cmd/test_mvc2_test.md): The end-to-end check of the one way to test, by section
 - [gen_movelists](docs/cmd/gen_movelists.md): The movelist pages generator: the build, `--changed`, `--dump-pages`, `--jobs` and `--check` modes
 - [measure_movelists](docs/cmd/measure_movelists.md): The results lines (`RES`) and the stamps of measured moves, and `gen_movelists --stale-measured`
 - [gen_sound_names](docs/cmd/gen_sound_names.md): Fills the sound names files from where each sound is used
@@ -146,8 +163,8 @@ A module's text goes in its page, and this README stays the index: a new module 
 
 ## Host generators
 
-Every port build (native Windows included) builds its generators from the standalone `tools/c/host` project, six source files that do not link the tools library (`input_log_stub.c` defines the two `input_log_note_*` calls of `util.c` as empty functions), with CMake 3.21+,
-a C compiler (the port's own on native Windows, a native host one elsewhere), zlib and GNU libunistring (1.4.2, Unicode 17, for the verified Python 3.15 glyph baseline).
+Every port build (native Windows included) builds its generators from the standalone `tools/c/host` project, eight source files (`proc.c` on Windows only) that do not link the tools library (`input_log_stub.c` defines the two `input_log_note_*` calls of `util.c` as empty functions),
+with CMake 3.21+, a C compiler (the port's own on native Windows, a native host one elsewhere), zlib and GNU libunistring (1.4.2, Unicode 17, for the verified Python 3.15 glyph baseline).
 For a Windows target the host project also builds `gen_patch_api`, requiring Windows CNG on Windows or OpenSSL Crypto on POSIX hosts.
 The port builds these executables under `host-gen/` (native Windows) or `host-tools/` (other hosts) in its build directory, and selects the host compiler of the other hosts (`MVC2_HOST_C_COMPILER`);
 the target's compiler is not used for cross-build generators. 3DS and PSP do not use either generator.

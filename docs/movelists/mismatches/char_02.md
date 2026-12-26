@@ -145,7 +145,7 @@ Input `air 236+KK`, status OK.
 | st | 24 | 24 |  |
 | act | 30 | 10 | -20 |
 | rec | - | 24 |  |
-| hit | DM5 | KD |  |
+| hit | DM5 | HKD |  |
 | blk | - | -20 |  |
 
 Harness note: air_low

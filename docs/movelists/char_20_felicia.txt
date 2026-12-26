@@ -69,7 +69,7 @@ Hypers
   ------------------+--------+----+-----+-----+-----+-----+-----+-------------------------
   Dancing Flash     | 236+PP | 12 | 9   | -   | KD  | -28 | [M] | Calc:Act
   Please Help Me    | 214+KK | 2  | 1   | 172 | KD  | -17 | [M] | Projectile,Invuln:21-84F
-  Super Sand Splash | 236+KK | 8  | 3   | 138 | KD  | -49 | [M] |
+  Super Sand Splash | 236+KK | 8  | 3   | 138 | HKD | -49 | [M] |
 
 [M] = measured in game, [C] = computed from the character data, [-] = no frame data
 

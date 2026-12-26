@@ -245,9 +245,9 @@
       "st": "74",
       "act": "4",
       "rec": "52",
-      "hit": "KD",
+      "hit": "HKD",
       "blk": "-38",
-      "air": "KD",
+      "air": "HKD",
       "down": "DM0"
     },
     "deltas": {

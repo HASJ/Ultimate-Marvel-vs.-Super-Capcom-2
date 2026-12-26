@@ -19,6 +19,10 @@
   report.txt has two parts: Results, the same for the same build, and Run (the times, the frame times).
 .PARAMETER Before
   An mvc2dc.exe from before the paintings, to compare MVC2_PAINTINGS=0 with; without it that is not checked.
+.PARAMETER Game
+  A run folder that mvc2_test prepared ({dist}): the game, its sections, paintings and disc are taken from there and not from
+  ports/build-dist. Exit code 2 then says that the test could not do its work, which is no verdict: an error of the script, or a
+  run that did not end in time. Only the shots of the runs of failed checks are kept.
 .PARAMETER Out
   Where the runs, the files and report.txt go (made anew); by default ports/build/paintings_test.
 .PARAMETER Disc
@@ -28,11 +32,12 @@
 
   Exit code 0: every check passed.
 #>
-param([string]$Before = '', [string]$Out = '', [string]$Disc = '', [int]$Jobs = 3, [int]$TimeoutSec = 900)
+param([string]$Before = '', [string]$Game = '', [string]$Out = '', [string]$Disc = '', [int]$Jobs = 3, [int]$TimeoutSec = 900)
 
 $ErrorActionPreference = 'Stop'
+trap { if ($Game) { [Console]::Error.WriteLine("not run: $_"); exit 2 }; break }      # else an error's own exit code, 1, would say failed
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-$dist = Join-Path $root 'ports\build-dist'
+$dist = $Game ? (Resolve-Path -LiteralPath $Game).Path : (Join-Path $root 'ports\build-dist')
 $exe = Join-Path $dist 'mvc2dc.exe'
 if ($Out -eq '') { $Out = Join-Path $root 'ports\build\paintings_test' }
 if ($Disc -eq '') { $Disc = Join-Path $dist 'disc' }
@@ -122,13 +127,14 @@ foreach ($k in $all) { $was[$k] = [Environment]::GetEnvironmentVariable($k) }
 $began = Get-Date
 $times = [Collections.Generic.List[string]]::new()
 $bad = [Collections.Generic.List[string]]::new()
+$notRun = [Collections.Generic.List[string]]::new()
 $live = [Collections.Generic.List[hashtable]]::new()
 function Wait-Room([int]$Room) {
     while ($live.Count -gt $Room) {
         foreach ($r in @($live)) {
             $over = ((Get-Date) - $r.at).TotalSeconds
             if (-not $r.p.HasExited -and $over -lt $TimeoutSec) { continue }
-            if (-not $r.p.HasExited) { & taskkill /T /F /PID $r.p.Id 2>$null | Out-Null; $bad.Add("$($r.name) timed out") }
+            if (-not $r.p.HasExited) { & taskkill /T /F /PID $r.p.Id 2>$null | Out-Null; $bad.Add("$($r.name) timed out"); $notRun.Add($r.name) }
             elseif ($r.p.ExitCode -ne 0) { $bad.Add("$($r.name) ended with exit code $($r.p.ExitCode)") }
             $times.Add(('{0}: {1:n0} s' -f $r.name, $over))
             [void]$live.Remove($r)
@@ -161,7 +167,7 @@ try {
 $file = Join-Path $Out 'checks.json'
 @{ root = $root; disc = $Disc; runs = $runs; checks = $checks } | ConvertTo-Json -Depth 5 | Set-Content $file
 $lines = @(& node (Join-Path $PSScriptRoot 'paintings_test.mjs') $file | ForEach-Object { $_ | ConvertFrom-Json })
-if ($LASTEXITCODE -ne 0 -or $lines.Count -ne $checks.Count) { $bad.Add('paintings_test.mjs did not finish') }
+if ($LASTEXITCODE -ne 0 -or $lines.Count -ne $checks.Count) { $bad.Add('paintings_test.mjs did not finish'); $notRun.Add('the checks') }
 $failed = @($lines | Where-Object { -not $_.ok }).Count + $bad.Count
 
 $report = @('Results') +
@@ -172,4 +178,9 @@ $report = @('Results') +
     ($lines | Where-Object { $_.meta } | ForEach-Object { "  $($_.meta)" }) + ($times | ForEach-Object { "  $_" })
 $report | Set-Content (Join-Path $Out 'report.txt')
 $report
+if ($Game) {
+    $wrong = @(for ($i = 0; $i -lt $lines.Count; $i++) { if (-not $lines[$i].ok) { $checks[$i].a, $checks[$i].b } })
+    Get-ChildItem -LiteralPath $runs -Directory | Where-Object Name -NotIn $wrong | Get-ChildItem -Filter '*.bmp' | Remove-Item -Force
+}
+if ($Game -and $notRun.Count) { [Console]::Error.WriteLine("not run: $($notRun -join ', ')"); exit 2 }
 exit ($failed ? 1 : 0)

@@ -7,7 +7,10 @@
  * 11 tail bytes. It checks the tail against the values it wrote and, with --baseline, the length and the hash against
  * the report of an earlier build: the blob must be byte for byte what that build gave (the oracle of B14's steps).
  *
- *   test_training_settings [--report FILE] [--baseline REPORT] [--char XX] [--patch ID]
+ *   test_training_settings [--game DIR] [--report FILE] [--baseline REPORT] [--char XX] [--patch ID]
+ *
+ * With --game the game is that of DIR, a run folder that mvc2_test prepared, and exit code 2 says that a
+ * game could not be started or did not end in time, which is no verdict.
  *
  * --patch ID starts the game with --patch ID (a patch of ports/build-dist/patches): an older one has no settings table,
  * so it shows the host's own numbers standing in for it. Its blob is not the default patch's: give no --baseline.
@@ -60,7 +63,7 @@ typedef struct {
     char *why;
 } Outcome;
 
-static char *g_repo;
+static char *g_repo, *g_dist;
 
 static char *read_text_or_empty(const char *path)
 {
@@ -89,8 +92,8 @@ static bool baseline_find(const char *text, const char *name, int *length, char 
 static void case_run(const Case *c, const char *tmp, const char *frames, const char *chr, const char *patch,
                      const char *baseline, Outcome *o)
 {
-    char *dir = np_join(tmp, c->name), *cfgfile = np_join(dir, "mvc2.cfg"), *exe = np_join(g_repo, "ports\\build-dist\\mvc2dc.exe"),
-         *dist = np_join(g_repo, "ports\\build-dist"), *log = NULL, *err = NULL, *arg = np_fmt("--training-char=%s", chr);
+    char *dir = np_join(tmp, c->name), *cfgfile = np_join(dir, "mvc2.cfg"), *exe = np_join(g_dist, "mvc2dc.exe"),
+         *log = NULL, *err = NULL, *arg = np_fmt("--training-char=%s", chr);
     const char *args[3];
     size_t nargs = 1;
     const char *env[10];
@@ -122,7 +125,7 @@ static void case_run(const Case *c, const char *tmp, const char *frames, const c
     env[5] = "soft";
     env[6] = "MVC2_TRAINING_PERSIST";
     env[7] = "1";
-    if (!np_run_mvc2dc(exe, dist, dir, args, nargs, env, 4, 300, &log, &err)) {
+    if (!np_run_mvc2dc(exe, g_dist, dir, args, nargs, env, 4, 300, &log, &err)) {
         o->why = err ? err : util_xstrdup("the game did not run to its end");
         goto done;
     }
@@ -154,7 +157,6 @@ done:
     free(arg);
     free(cfgfile);
     free(exe);
-    free(dist);
     free(dir);
 }
 
@@ -220,7 +222,7 @@ static void report_write(FILE *f, const Outcome *o, int n, const char *start, co
 
 int main(int argc, char **argv)
 {
-    const char *report = NULL, *baseline_path = NULL, *chr = "00", *patch = NULL, *keep = getenv("TRAINSET_KEEP"),
+    const char *report = NULL, *baseline_path = NULL, *chr = "00", *patch = NULL, *game = NULL, *keep = getenv("TRAINSET_KEEP"),
                *frames = getenv("TRAINSET_FRAMES");
     char *tmp, *report_path, *baseline = NULL, start[32], end[32];
     Outcome out[N(CASES)];
@@ -237,8 +239,10 @@ int main(int argc, char **argv)
             chr = argv[++i];
         } else if (strcmp(argv[i], "--patch") == 0 && i + 1 < argc) {
             patch = argv[++i];
+        } else if (strcmp(argv[i], "--game") == 0 && i + 1 < argc) {
+            game = argv[++i];
         } else {
-            fprintf(stderr, "usage: test_training_settings [--report FILE] [--baseline REPORT] [--char XX] [--patch ID]\n");
+            fprintf(stderr, "usage: test_training_settings [--game DIR] [--report FILE] [--baseline REPORT] [--char XX] [--patch ID]\n");
             return 2;
         }
     }
@@ -251,6 +255,7 @@ int main(int argc, char **argv)
         }
     }
     g_repo = np_repo_root();
+    g_dist = game ? util_xstrdup(game) : np_join(g_repo, "ports\\build-dist");
     tmp = np_mkdtemp("umvsc2_trainset_");
     report_path = report ? util_xstrdup(report) : np_join(tmp, "report.txt");
     memset(out, 0, sizeof out);
@@ -279,5 +284,5 @@ int main(int argc, char **argv)
     }
     printf("[TRAINSET] %s: %d of %d cases failed\nreport: %s\n", failed ? "FAIL" : "PASS", failed, (int)N(CASES),
            report_path);
-    return failed ? 1 : 0;
+    return !failed ? 0 : game && np_no_verdict() ? 2 : 1;
 }

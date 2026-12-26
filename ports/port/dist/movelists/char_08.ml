@@ -47,4 +47,4 @@ MOVE	HYPER	Kocho-Gakure	214+KK	20	1	135	KD	-18	M	Soft KD,Invuln:1-6F
 MOVE	HYPER	Kocho-Gakure (air)	air 214+KK	20	1	135	KD	-4	M	Soft KD,Invuln:1-6F
 MOVE	HYPER	Psy-Thrust	236+PP	25	45	24	KD	-44	M	Projectile,Calc:Rec
 MOVE	HYPER	Psy-Thrust (air)	air 236+PP	27	45	68	KD	-49	M	Projectile
-MOVE	HYPER	Psy-Maelstrom	236+KK	12	53(38)	58	KD	-93	M	
+MOVE	HYPER	Psy-Maelstrom	236+KK	12	53(38)	58	HKD	-93	M	

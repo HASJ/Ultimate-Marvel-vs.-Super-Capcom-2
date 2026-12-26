@@ -25,7 +25,8 @@ RES	2c	sp_fly:*	OK	-	-	-	24	-	-	non_attack
 RES	2c	sp_jblast:*	OK	14	1	1	40	-6	-13	st_from_hit	Launch	-
 RES	2c	sp_field:LK	OK	-	-	-	61	-	-	non_attack		
 RES	2c	sp_field:HK	OK	-	-	-	57	-	-	non_attack		
-RES	2c	sp_shock:*	OK	24	1	1	87	KD	-51	st_from_hit	KD	OTG
+STAMP	umvsc2-20000529-9a807bed	af2d12857ca20811	052383f434d3f043
+RES	2c	sp_shock:*	OK	24	1	1	87	HKD	-51	st_from_hit	HKD	OTG
 RES	2c	sp_tempest:*	OK	36	1	1	119	KD	+11	st_from_hit	KD	OTG
 RES	2c	sp_disrupt_air:LP	OK	5	1	1	52	Launch	-17		Launch	-
 RES	2c	sp_disrupt_air:HP	OK	12	1	1	58	Launch	-27		Launch	-
