@@ -30,12 +30,8 @@ ASSIST_KEYS = 0x90
 FLASH = 45  # the ticks a hyper combo's flash or a snapback's stops the fight
 DELAYED_FLASH = 48  # the same for Akuma's delayed 236+PP after Magneto's hyper combo, his coming in included
 SHOCKWAVE = "236+PP"  # its flash comes 17 ticks into the move; Tempest's comes after 4, the snapback's after 8
-# The menus of a versus fight from the boot, both sides taking the first fighters they are offered, and P1 filling his gauge
-VERSUS = ("300:start,500:start,700:start,900:start,1000:b1,1100:right,1200:b1,1300:right,1400:b1,1600:b1,1700:start,1800:p2:start,2000:p2:b1,"
-          "2100:p2:right,2200:p2:b1,2300:p2:right,2400:p2:b1,2600:p2:b1,2700:p2:start,"
-          + ",".join(f"{t}:b1,{t}:p2:b1" for t in range(2900, 3801, 150)) + ",4000+2600:right," + ",".join(f"{t}+3:b1" for t in range(4020, 6600, 14)))
-VERSUS_HYPER = 6757  # the frame of the hyper combo's buttons
-TURBO_STEPS = 6  # turbo runs a second game step in every sixth frame (speed_rate, src/vs_sys.c)
+TURBO_STEPS = 4  # at the default speed, turbo, every fourth frame runs a second game step (vs_rule_set, src/vs_sys.c)
+TURBO_SAVE, TURBO_FIRST, TURBO_TRIAL = 60, 70, 90  # frames of the turbo run: the fight is saved, the first trial loads it, a trial's length
 
 
 def read_traces(text):
@@ -133,21 +129,30 @@ def flash_end(rows):
     return next((t for t in sorted(rows) if t - 1 in rows and int(rows[t - 1]["p1.hyper_stop_flag"]) and not int(rows[t]["p1.hyper_stop_flag"])), None)
 
 
-def turbo_golds(home, out, env_base, shift, waits):
-    """A versus fight at its own (turbo) speed, a run for each wait: 1 if the assist press that many frames after the hyper combo's
-    buttons made a Gold Tag, 0 for an ordinary super tag, None for none. shift moves the hyper combo against turbo's extra steps."""
-    golds = []
-    for wait in waits:
-        at = VERSUS_HYPER + shift
-        keys = f"{VERSUS},{at - 7}+4:down,{at - 4}+6:right,{at}+3:b1,{at}+3:b2,{at + wait}+3:b3"
-        config = out / f"turbo_{shift}_{wait}"
-        config.mkdir()
-        env = {**env_base, "MVC2_FRAMES": str(at + wait + 20), "MVC2_PRESS": keys, "MVC2_CLOCK": "1700000000", "MVC2_RENDERER": "soft", "MVC2_CONFIG": str(config)}
-        env.pop("MVC2_MEASURE_WATCH")
-        subprocess.run([home / "mvc2dc.exe"], cwd=home, env=env, creationflags=subprocess.CREATE_NO_WINDOW, check=True, timeout=300)
-        tags = golds_of(read_log((config / "mvc2.log").read_text(encoding="utf-8", errors="replace")))
-        golds.append(tags[0][0] if len(tags) == 1 and tags[0] in ((0, BAR), (1, GOLD_COST)) else None)
-    return golds
+def turbo_golds(home, out, env_base, waits):
+    """A training fight with infinite gauge at its own (turbo) speed, in one run: for each place of the hyper combo among turbo's steps,
+    1 for each wait if the assist press that many frames after the hyper combo's buttons made a Gold Tag, 0 for an ordinary super tag.
+    Each trial loads the same saved fight, so turbo's extra steps fall alike in all of them. None if a trial made no tag, or two."""
+    keys, actions, starts = ["0:minimize"], [f"{TURBO_SAVE}:save"], []
+    for shift in range(TURBO_STEPS):
+        for wait in waits:
+            start = TURBO_FIRST + len(starts) * TURBO_TRIAL
+            at = start + 20 + shift
+            starts.append(start)
+            actions.append(f"{start}:load")
+            keys.append(f"{at - 7}+4:down,{at - 4}+6:right,{at}+3:b1,{at}+3:b2,{at + wait}+3:b3")
+    config = out / "turbo"
+    config.mkdir()
+    (config / "mvc2.cfg").write_text("training_gauge=infinite\n", encoding="ascii")
+    env = {**env_base, "MVC2_FRAMES": str(TURBO_FIRST + len(starts) * TURBO_TRIAL), "MVC2_PRESS": ",".join(keys), "MVC2_TRAINING_KEYS": ",".join(actions),
+           "MVC2_TRAINING_PERSIST": "1", "MVC2_PAINTINGS": "0", "MVC2_CLOCK": "1700000000", "MVC2_RENDERER": "soft", "MVC2_CONFIG": str(config)}
+    env.pop("MVC2_MEASURE_WATCH")
+    subprocess.run([home / "mvc2dc.exe", "--training-char=13"], cwd=home, env=env, creationflags=subprocess.CREATE_NO_WINDOW, check=True, timeout=300)
+    tags = golds_of(read_log((config / "mvc2.log").read_text(encoding="utf-8", errors="replace")))
+    if len(tags) != len(starts) or any(tag not in ((0, BAR), (1, GOLD_COST)) for tag in tags):
+        return None
+    golds = [gold for gold, _ in tags]
+    return {shift: golds[shift * len(waits):(shift + 1) * len(waits)] for shift in range(TURBO_STEPS)}
 
 
 def super_tag_facts(rows, log):
@@ -269,8 +274,9 @@ def main():
     only = set(args.only.split(",")) if args.only else None
     if args.part:
         only = {"gold_turbo"} if args.part == "turbo" else {name for name in cases if name.startswith("gold_") == (args.part == "gold")}
-    env_base = {**os.environ, "MVC2_FRAMES": "3000", "SDL_WINDOW_ACTIVATE_WHEN_SHOWN": "0",
-                "MVC2_SHOW_TEST_WINDOW": "0", "MVC2_DC_DISC": str(disc),
+    # The window stays hidden (MVC2_SHOW_TEST_WINDOW would show it), and 0:minimize only notes it as minimized: its frames are not drawn
+    env_base = {**os.environ, "MVC2_FRAMES": "3000", "SDL_WINDOW_ACTIVATE_WHEN_SHOWN": "0", "MVC2_PRESS": "0:minimize",
+                "MVC2_DC_DISC": str(disc),
                 "MVC2_GRAV_TRACE": "1", "MVC2_MEASURE_WATCH": WATCH}
     started = monotonic()
     lines = ["## Results", ""]
@@ -454,13 +460,15 @@ def main():
             lines.append(f"- {name} {'failed' if problems else 'passed'}. {note}" + (f" Problems: {problems}." if problems else ""))
         # The Gold Tag at turbo speed: the window is three displayed frames wherever turbo's extra steps fall
         if not only or "gold_turbo" in only:
-            waits, seen, problems = range(37, 43), {}, []
-            for shift in range(TURBO_STEPS):
-                seen[shift] = golds = turbo_golds(home, out, env_base, shift, waits)
+            waits, problems = range(37, 43), []
+            seen = turbo_golds(home, out, env_base, waits)
+            if seen is None:
+                problems.append("the trials did not make one super tag each")
+            for shift, golds in (seen or {}).items():
                 first = golds.index(1) if 1 in golds else 0
                 problems += [] if first and first + GOLD_FRAMES < len(golds) and golds == [int(first <= i < first + GOLD_FRAMES) for i in range(len(golds))] else [f"shift {shift}: {golds}"]
             failed |= bool(problems)
-            lines.append(f"- gold_turbo {'failed' if problems else 'passed'}. Versus fight at its own speed, gold (1) or not (0) for a press {waits[0]} to {waits[-1]} frames "
+            lines.append(f"- gold_turbo {'failed' if problems else 'passed'}. Training fight at turbo speed, gold (1) or not (0) for a press {waits[0]} to {waits[-1]} frames "
                          f"after the hyper combo's buttons, by the hyper combo's place among turbo's steps: {seen}." + (f" Problems: {problems}." if problems else ""))
         if not only or {"after_flash", "no_tag"} <= only:
             a, b = hyper_ticks(results["after_flash"][0], "p1a"), hyper_ticks(results["no_tag"][0], None)
