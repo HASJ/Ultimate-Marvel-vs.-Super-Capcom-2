@@ -91,6 +91,19 @@ RrStatus rr_calls_quiet(RrMachine *m, CalcSym name, const CalcVal *args, size_t 
         *out = calc_none();
         return RS_OK;
     }
+    /* pl_combo_on_ck, src/pl_tag.c: the previewed fighter is never tagged out, so the own combo count answers */
+    if (m->preview && !strcmp(name, "pl_combo_on_ck") && n == 1 &&
+        routine_run_is_work(args[0]) && args[0].u.work == m->fighter) {
+        CalcVal cnt = routine_run_work_get(m->fighter, calc_sym("combo_cnt"));
+        if (cnt.kind != CV_INT) return rr_unknown("pl_combo_on_ck: the fighter's combo_cnt is unknown");
+        *out = calc_int(cnt.u.i != 0);
+        return RS_OK;
+    }
+    /* pl_punish_move_start, src/pl_punish.c: clears the punish display's own notes and nothing of the fighter */
+    if (m->preview && !strcmp(name, "pl_punish_move_start") && n == 1) {
+        *out = calc_none();
+        return RS_OK;
+    }
     /* pl_dmg.c:2563-2572: attack power-up writes these exact fields,
      * clearing mutually exclusive defence and speed power-ups. */
     if (m->preview && !strcmp(name,"atck_plus_set") && n==3 &&

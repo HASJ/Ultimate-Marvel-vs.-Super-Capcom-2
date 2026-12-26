@@ -2982,7 +2982,7 @@ RrStatus rr_web_key_next(RrMachine *m,RrWork *ew,CalcVal *out)
     return RS_OK;
 }
 
-/* routine_run_call_named: 72 branches, tried in this order. The first branch that matches answers, and the end is
+/* routine_run_call_named: 74 branches, tried in this order. The first branch that matches answers, and the end is
  * rr_unknown( "a call the run does not model" ); so the ORDER IS BEHAVIOUR: a branch moved before or after another that
  * matches the same call changes which one answers. This table is the order, one row per branch; `where` says where the
  * branch is (it was a chain of `if` in this one function until the carve into rr_call_runs).
@@ -3051,6 +3051,8 @@ RrStatus rr_web_key_next(RrMachine *m,RrWork *ew,CalcVal *out)
  *  45  quiet    scr_excep_x_clr                       preview, corner_whiff, char 0x28, sp_strike or sp_escape, n 0       -
  *  46  quiet    Timer_Gauge_Set (n 3), scr_excep_clr  preview                                                             -
  *               (n 0)
+ *  46a quiet    pl_combo_on_ck                        preview, n 1, the fighter                                           -
+ *  46b quiet    pl_punish_move_start                  preview, n 1                                                        -
  *  47  quiet    atck_plus_set                         preview, n 3, the fighter                                           -
  *  48  quiet    pl_hyper_flash (n 3), pl_hyper_flash3 preview, the fighter                                                -
  *               (n 2)
