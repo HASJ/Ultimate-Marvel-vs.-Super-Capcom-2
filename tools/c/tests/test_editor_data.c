@@ -1939,6 +1939,7 @@ static void test_real_grouped_hypers(void)
 void suite_editor_data(void)
 {
     if (__argc == 3 && !strcmp(__argv[2], "--stream-owner-helper")) stream_owner_helper();
+    if (!test_disc()) return;
     calc_root_set(test_root()); /* the editor program sets it, as gen_movelists does */
     const char *range = getenv("EDITOR_DATA_TEST_CHARS");
     unsigned lo = 0, hi = 0;

@@ -2183,6 +2183,7 @@ static void test_tor_wall_38(const StRows *g)
 
 void suite_shot_tracks(void)
 {
+    if (!test_disc()) return;
     StRows p2;
     if (rows_mine(&p2, 0x16)) test_vec3_16(&p2);
     rows_close(&p2);

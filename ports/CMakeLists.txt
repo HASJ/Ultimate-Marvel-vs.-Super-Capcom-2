@@ -1267,8 +1267,8 @@ if(PORT_BUILD_INPUTS_EXE AND TARGET mvc2_dc_patch AND GAME STREQUAL DEFAULT_DECO
     add_dependencies(mvc2_build_inputs mvc2dc mvc2_dc_patch mvc2_port_generators)
 endif()
 
-# the fighters' paintings for the hyper cut-in, the tag freeze and the team hyper, packed from their colour maps
-# (assets/portraits/maps/v2), the frames and the glow (assets/portraits/cutin) under the names the port reads; one
+# the fighters' paintings for the hyper cut-in, the tag freeze, the team hyper and the life bars, packed from their colour
+# maps (assets/portraits/maps/v2), the frames and the glow (assets/portraits/cutin) under the names the port reads; one
 # packed again only when its own map, the frames or the packer changed
 if(NOT NINTENDO_3DS AND NOT PSP AND NOT MVC2_MISTER)
     set(PAINT_MAPS ${GAME}/assets/portraits/maps/v2)
@@ -1295,8 +1295,8 @@ if(NOT NINTENDO_3DS AND NOT PSP AND NOT MVC2_MISTER)
             list(APPEND _IN ${PAINT_MAPS}/${_NAME}.sections.lut)
         endif()
         add_custom_command(OUTPUT ${PAINT_OUT}/PL${_ID}.PNT
-            COMMAND ${PORT_PAINT_PACK_EXE} fighter ${PAINT_MAPS} ${_NAME} ${PAINT_CUTIN}/frames.json ${PAINT_OUT}/PL${_ID}.PNT
-            DEPENDS ${_IN} ${PAINT_CUTIN}/frames.json mvc2_port_generators ${PORT_PAINT_PACK_EXE}
+            COMMAND ${PORT_PAINT_PACK_EXE} fighter ${PAINT_MAPS} ${_NAME} ${PAINT_CUTIN}/frames.json ${PAINT_CUTIN}/life.json ${PAINT_OUT}/PL${_ID}.PNT
+            DEPENDS ${_IN} ${PAINT_CUTIN}/frames.json ${PAINT_CUTIN}/life.json mvc2_port_generators ${PORT_PAINT_PACK_EXE}
             COMMENT "Packing the painting of ${_NAME}" VERBATIM)
         list(APPEND PAINT_FILES ${PAINT_OUT}/PL${_ID}.PNT)
     endforeach()

@@ -195,7 +195,7 @@ const HOST_ENV_ROW host_env_rows[] = {
     ROW("MVC2_MTRACE_GAME", LIST, VALUE, HOST, 0, "hex ranges of the game's memory the trace covers"),
     ROW("MVC2_SECTIONS", PATH, VALUE, HOST, TS, "the folder of the palette section files (PL2A.SEC) in place of sections beside the exe; 0: none, every sprite in the game's own colours"),
     ROW("MVC2_SECTION_COLOURS", PATH, VALUE, HOST, TS, "a file that colours palette sections, a line each: <id hex> <colour 0-5 or *> <section> <slot>=<ARGB4444 hex> ..."),
-    ROW("MVC2_PAINTINGS", PATH, VALUE, HOST, TS, "the folder of the packed paintings (PL2A.PNT, GLOW.PNT) in place of paintings beside the exe; 0: none, the game's own pictures in the hyper cut-in, the tag freeze and the team hyper"),
+    ROW("MVC2_PAINTINGS", PATH, VALUE, HOST, TS, "the folder of the packed paintings (PL2A.PNT, GLOW.PNT) in place of paintings beside the exe; 0: none, the game's own pictures in the hyper cut-in, the tag freeze, the team hyper and the life bars"),
     ROW("MVC2_TEX_SKIP", BOOL, NUMON, HOST, 0, "textures not wanted are skipped; the word 0 turns it off"),
     ROW("MVC2_TEX_KEEP_FREED", BOOL, NOT0, HOST, 0, "freed textures kept; on when set and not 0"),
     ROW("MVC2_TEX_LATER", BOOL, NUM, HOST, 0, "textures decoded later; on when not 0 (unset: the platform's choice)"),
