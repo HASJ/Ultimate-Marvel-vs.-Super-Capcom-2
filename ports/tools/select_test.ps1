@@ -22,14 +22,13 @@
     gl, soft  one scene of the walk on the OpenGL 1 and the software renderer
     state     the walk into the fight twice, with this screen drawn and with the classic one over the same cursors: the
               game's state is the same in every frame (MVC2_STATE_LOG), and the pictures are not
-    rollback  the same way to its end, and every frame goes back 8 frames and runs them again (MVC2_NET_STRESS): from the select on no frame
-              differs
+    rollback  the same way to its end, and every frame goes back 8 frames and runs them again (MVC2_NET_STRESS): no
+              frame differs, the menu's included
     replay    the same way is recorded, and its file plays back to the same state (--replay-verify) where
               MVC2_SELECT_LAYOUT says the classic grid: the file brings its layout. Only the select counts, to the last
               check before the fight loads (1620)
 
-  Left out, as Classic has it too: a counter of the menu's text (str_cnt, src/sys_trans.c) differs in the frames before
-  the cursors can move (746 to 1059) when they are run again, a replay's checks need the software renderer, and from the fight's load on a replay
+  Left out, as Classic has it too: a replay's checks need the software renderer, and from the fight's load on a replay
   sometimes differs (bead mvc2-naomi-dc-0ast).
 
   The theme is nothing of the game's state, so state, rollback and replay run in the first of the themes only.
@@ -216,13 +215,13 @@ function Test-Case([string]$Case, [string]$Dir, $Set) {
         }
         'rollback' {
             if ($log -notmatch 'netplay: the stress session, 8 frames back') { 'no stress session' }
-            # each value that differs is named once, by the hash of its name; FB15FA09 is the menu's str_cnt
-            $log -split "`n" | Where-Object { $_ -match 'again differs at .* id ([0-9A-F]{8})' -and $Matches[1] -ne 'FB15FA09' } | ForEach-Object Trim
+            # each value that differs is named once, by the hash of its name
+            $log -split "`n" | Where-Object { $_ -match 'again differs at .* id ([0-9A-F]{8})' } | ForEach-Object Trim
             $first = @{}                                            # a line a save: the frame and its checksum
             $other = [System.Collections.Generic.SortedSet[int]]::new()
             $again = 0
             foreach ($line in [IO.File]::ReadLines("$Dir/sums.txt")) {
-                if ($line -notmatch '^(\d+) ([0-9A-Fa-f]+)$' -or [int]$Matches[1] -lt $Select) { continue }
+                if ($line -notmatch '^(\d+) ([0-9A-Fa-f]+)$') { continue }
                 $f = [int]$Matches[1]
                 if (-not $first.ContainsKey($f)) { $first[$f] = $Matches[2] } else { $again++; if ($first[$f] -ne $Matches[2]) { $null = $other.Add($f) } }
             }
