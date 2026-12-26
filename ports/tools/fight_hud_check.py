@@ -97,8 +97,10 @@ class NotRun(Exception):
 
 def play(run, env):
     for _ in range(TRIES):
-        game = subprocess.Popen([str(run / "mvc2dc.exe"), "--measure-movelist", "job.txt", "result.txt"],
-                                cwd=run, env=env, creationflags=subprocess.CREATE_NO_WINDOW)
+        # its output goes nowhere (mvc2.log has it): with none given it writes to this program's console, and stands still when
+        # nothing empties that
+        game = subprocess.Popen([str(run / "mvc2dc.exe"), "--measure-movelist", "job.txt", "result.txt"], cwd=run, env=env,
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW)
         seen, since = None, time.monotonic()
         try:
             while True:
