@@ -20,7 +20,7 @@ The changes this mod has made to the rules every character plays by. What one ch
   - With the charge ready, `3` and the button give the special instead of the crouching or down-forward attack, as they do after `6`
   - `9` still jumps: a ground move needs the button on the same frame as the `9` or up to 3 frames after it, before the fighter leaves the ground. Unlike with `6` and `3`, the button may land together with the direction
 - [x] Charge moves: a `[2]8` move takes `[1]`, `[2]` or `[3]` charged, then `7`, `8` or `9` (`com_tame_lever`)
-  - Where one button has a `[4]6` and a `[2]8` move (Hulk's kicks; Jin's, Servbot's and Shuma-Gorath's punches), `[1]9` gives the `[2]8` one (`pl0d_com_ck`, `src/s_pl0d.c`; `pl1f_com_ck`, `src/s_pl1f.c`; `pl2d_com_ck`, `src/s_pl2d.c`; `pl37_com_ck`, `src/s_pl37.c`)
+  - Where one button has a `[4]6` and a `[2]8` move (Hulk's kicks; Jin's, Servbot's and Shuma-Gorath's punches), `[1]9` gives the `[2]8` one once both charges are ready (Shuma-Gorath's Mystic Ray needs 51 frames, the Stare 40) (`pl0d_com_ck`, `src/s_pl0d.c`; `pl1f_com_ck`, `src/s_pl1f.c`; `pl2d_com_ck`, `src/s_pl2d.c`; `pl37_com_ck`, `src/s_pl37.c`)
 - [x] PC port: a Dash button (`F`) and a Super Jump button (`V`) of their own, not macros of the two-button shortcuts. The extra buttons of a pad can be given the same two actions
   - Ken's dash cancels out of specials and hypers take the Dash button only, never LP+HP (`capcom/ken.md`)
 - [x] A normal can kara cancel into a dash, air dash or super jump during startup, before it hits or is blocked. The early cancel window follows the Button Timing setting (`pl_nml_atck_kara_ok`, `src/pl_main.c`)

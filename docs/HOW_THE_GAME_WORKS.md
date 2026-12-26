@@ -893,7 +893,7 @@ frames, then forward, then a punch. `com_tame_ck` (`src/pl_com.c`) works in step
 - `com_tame_sw` gives the button `com[6]` the same time again. When a diagonal was read and the stick rolls on to
   forward, the time starts over there.
 - `[1]9` charges both ways at once. Where one button has a forward charge and an up charge, the up charge is read first
-  and takes it (`pl0d_com_ck`, `src/s_pl0d.c`; `pl1f_com_ck`, `src/s_pl1f.c`; `pl2d_com_ck`, `src/s_pl2d.c`;
+  and takes it once both charges are ready (`pl0d_com_ck`, `src/s_pl0d.c`; `pl1f_com_ck`, `src/s_pl1f.c`; `pl2d_com_ck`, `src/s_pl2d.c`;
   `pl37_com_ck`, `src/s_pl37.c`).
 
 So the charge time is a number in the command, and it differs between moves: Cyclops's Running Neckbreaker needs 50
