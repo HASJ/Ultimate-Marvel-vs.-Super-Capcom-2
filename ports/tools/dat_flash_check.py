@@ -69,7 +69,7 @@ def main():
                 for name, (inputs, options, _, _) in cases.items())
     (home / "jobs.txt").write_text("\n".join(jobs) + "\n", encoding="ascii")
     env = {**os.environ, "MVC2_FRAMES": "5000", "SDL_WINDOW_ACTIVATE_WHEN_SHOWN": "0",
-           "MVC2_SHOW_TEST_WINDOW": "0", "MVC2_DC_DISC": str(disc),
+           "MVC2_DC_DISC": str(disc),
            "MVC2_MEASURE_P1_PARTNERS": "1e,27" if args.slot == 1 else "27,1e",
            "MVC2_MEASURE_TRACE": str(out / "frames.txt"),
            "MVC2_MEASURE_WATCH": "p1.hyper_stop_flag,p1a.disp_flag,p1b.disp_flag"}
