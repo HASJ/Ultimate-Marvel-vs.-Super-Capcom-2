@@ -49,7 +49,8 @@
     - An opponent in Mystic Smash's drag goes on down the same arc without him
 - [x] Hyper Mystic Sniper (new move)
   - Level 1 hyper combo: hold LP and HP together for 70 frames, then let go of either, on the ground or in the air (`HSNIPER_HOLD`, `hsniper_hold`, `hsniper_ck`, `src/s_pl2d.c`). In the air it comes once a jump, without that limit in a super jump
-    - With no gauge level the release gives Mystic Sniper. With one it uses up both buttons' own holds, so no Mystic Sniper follows it
+    - With one punch's Mystic Sniper charge ready when the other punch is pressed, 35 frames of both are enough (`HSNIPER_HOLD_READY`). Off the screen it is always 70
+    - With no gauge level the release of a charged punch gives Mystic Sniper. With one it uses up both buttons' own holds, so no Mystic Sniper follows it
     - The hold goes on where Mystic Sniper's does, and the release is kept for 10 frames
     - LP+HP pressed in the same frame still dashes, or pushes back while he guards; one punch after the other gives their normals instead. The hold counts either way
     - A release at the end of `214` or `236` gives the hyper combo of that motion

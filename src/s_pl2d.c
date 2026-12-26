@@ -54,6 +54,7 @@ static Uint16 com_hray[] = { 3, COM_GROUND | COM_HYPER | COM_ALL_SW, pl2d_sp_hra
 static Uint16 com_sniper_lp[] = { 70, 0, pl2d_sp_sniper, 0, KEY_LP } ;	/* Mystic Sniper: held this many frames, then let go. A reader for each button, so that one cannot take over the other's hold */
 static Uint16 com_sniper_hp[] = { 70, 0, pl2d_sp_sniper, 0, KEY_HP } ;
 #define HSNIPER_HOLD	70	/* Hyper Mystic Sniper: LP and HP down together this many frames, then either let go (hsniper_hold) */
+#define HSNIPER_HOLD_READY	35	/* the same when one of them had Mystic Sniper's charge ready at the press of the other */
 
 /* the win pose for each of 16 random numbers */
 static Sint8 win_tbl[16] = { 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1 } ;
@@ -312,7 +313,10 @@ Uint8 pl2d_sp_cancel_ck( PLAYER_WORK *pl_w )
 }
 
 /*==============================================================*/
-/*			LP and HP held together, then either let go: 1 for	*/
+/*			LP and HP held together, HSNIPER_HOLD frames or,	*/
+/*			when one punch's charge for Mystic Sniper was ready	*/
+/*			at the press of the other, HSNIPER_HOLD_READY (cnt:	*/
+/*			the frames it asks), then either let go: 1 for		*/
 /*			the 10 frames the release is kept, until the caller	*/
 /*			takes it (step 0). With a gauge level it is the		*/
 /*			hyper's alone: each button's own hold for Mystic	*/
@@ -331,12 +335,14 @@ static int hsniper_hold( PLAYER_WORK *pl_w, Uint16 sw )
 	case 0:
 		if( !down ) return 0 ;
 		cw->step = 1 ;
-		cw->timer = HSNIPER_HOLD ;
+		/* off the screen (pl2d_wait_hold) each punch's own hold is not read */
+		cw->cnt = pl_w->be_flag && ( pl_w->com_w7.step == 2 || pl_w->com_w8.step == 2 ) ? HSNIPER_HOLD_READY : HSNIPER_HOLD ;
+		cw->timer = cw->cnt ;
 		return 0 ;
 	case 1:
 		if( -- cw->timer <= 0 ) cw->step = 2 ;
 		else if( !down ) cw->step = 0 ;
-		else if( pl_w->act_st == N_SPECIAL && pl_w->pl_sp_type == pl2d_sp_stare && cw->timer <= HSNIPER_HOLD - SNIPER_HELD
+		else if( pl_w->act_st == N_SPECIAL && pl_w->pl_sp_type == pl2d_sp_stare && cw->timer <= cw->cnt - SNIPER_HELD
 				&& ( pl_w->com_w7.step == 2 || pl_w->com_w8.step == 2 ) ) cw->step = 2 ;
 		return 0 ;
 	case 2:
