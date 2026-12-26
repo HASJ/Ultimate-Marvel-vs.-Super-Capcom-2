@@ -52,6 +52,7 @@ void pl_mod_combo_reset( PLAYER_WORK *pl_w )
 	int doll = pl_w->routine_1 == PL_DAMAGE && pl_w->dm_no == 20 && pl_w->timer0 > 0 ;
 
 	pl_w->rb_pen = 0 ;	/* the reverse beat's penalty lasts the combo on pl_w */
+	pl_w->full_hits = 0 ;	/* and so does the one time a chain is left in it */
 	if( !doll ) pl_bounce_combo_reset( pl_w ) ;
 	pl_pds_combo_reset( pl_w, doll ) ;
 }
@@ -63,6 +64,7 @@ void pl_mod_combo_reset( PLAYER_WORK *pl_w )
 void pl_mod_move_start( PLAYER_WORK *pl_w, Uint8 act )
 {
 	if( pl_w->work_no >= 6 ) return ;	/* no fighter: the select label's question (sel_assist_move, src/sel_label.c) */
+	pl_chain_leave_ck( pl_w, act ) ;	/* out of a Plasma Combo: the next hits do 100% */
 	pl_punish_move_start( pl_w ) ;
 	pl_pds_move_start( pl_w ) ;	/* PDS: a new action's flagged hit is a new use */
 	pl_hyper_flash_move_start( pl_w, act ) ;	/* a tag waits for a hyper combo's flash */

@@ -30,8 +30,8 @@ MOVE	CMD	Forward HP	6+HP	13	10	44	Launch	-36	M
 MOVE	SPEC	Earthquake Punch (LP)	632+LP	14	8	46	+6	-27	M	
 MOVE	SPEC	Earthquake Punch (HP)	632+HP	18	6	56	-20	-37	M	
 MOVE	SPEC	Cytorrak Power-up	623+PP	-	-	50	-	-	M	
-MOVE	SPEC	Juggernaut Punch (LP)	41236+LP	14	12	40	KD	-26	M	
-MOVE	SPEC	Juggernaut Punch (HP)	41236+HP	23	9	62	KD	-48	M	Calc:Act/Rec
+MOVE	SPEC	Juggernaut Punch (LP)	41236+LP	14	12	40	HKD	-26	M	
+MOVE	SPEC	Juggernaut Punch (HP)	41236+HP	23	9	62	HKD	-48	M	Calc:Act/Rec
 MOVE	SPEC	Juggernaut Body Press (LK)	41236+LK	11	24	46	KD	-18	M	Overhead
 MOVE	SPEC	Juggernaut Body Press (HK)	41236+HK	15	31	59	KD	-25	M	Overhead
 MOVE	SPEC	Juggernaut Body Press (air) (LK)	air 41236+LK	-	-	-	-	-	-	Overhead,Soft KD

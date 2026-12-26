@@ -4,6 +4,7 @@ One program, `mvc2_test`, starts every test and measurement of this repository.
 It keeps each result with everything the result depended on, and the result stands until some of that changes: after a commit, a rebuild or a merge, in another worktree and in another session.
 So nothing has to run twice, and what a change needs is a question it can answer.
 
+In a new worktree, `ports/tools/worktree_build.ps1` builds and installs everything it needs, itself included.
 Run it from anywhere in the checkout as `tools/c/build/mvc2_test` (below just `mvc2_test`); [its page](../tools/c/docs/cmd/mvc2_test.md) has every option.
 
 ## The five commands of a day
@@ -66,6 +67,14 @@ measure-cast  3 min    limit 3 min    56 parts, the slowest 01 36 s, 2a 35 s, 26
 game-checks   2 min    limit 5 min    14 parts, the slowest netplay-match-check 2 min, savestate-check 2 min, training-check 36 s
 tools-fast    5 s      limit 60 s
 ```
+
+## When something else refuses
+
+The suites (`tools_c_tests`, `move_editor_tests`), the game's self-checks (`mvc2dc.exe --text-check` and the others) and `--measure-movelist` start through `mvc2_test` only.
+By hand they print the command to use and exit 2.
+The scripts of `ports/tools` that use them, started by hand, report that refusal as a failure of theirs: start them as the test they are (`mvc2_test run super-tag`).
+A check that takes a file goes through a probe: `mvc2_test probe -- --replay-verify FILE`.
+Playing, `MVC2_FRAMES` runs, the move editor and `measure_movelists` start as always.
 
 ## When it refuses
 

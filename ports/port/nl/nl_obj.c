@@ -1091,8 +1091,9 @@ static void draw(const int* obj, const float* model, const float* toscreen, floa
 #ifdef NL_PAINTINGS
         if (nl_painting_index >= 0 && g.state.tex != NULL) {
             /* the picture's place, look and shape, with the port's art on it (nl_painting.h); a team picture's border is
-               drawn as finely, or its edge would not meet the art's */
-            g.state.hires = 2;
+               drawn as finely, or its edge would not meet the art's. A life bar's face lies in a frame of another model
+               on the game's pixels: its corners go there too, or the stage would show between the two */
+            g.state.hires = nl_painting_index >= NL_PAINTING_LIFE && nl_painting_index < NL_PAINTING_LIFE + 6 ? 3 : 2;
             if ((int)(tcw & 0x1FFFFF) == nl_painting_index) {
                 g.state.tex = nl_painting_texture;
                 g.state.bilinear = 1;
@@ -1127,6 +1128,14 @@ static void draw(const int* obj, const float* model, const float* toscreen, floa
         g.xf.face_one = g.xf.face[0] == 1.0f && g.xf.face[1] == 1.0f && g.xf.face[2] == 1.0f && g.xf.face[3] == 1.0f;
         g.xf.face_argb = nl_float_argb(g.xf.face[0], g.xf.face[1], g.xf.face[2], g.xf.face[3]);
         GROUP_ADD(PZ_NLG_PRE, t0, GROUP_NOW());
+#ifdef NL_PAINTINGS
+        if (nl_painting_full) {     /* the frame's negative is taken of it, and a light under 1 would come out over
+                                       it; or the port alone draws it */
+            g.xf.lit = 0;
+            g.xf.face[1] = g.xf.face[2] = g.xf.face[3] = 1.0f;
+            g.xf.face_argb |= 0xFFFFFF;
+        }
+#endif
         if (rd_gpu_tl && gpu_group(p, &g)) {
             p = end;
             continue;

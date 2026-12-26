@@ -132,7 +132,7 @@ Input `236+KK`, status OK.
 | st | - | 32 |  |
 | act | - | 1 |  |
 | rec | - | 97 |  |
-| hit | - | KD |  |
+| hit | - | HKD |  |
 | blk | - | +20 |  |
 
 Harness note: st_from_hit

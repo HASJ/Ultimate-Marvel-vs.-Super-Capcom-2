@@ -17,6 +17,8 @@
  *           on that repository (lib/test_run_time.c, lib/test_run_new.c, lib/test_store_notes.c)
  *   traced  suites whose inputs are what they read, on that repository with a copy of this program as their runner
  *   reads   the lists that the built tools_c_tests and move_editor_tests write of this checkout's files (tests/runner_reads.c)
+ *   gate    the suite runners and the game's self-checks start through mvc2_test only (tests/runner.c, port/sdl/checks.c),
+ *           on the built runners and the installed game, which plays a few seconds: a test of its own in the registry
  * Those named run, in the table's order; none named runs all. A new section is a function and a row of the table.
  *
  * It ends with a report of two sections: results (the same every run: no check may name a scratch path or a time) and run
@@ -1287,6 +1289,13 @@ static bool install(const World *w, const char *root, const char *unsure)
         ok &= code_hash_file(path, CODE_HASH_CODE, toy[i].hex);
         free(path);
     }
+    ok &= put_text(root, "ports/build-dist/game_data.txt",
+                   "MVC2GAMEDATA 1\n"
+                   "C\tmovelists/new.ml\tports/port/dist/movelists/new.ml\n"
+                   "M\tpaintings/PL05.PNT\tports/build/paintings/PL05.PNT\tassets/hiryu.json\tassets/hiryu.lut\n"
+                   "C\tsections/PL05.SEC\tassets/sections/pl05.sec\n"
+                   "C\ta new folder/one.bin\tassets/one.bin\n"
+                   "E\t4\n");
     ok &= put_text(root, "ports/build-dist/mvc2dc.exe", EXE) && put_text(root, "ports/build-dist/patches/p-1/dc_game.dll", DLL) &&
           put_text(root, "ports/build-dist/SDL3.dll", "SDL") && put_text(root, "ports/build-dist/disc/1ST_READ.BIN", "disc") &&
           put_text(root, "tools/c/build/toy.exe", TOY) && put_text(root, "tools/c/build/build_inputs/none", "");
@@ -1598,7 +1607,7 @@ static void section_stand(Test *t)
     static const char GAME_2[] = "/* the game */\nint go(void) { return 2; }\n";
     static const char *const WORKTREE[] = {"worktree", "add", "-q", "--detach", "../second tr\xC3\xA9" "e"};
     World w;
-    char *second, *s;
+    char *second, *s, *list;
     bool ok = world_make(&w, t);
     check(t, ok, "see the messages on the console", "the made-up repository is there, in a folder with a blank and an accented letter");
     if (!ok) {
@@ -1748,14 +1757,26 @@ static void section_stand(Test *t)
     ok &= put_text(w.root, "ports/build-dist/movelists/new.ml", "moves\n");
     expect(&w, "an installed file that was missing is there: due", "need", 0, "dist  movelists/new.ml is there now since v1", NULL, 0);
     expect(&w, "and the test runs", "run dist", 0, "PASS dist", "dist", 2);
-    ok &= put_text(w.root, "assets/portraits/maps/v2/hiryu.json", "{\"id\": \"05\"}\n") &&
-          put_text(w.root, "assets/portraits/maps/v2/hiryu.lut", "map\n");
+    ok &= put_text(w.root, "assets/hiryu.json", "{}\n") && put_text(w.root, "assets/hiryu.lut", "map\n");
     Sleep(TICK);
     ok &= put_text(w.root, "ports/build/paintings/PL05.PNT", "picture") && put_text(w.root, "ports/build-dist/paintings/PL05.PNT", "picture");
     expect(&w, "a painting packed after its sources: the test runs", "run paint", 0, "PASS paint", "paint", 1);
     Sleep(TICK);
-    ok &= put_text(w.root, "assets/portraits/maps/v2/hiryu.lut", "another map\n");
-    expect(&w, "a painting older than its sources: refused", "run paint", 3, "the installed paintings/PL05.PNT is not packed from", "paint", 1);
+    ok &= put_text(w.root, "assets/hiryu.lut", "another map\n");
+    expect(&w, "a painting older than its sources: refused", "run paint", 3, "the installed paintings/PL05.PNT is not made from its sources", "paint", 1);
+    s = np_join(w.root, "ports\\build-dist\\game_data.txt");
+    list = test_files_read_text(s);
+    ok &= put_text(w.root, "ports/build-dist/game_data.txt", "MVC2GAMEDATA 1\nC\tmovelists/other.ml\tother.ml\nE\t1\n") &&
+          put_text(w.root, "ports/build-dist/movelists/new.ml", "moved\n");
+    expect(&w, "a file in a listed folder that the list does not name: refused", "run dist", 3,
+           "the build does not install movelists/new.ml any more", "dist", 2);
+    ok &= put_text(w.root, "ports/build-dist/game_data.txt", "MVC2GAMEDATA 1\nC\tmovelists/other.ml\tother.ml\n");
+    expect(&w, "a list that is cut off: refused", "run dist", 3, "game_data.txt cannot be read or is damaged", "dist", 2);
+    remove_file(s);
+    expect(&w, "an install without the list: refused", "run dist", 3, "there is no ports/build-dist/game_data.txt", "dist", 2);
+    ok &= list && put_text(w.root, "ports/build-dist/game_data.txt", list) && put_text(w.root, "ports/build-dist/movelists/new.ml", "moves\n");
+    free(list);
+    free(s);
     check(t, ok, NULL, "the installed files were written");
 
     /* no result */
@@ -2131,7 +2152,7 @@ static int game_stand_in(int argc, char **argv)
     static const char JOBS[] = "--measure-movelist=", ROWS[] = "--measure-out=";
     char *counts = test_files_env("UMVSC2_COUNTS"), *hold = test_files_env("UMVSC2_HOLD"), *path, *jobs, *patch = NULL, *cfg;
     const char *jobs_name = NULL, *out_name = "out.txt";
-    StrList env = proc_env_current(), set = {0}, patches = {0}, words = {0}, files = {0}, ids = {0}, startups = {0};
+    StrList env = proc_env_current(), set = {0}, patches = {0}, words = {0}, files = {0}, folders = {0}, ids = {0}, startups = {0};
     StrBuf seen, out;
     wchar_t cwd[4096];
     int code = 0;
@@ -2150,6 +2171,8 @@ static int game_stand_in(int argc, char **argv)
     sb_printf(&seen, "priority %lx\n", GetPriorityClass(GetCurrentProcess()));
     test_files_list(".", false, &files);
     for (size_t i = 0; i < files.n; i++) sb_printf(&seen, "file %s\n", files.v[i]);
+    test_files_list(".", true, &folders);
+    for (size_t i = 0; i < folders.n; i++) sb_printf(&seen, "folder %s\n", folders.v[i]);
     cfg = test_files_read_text("mvc2.cfg");
     sb_printf(&seen, "mvc2.cfg:\n%s", cfg ? cfg : "none\n");
     write_file("seen.txt", seen.s, seen.len);
@@ -2290,6 +2313,7 @@ static bool game_install(const World *w)
     bool ok = exe && put_bytes(dist, "mvc2dc.exe", exe, n) && put_text(dist, "patches/p-1/dc_game.dll", DLL) &&
               put_text(dist, "patches/p-1/manifest.json", "{}") && put_text(dist, "movelists/pl05.ml", "a movelist") &&
               put_text(dist, "sections/PL05.SEC", "a section") && put_text(dist, "paintings/PL05.PNT", "a painting") &&
+              put_text(dist, "a new folder/one.bin", "a file of a folder that only the list names") &&
               put_text(dist, "mvc2.cfg", "mode = arcade\nlog = off\n") && put_text(dist, "vmu_save_A1.bin", "a card") &&
               build_inputs_read(list, &in, &err);
     if (ok) {
@@ -2470,7 +2494,8 @@ static void section_game(Test *t)
                  "400 frames after the boots, 75% of them round restarts", true);
     s = np_fmt("argument --measure-movelist=jobs.txt\nargument --measure-out=out.txt\n%sMVC2_MEASURE_P1_PARTNERS=00,27\n"
                "MVC2_MEASURE_P2=00,05,27\nMVC2_SOUND=0\nMVC2_TEST_RUN=1\nSDL_WINDOW_ACTIVATE_WHEN_SHOWN=0\npriority 4000\n"
-               "file SDL3.dll\nfile jobs.txt\nfile mvc2.cfg\nfile mvc2dc.exe\nmvc2.cfg:\nmode = dc\nlog = on\n", SETTINGS);
+               "file SDL3.dll\nfile jobs.txt\nfile mvc2.cfg\nfile mvc2dc.exe\n"
+               "folder a new folder\nfolder disc\nfolder movelists\nfolder paintings\nfolder patches\nfolder sections\nmvc2.cfg:\nmode = dc\nlog = on\n", SETTINGS);
     check_kept(&w, "the game gets the standard settings and no MVC2_ variable of the caller, its own settings file and no card, "
                    "at Below Normal", "files/seen.txt", s);
     free(s);
@@ -2498,6 +2523,9 @@ static void section_game(Test *t)
     put_text(dist, "movelists/pl05.ml", "another movelist");
     expect_probe(&w, "an installed file changed: it runs", NULL, two, 0, "2 rows", true);
     put_text(dist, "movelists/pl05.ml", "a movelist");
+    put_text(dist, "a new folder/one.bin", "another file");
+    expect_probe(&w, "a file changed in a folder that only the list names: it runs", NULL, two, 0, "2 rows", true);
+    put_text(dist, "a new folder/one.bin", "a file of a folder that only the list names");
     expect_probe(&w, "changed back: the first answer stands", NULL, two, 0, "STANDS", false);
 
     /* no answer */
@@ -3753,6 +3781,7 @@ static char *run_suites(const char *repo, const char *runner, const char *dir, c
     ProcOptions opt = {.timeout_ms = 300000, .kill_tree_on_close = true};
     ProcResult r = {0};
     proc_env_remove(&env, "MVC2_TEST_TMP");
+    proc_env_set(&env, "MVC2_TEST_RUN", "1");
     opt.env = (const char *const *)env.v;
     opt.nenv = env.n;
     for (size_t i = 0; i < words.n; i++) argv[1 + i] = words.v[i];
@@ -3830,6 +3859,82 @@ static void section_reads(Test *t)
     free(repo);
 }
 
+/* ---- gate: what starts through mvc2_test only ---- */
+
+/* Runs a program without MVC2_TEST_RUN, or with it as mvc2_test does. args: tabs between; frames: MVC2_FRAMES or NULL. */
+static bool run_gated(Test *t, const char *exe, const char *cwd, const char *args, const char *frames, bool marked, ProcResult *r)
+{
+    StrList words = *args ? util_py_split(args, "\t") : (StrList){0}, env = proc_env_current();
+    const char *argv[16] = {exe};
+    char *cfg = np_join(t->tmp, "gate_cfg");
+    ProcOptions opt = {.timeout_ms = 300000, .kill_tree_on_close = true, .use_show_window = true, .show_window = SW_SHOWMINNOACTIVE};
+    bool ok;
+    util_mkdirs(cfg);
+    proc_env_remove(&env, "MVC2_TEST_RUN");
+    proc_env_remove(&env, "MVC2_FRAMES");
+    proc_env_set(&env, "MVC2_CONFIG", cfg);
+    proc_env_set(&env, "SDL_WINDOW_ACTIVATE_WHEN_SHOWN", "0");
+    if (marked) proc_env_set(&env, "MVC2_TEST_RUN", "1");
+    if (frames) proc_env_set(&env, "MVC2_FRAMES", frames);
+    opt.env = (const char *const *)env.v;
+    opt.nenv = env.n;
+    opt.cwd = cwd;
+    for (size_t i = 0; i < words.n && i + 1 < N(argv); i++) argv[1 + i] = words.v[i];
+    ok = proc_run(argv, 1 + words.n, &opt, r, NULL, NULL);
+    strlist_free(&words);
+    strlist_free(&env);
+    free(cfg);
+    return ok;
+}
+
+/* code: the exit code that is right, or STARTED when only a refusal is wrong; refused: it says which command to use. */
+#define STARTED (-1)
+static void check_gated(Test *t, const char *exe, const char *cwd, const char *args, const char *frames, bool marked, int code,
+                        bool refused, const char *what)
+{
+    ProcResult r = {0};
+    bool ok = run_gated(t, exe, cwd, args, frames, marked, &r);
+    char *text = ok ? np_fmt("%s%s", r.out, r.err) : util_xstrdup("it did not start"), *detail;
+    bool says = (strstr(text, "mvc2_test run") || strstr(text, "mvc2_test probe -- ")) && strstr(text, "docs/TESTING.md");
+    size_t n = strlen(text);
+    detail = np_fmt("exit code %d%s, its output ends with \"%s\"", ok ? r.code : -1, r.timed_out ? ", timed out" : "", text + (n > 300 ? n - 300 : 0));
+    check(t, ok && !r.timed_out && (code == STARTED ? r.code != 2 : r.code == code) && says == refused, detail, "%s", what);
+    free(detail);
+    free(text);
+    if (ok) proc_result_free(&r);
+}
+
+static void section_gate(Test *t)
+{
+    char *repo = np_repo_root(), *dist = np_fmt("%s/ports/build-dist", repo), *game = np_fmt("%s/mvc2dc.exe", dist);
+    char *tools = np_fmt("%s/" TEST_TOOLS "/tools_c_tests.exe", repo), *editor = np_fmt("%s/" TEST_TOOLS "/move_editor_tests.exe", repo);
+    char *measure = np_fmt("%s/" TEST_TOOLS "/measure_movelists.exe", repo), *out = np_join(t->tmp, "gate_rows");
+    char *line = np_fmt("--repo-root\t%s\t--dist\t%s\t--moves\t05:norm_5lp\t--no-gen\t--out-dir\t%s", repo, dist, out);
+    check_gated(t, tools, repo, "--exact\tspan", NULL, false, 2, true, "the runner of the tools does not start by hand and says what to use");
+    check_gated(t, tools, repo, "--fast", NULL, false, 2, true, "nor with --fast");
+    check_gated(t, editor, repo, "--exact\tcol_flow", NULL, false, 2, true, "nor does the runner of the editor");
+    check_gated(t, tools, repo, "--list", NULL, false, 0, false, "--list, which mvc2_test asks, works everywhere");
+    check_gated(t, tools, repo, "--exact\tspan", NULL, true, 0, false, "with the mark of mvc2_test the runner of the tools starts");
+    check_gated(t, editor, repo, "--exact\tcol_flow", NULL, true, 0, false, "so does the runner of the editor");
+    check_gated(t, game, dist, "--training-check", NULL, false, 2, true, "a self-check of the game does not start by hand and says what to use");
+    check_gated(t, game, dist, "--headless\t--text-check", "60", false, 2, true, "nor with --headless and MVC2_FRAMES");
+    check_gated(t, game, dist, "--replay-verify\tnone.mvc2r", NULL, false, 2, true, "nor does one that takes a file");
+    check_gated(t, game, dist, "--text-check", NULL, true, 0, false, "with the mark a self-check starts");
+    check_gated(t, game, dist, "--versus-rec-check", NULL, false, STARTED, false, "--versus-rec-check, which Ultron's trainers use, starts by hand");
+    check_gated(t, game, dist, "--headless\t--versus-rec-check", NULL, false, STARTED, false, "also with --headless");
+    check_gated(t, game, dist, "", "60", false, 0, false, "a run of MVC2_FRAMES starts by hand");
+    check_gated(t, game, dist, "--training-char\t05", "60", false, 0, false, "so does one with --training-char");
+    check_gated(t, measure, repo, line, NULL, false, 0, false, "measure_movelists, which the editor's Measure button starts, measures a move");
+    free(line);
+    free(out);
+    free(measure);
+    free(editor);
+    free(tools);
+    free(game);
+    free(dist);
+    free(repo);
+}
+
 /* ---- the program ---- */
 
 static const struct {
@@ -3846,6 +3951,7 @@ static const struct {
     {"refuse", section_refuse},
     {"traced", section_traced},
     {"reads", section_reads},
+    {"gate", section_gate},
 };
 
 static int usage(const char *problem, const char *arg)
@@ -3899,6 +4005,12 @@ int main(int argc, char **argv)
         chosen[k] = any = true;
     }
 
+    { /* the small builds use the compiler that built this, not the first gcc of the caller's PATH */
+        const char *path = getenv("PATH");
+        char *set = np_fmt("PATH=" MVC2_COMPILER_DIR ";%s", path ? path : "");
+        _putenv(set);
+        free(set);
+    }
     repo = np_repo_root();
     t.tmp = np_mkdtemp("umvsc2_mvc2test_");
     utc(start, sizeof start);

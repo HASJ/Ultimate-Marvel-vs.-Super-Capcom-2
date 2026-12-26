@@ -65,7 +65,11 @@ extern void catch_damage( PLAYER_WORK *pl_w );
 extern PLAYER_WORK *pl_catch_ck( PLAYER_WORK *pl_w );	/* the opponent, if a throw can start */
 extern void catch_gauge_add( PLAYER_WORK *pl_w );
 extern int pl_sp_catch_ck( PLAYER_WORK *pl_w );
+extern void pl_chain_leave_ck( PLAYER_WORK *pl_w, Uint8 act );
+extern int pl_full_hit_ck( const PLAYER_WORK *dm_w, const PLAYER_WORK *at_w );
 extern int pl_mate_hit_ck( PLAYER_WORK *w, PLAYER_WORK *em );
+extern int pl_floor_catch_ck( PLAYER_WORK *w, PLAYER_WORK *em );
+extern void pl_floor_react( PLAYER_WORK *dm_w, PLAYER_WORK *at_w );
 extern int shl2c_03_held_ck( const PLAYER_WORK *em_w );	/* held by a Hyper Grav magnet (shl2c_03.c) */
 extern void pl_snap_flash( PLAYER_WORK *pl_w, VEC3 *ofs );
 /* pl_sub.c defines it with no a Sint8 (as pl_hyper_flash); its callers were built against a

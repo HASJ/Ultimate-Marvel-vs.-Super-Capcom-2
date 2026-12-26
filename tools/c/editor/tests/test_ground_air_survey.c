@@ -3,7 +3,7 @@
  * variable MVC2_GROUND_AIR_SURVEY names the folder to write (it loads the whole cast but Abyss, about a minute); without it
  * the suite does nothing. Abyss (0x18-0x1a) is out of scope (user ruling, 2026-11-24).
  *
- *   MVC2_GROUND_AIR_SURVEY=docs/movelists/ground_air_survey move_editor_tests ground_air_survey
+ *   MVC2_TEST_RUN=1 MVC2_GROUND_AIR_SURVEY=docs/movelists/ground_air_survey move_editor_tests ground_air_survey
  *   (MVC2_SURVEY_CHARS=03,27 limits it to those characters)
  *
  * The version of each state is state_groups_item_stance's: the catalog's stance, else the routines that play it (see
@@ -274,7 +274,7 @@ static void write_readme(const char *dir, const CharSum *sums, size_t n)
             "another form of the move does (Mecha Zangief's Lariats: `mecha_lariat_ck` refuses the air and keeps `routine_2` "
             "at 0); its air version is the other form's, so nothing is reported for it. \"Air versions with an entry of their own\" are air versions the code keeps as a move of "
             "their own (`sp_jhadou` beside `sp_hadou`): those entries were never mixed and stay as they are.\n\n"
-            "Rewrite it with `MVC2_GROUND_AIR_SURVEY=docs/movelists/ground_air_survey tools/c/build/move_editor_tests.exe "
+            "Rewrite it with `MVC2_TEST_RUN=1 MVC2_GROUND_AIR_SURVEY=docs/movelists/ground_air_survey tools/c/build/move_editor_tests.exe "
             "ground_air_survey` from the repository root.\n\n"
             "| Character | Split entries | Missing air states | Own air entries |\n|---|---|---|---|\n");
     for (size_t i = 0; i < n; i++) {

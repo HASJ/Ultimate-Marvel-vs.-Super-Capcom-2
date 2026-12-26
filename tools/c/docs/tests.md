@@ -3,7 +3,8 @@
 Paths in this page are relative to `tools/c`.
 
 To test a change, use `mvc2_test need` and `mvc2_test run --needed` ([docs/TESTING.md](../../../docs/TESTING.md)): they start the runners below as the tests `tools-fast` and `tools-full`, and skip what still stands.
-This page is for work on the runners and the suites; a run started by hand leaves no result that anybody can use later.
+This page is for work on the runners and the suites; a runner started by hand only says so and exits 2 (`--list` works).
+The few uses that are no test, such as rewriting pins or a survey, set `MVC2_TEST_RUN=1` themselves.
 
 Both test runners (`tools_c_tests` and `move_editor_tests`, one `tests/runner.c`) take `--jobs N` (default: the physical cores, at most 8; a larger N is cut to 8; `--jobs 1` runs everything in the runner's own process),
 `--fast` (keeps only the curated `fast_suites` allow-list out of the selection — suites taking about two seconds or less on their own, with no `gen_movelists`, no pages store and no `app_*` editor windows;
@@ -36,6 +37,10 @@ so the helper sees its own `argv`;
 every other argument is a filter, as before.
 The runner sets `MVC2_TEST_NO_TIMES=1` for the processes it starts, so that a test's own cold run (`input_log`) does not write the times file.
 A test that needs the build directory asks `test_build_dir()`, not `test_tmp()`, whose folder differs per run and in a child.
+A suite that cannot run without the game's disc data (`ports/build-dist/disc`, which git does not hold, so a new worktree has none) starts with `if (!test_disc()) return;` (`tests/runner.c`):
+without the data the suite, or each part of a split one, counts one failure that names the folder and says to copy it from an installed build, and the other suites of the process still run.
+`c_data` asks it only in the case that patches an archive, since the rest of that suite reads the sources.
+The cases that skip themselves without a disc file print a note, as before (`art`, `frame_data_load`, `pl_dat_build`, `pl_spr_pack`, `sound_names`).
 Every top-level run (one started without `MVC2_TEST_TMP` in its environment) makes its own scratch folder `<build>/test_tmp/r_<pid>_<tick>` (hex) and puts it in `MVC2_TEST_TMP`, so its children and the helper processes its tests start inherit it,
 and two runs of the same build at once (two `tools_c_tests`, or `move_editor_tests` beside them) never share scratch files.
 A run that ends with no failure removes its folder at exit; a failed run keeps it, so the files a failed check left (`switch_*_1.txt` and the like) can be read; and each top-level run removes the `r_*` folders more than a day old (runs that were killed), never following a link.
@@ -89,7 +94,7 @@ The suite `runner_shares` checks this with two top-level runs at once (its helpe
   A line outside its function, a file name (`s_pl27.c:2918`) and every case on text inside the case stay absolute.
   The tests compare a row that holds an `@` with the relative form of the engine's answer (`line_pins_relativize`, `tests/fixtures/line_pins.c`) and a row that does not with the absolute one.
 - When a case fails and the answers differ only in their numbers, the test says "only line numbers differ".
-  `CT_REPIN=1` rewrites those numbers in the case file (every other byte kept, in the form the row has); build the tests and run again, since the compiled array still holds the old numbers.
+  `CT_REPIN=1` (with `MVC2_TEST_RUN=1`, as the runner is then started by hand) rewrites those numbers in the case file (every other byte kept, in the form the row has); build the tests and run again, since the compiled array still holds the old numbers.
   `CT_RELATIVIZE=1` rewrites a row of a file of `src/` that still holds absolute numbers as relative ones, and counts on stderr the numbers it left absolute.
 - A hand-written pin in a test (`test_move_preview.c`, `test_routine_run.c`, `test_rearm.c`) calls `src_pin_line(root, file, function, fragment)` (`tests/fixtures/src_pin.c`): the file line of the first line of the function that holds the fragment, a piece of the statement (`->timer0 = `), not of a comment.
   It stops the run with a message naming file, function and fragment when one is missing.

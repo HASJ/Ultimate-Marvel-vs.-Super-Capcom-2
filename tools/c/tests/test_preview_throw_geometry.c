@@ -10,6 +10,7 @@ void suite_preview_throw_geometry(void);
 
 void suite_preview_throw_geometry(void)
 {
+    if (!test_disc()) return;
     static const struct { int id, button, ticks, spans; const char *input; } cases[]={
         {0x0f,1,77,25,"j.4/6+HP/HK"},
         {0x17,2,46,8,"j.2/4/6+HK"},

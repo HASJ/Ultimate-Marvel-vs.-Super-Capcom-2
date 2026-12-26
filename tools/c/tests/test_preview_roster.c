@@ -217,6 +217,7 @@ TEST_SUITE_PARTS(3)
 void suite_preview_roster(void);
 void suite_preview_roster(void)
 {
+    if (!test_disc()) return;
     CHECK_INT_EQ(roster(test_root()), 0);
 }
 #endif

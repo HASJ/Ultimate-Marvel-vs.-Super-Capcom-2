@@ -7,7 +7,7 @@ clock. Then each look is drawn with fighters knocked out and at 1 health. The co
 software renderer, at 640 by 480. Every bar has its fighter's assist type for a colour at the inner end and yellow at
 the other, and nothing but the bars and the portraits' grounds tells the types apart. Full, empty and 1 health are
 checked there and on the GPU at twice that size with a pixel art filter on, where the frames must also show the art's
-finer level.
+finer level. The portraits are the fighters' painted faces, which fill their windows in the frames and show nowhere else.
 
 The meter: the liquid's colour at each level, how it rises, how a gain pours in, the red trail after a spend, the fire
 at five levels, how that catches and dies, how its flames climb before they turn into Psycho Power's purple aura and
@@ -54,6 +54,10 @@ REGIONS = ((0, 0, 266, 108), (0, 424, 640, 480), (305, 6, 335, 69))
 BARS = {"chrome": ((54, 23, 234, 15, 8, .5), (47, 58, 170, 7, 5, .5), (47, 79, 170, 7, 5, .5)),
         "panel": ((57, 19, 224, 16, 8, 0), (45, 58, 170.5, 7, 6.5, 0), (45, 81, 170.5, 7, 6.5, 0)),
         "jazz": ((55, 22, 218, 14, 7, None), (42, 57, 166, 6, 3, None), (42, 76, 166, 6, 3, None))}
+# the boxes round the portraits' windows, as hud_windows in fight_hud.c has them: left, top, right, bottom
+WINDOWS = {"chrome": ((9, 18, 50, 51), (25, 56, 44, 73), (25, 77, 44, 94)),
+           "panel": ((11, 13, 56, 56), (19, 56, 44, 75), (19, 79, 44, 98)),
+           "jazz": ((10, 11, 52, 53), (20, 52, 40, 72), (20, 71, 40, 91))}
 # the meter's cells, as hud_cells in fight_hud_draw.h has them: x, y, w, h, the gap between two, the slant
 CELLS = {"chrome": (56, 447, 41, 13, 3, 0), "panel": (62, 449, 37, 12, 3, -5), "jazz": (56, 443, 34, 12, 3, 0)}
 # the arcade bar's colours for alpha, beta and gamma, as type_colors in fight_hud.c has them, and where they run to: R, G, B
@@ -161,7 +165,7 @@ def lit(rows, bar, side, inset=0):
 
 
 def capture(run, disc, styles, count=1, renderer="soft", setup="gauge:3,gauge_off,tail:80", entry="w:10,2A1", shots=None,
-            first="", late=False, types=("0,0,0", "0,0,0")):
+            first="", late=False, types=("0,0,0", "0,0,0"), paintings=None):
     """One training match's frames, its first given back. first: a line of a job that runs before it in the same game."""
     gpu = renderer != "soft"
     (run / "hud.cfg").write_text((GPU if gpu else "") + "".join(f"hud_{k} = {v}\n" for k, v in zip(KEYS, styles)))
@@ -172,6 +176,9 @@ def capture(run, disc, styles, count=1, renderer="soft", setup="gauge:3,gauge_of
                MVC2_RENDERER=renderer, MVC2_MEASURE_P1_PARTNERS="39,1b",
                MVC2_MEASURE_P1_TYPES=types[0], MVC2_MEASURE_P2_TYPES=types[1],
                MVC2_SHOT=",".join(map(str, shots)))
+    env.pop("MVC2_PAINTINGS", None)
+    if paintings is not None:
+        env["MVC2_PAINTINGS"] = paintings
     if gpu:
         env["MVC2_SHOTVIEW"] = "1"      # the shot at the window's size
     for path in (run / "result.txt", *run.glob("shot_*.bmp")):
@@ -884,10 +891,31 @@ def check_types(run, disc, style, renderer="soft"):
                 for row in range(int((y - 1) * scale), int((y + h + 1) * scale)):
                     bare[row][left*4:right*4] = bytes((right - left) * 4)
         for row in bare:    # the portraits, whose ground has the type's colour too
-            row[:50*scale*4] = row[-50*scale*4:] = bytes(50*scale*4)
+            row[:58*scale*4] = row[-58*scale*4:] = bytes(58*scale*4)
         around.append(bare)
     if around[0] != around[1]:
         raise AssertionError(f"{style}: the types show outside the life bars")
+
+
+def check_faces(run, disc, style, renderer="soft"):
+    """The fighters' painted faces take the game's own pictures' place: up to the rim of each window, and nowhere else. The game's
+    first drawn frame, as which a measuring run may begin, has none yet."""
+    own, face = (capture(run, disc, (style,)*3, renderer=renderer, setup="gauge_off,tail:80", entry="w:20", shots=(2,), paintings=given)
+                 for given in ("0", None))
+    scale = len(own) // 480
+    # both players' together: where one fighter's two pictures have the same colour at the rim, the other's do not
+    changed = {(col, row) for row in range(108*scale) for col in range(100*scale) for at in (col, 640*scale - 1 - col)
+               if color(own, (at, row)) != color(face, (at, row))}
+    for left, top, right, bottom in WINDOWS[style]:
+        seen = {at for at in changed if left - 1 <= at[0]/scale <= right + 1 and top - 1 <= at[1]/scale <= bottom + 1}
+        changed -= seen
+        if not seen:
+            raise AssertionError(f"{style}: the window at {left}, {top} has the game's own picture")
+        box = [f(at[k] for at in seen)/scale for f, k in ((min, 0), (min, 1), (max, 0), (max, 1))]
+        if max(abs(a - b) for a, b in zip(box, (left, top, right, bottom))) > 3:
+            raise AssertionError(f"{style}: the face fills {box}, not {left, top, right, bottom}")
+    if changed:
+        raise AssertionError(f"{style}: a face shows outside its window, at {sorted(changed)[:4]}")
 
 
 def check_ends(run, disc, style):
@@ -900,6 +928,8 @@ def check_ends(run, disc, style):
 
 CHECKS = (("the clean ends of the full bars", check_ends),
           ("the assist types' colours", check_types),
+          ("the faces beside the life bars", check_faces),
+          ("the faces beside the life bars on the GPU", check_faces, "gpu"),
           ("the colour of each level", check_levels),
           ("the liquid rises", check_rise),
           ("a gain pours in", check_pour),
@@ -958,6 +988,7 @@ def main():
         for name in ("mvc2dc.exe", "SDL3.dll"):
             shutil.copy2(args.game / name, run)
         shutil.copytree(args.game / patch, run / patch)
+        shutil.copytree(args.game / "paintings", run / "paintings")
         free.put(run)
     failures, missing, lines, kept = [], [], [], {}
 

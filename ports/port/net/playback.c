@@ -234,9 +234,15 @@ int pb_open(PB_LOG* log, const PB_SOURCE* src) {
     rd_discard = 1;
     ensure_key(0);
     rd_discard = saved_discard;
-    if (pb_start() > 0 && !pb_seek(pb_start())) {     /* opens at the fight */
-        pb_close();
-        return 0;
+    if (pb_start() > 0) {
+        int ok;
+        rd_lead_in = 1;
+        ok = pb_seek(pb_start());       /* opens at the fight */
+        rd_lead_in = 0;
+        if (!ok) {
+            pb_close();
+            return 0;
+        }
     }
     E.last_seek_ms = 0.0;
     host_log("%s opened (frames=%u keyframes=%u every %u frames, %.0f ms, %.1f MB in the snapshot pool, %.1f "

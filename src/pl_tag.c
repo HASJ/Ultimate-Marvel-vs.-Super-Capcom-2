@@ -75,7 +75,7 @@ static Uint16 counter_tag_keys_kept[2] ;	/* per side: buttons pressed during the
 #define SUPER_TAG_COST	144	/* a whole bar of gauge */
 #define GOLD_TAG_COST	72	/* a Gold Tag's: half a super tag's */
 #define GOLD_TAG_SPARK_COL	1.0f, 0.38f, 0.0f	/* its spark: gold (some of the star's rays are green themselves: more green here would show them) */
-#define GOLD_TAG_FRAMES	2	/* the displayed frames after the hyper combo's flash in which the press makes one */
+#define GOLD_TAG_FRAMES	3	/* the displayed frames after the hyper combo's flash in which the press makes one */
 #define GOLD_TAG_KEPT	255	/* gold_tag_left while a Gold Tag's press waits for the end of a tag freeze (the other side's) */
 #define SUPER_TAG_EDGE_X	0.0f	/* dots beyond the screen edge the super tag's partner starts running from (0: at the edge) */
 #define SUPER_TAG_RUN_SPEED	2.0f	/* the super tag's partner runs at this many times its walking speed */
@@ -525,7 +525,7 @@ static int own_flash_ck( const PLAYER_WORK *pl_w )
 }
 
 /* The assist button just pressed that makes a Gold Tag, or 0. Only a press of this frame counts, not a button still down
-   from the flash, or one made in the two frames that a tag freeze kept until now. Turbo's extra step reads no pad
+   from the flash, or one made in the first frames that a tag freeze kept until now. Turbo's extra step reads no pad
    (speed_flag), so it is no frame of its own. The press is the pad's own (pad_sw.on): the fighter reads no buttons in
    the flash, so one that was down as it began and was let go in it would not count as pressed again in pl_now_lvbt. */
 static Uint16 gold_tag_ck( const PLAYER_WORK *pl_w )

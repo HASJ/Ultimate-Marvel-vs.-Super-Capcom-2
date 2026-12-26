@@ -1,9 +1,10 @@
 # Sheets for checking a full-art map (format.md, "Full-art maps"). full.mjs writes the layers first.
-#   look.py study NAME OUT.png                 the painting on a grid, the idle sprite, its slots, the palettes
-#   look.py proof full|v2 NAME OUT.png         painting, parts and the whole figure in six colours with the sprite
-#   look.py zoom  full|v2 NAME OUT.png X,Y,W,H [COLOUR] [OUT.png X,Y,W,H [COLOUR]]...
+#   look.py study [shout] NAME OUT.png         the painting on a grid, the idle sprite, its slots, the palettes
+#   look.py proof DIR NAME OUT.png             painting, parts and the whole figure in six colours with the sprite
+#   look.py zoom  DIR NAME OUT.png X,Y,W,H [COLOUR] [OUT.png X,Y,W,H [COLOUR]]...
 #                                              each area: painting on a grid, part outlines, one colour
-#   look.py tiles full|v2 NAME OUTPREFIX [COLOUR]         the whole figure in overlapping zooms, one file each
+#   look.py tiles DIR NAME OUTPREFIX [COLOUR]  the whole figure in overlapping zooms, one file each
+# DIR is full, v2 or shout: the last is the drawings of ../shout/art (format.md, "The shouting drawings").
 # Several agents draw at the same time, so two run at a time on the PC.
 import sys, os, json, re, struct, subprocess, colorsys, msvcrt, time
 from PIL import Image, ImageDraw
@@ -11,6 +12,17 @@ from PIL import Image, ImageDraw
 MAPS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCR = os.environ.get('PORTRAIT_SCRATCH', 'J:/Users/Dudu/AppData/Local/Temp/mvc2-seeded')
 LOOK = SCR + '/look'
+
+
+# The disc and the sprite exporter: in this tree, or in the main one when this is a worktree without them
+def in_tree(path):
+    here = os.path.join(MAPS, '../../..', path)
+    if os.path.exists(here):
+        return here
+    git = subprocess.run(['git', '-C', MAPS, 'rev-parse', '--path-format=absolute', '--git-common-dir'], check=True, capture_output=True, text=True, creationflags=0x08000000)
+    return os.path.join(git.stdout.strip(), '..', path)
+
+
 BG = (92, 94, 112)
 HUES = [(255, 60, 60), (60, 180, 255), (255, 225, 40), (80, 235, 80), (255, 80, 255), (255, 140, 30), (140, 100, 255),
         (30, 255, 205), (255, 255, 255), (125, 85, 45), (255, 160, 190), (165, 200, 30), (30, 90, 190), (120, 120, 120),
@@ -164,6 +176,8 @@ def zoom(d, name, out, area, colour=None, data=None):
 
 
 def tiles(d, name, prefix, colour=None, side=250):
+    if d == 'shout':
+        side = 400
     data = layers(d, name)
     m, src, six, lab = data
     n = 0
@@ -181,27 +195,31 @@ def tiles(d, name, prefix, colour=None, side=250):
         y += step
 
 
-def study(name, out):
+def study(name, out, d=None):
     j = None
-    for d in ('full', 'v2', '.'):
-        p = os.path.join(MAPS, d, name + '.json')
+    for folder in ('full', 'v2', '.') if d != 'shout' else ('v2',):
+        p = os.path.join(MAPS, folder, name + '.json')
         if os.path.exists(p):
             j = json.load(open(p))
             break
-    art = Image.open(os.path.join(MAPS, '..', name + '.png')).convert('RGBA')
-    art.putalpha(art.getchannel('A').point(lambda a: 0 if a <= 160 else round(255 * (a - 160) / 95)))
+    if d == 'shout':
+        art = Image.open(os.path.join(MAPS, '../shout/art', name + '.png')).convert('RGBA')
+    else:
+        art = Image.open(os.path.join(MAPS, '..', name + '.png')).convert('RGBA')
+        art.putalpha(art.getchannel('A').point(lambda a: 0 if a <= 160 else round(255 * (a - 160) / 95)))
     box = art.getbbox()
-    x0, y0, x1, y1 = max(0, box[0] - 4), max(0, box[1] - 4), min(1280, box[2] + 4), min(1162, box[3] + 4)
+    x0, y0, x1, y1 = max(0, box[0] - 4), max(0, box[1] - 4), min(art.size[0], box[2] + 4), min(art.size[1], box[3] + 4)
     f = 1500 / (y1 - y0)
     a = on(art.crop((x0, y0, x1, y1)).resize((round((x1 - x0) * f), 1500), Image.LANCZOS))
-    grid(a, x0, y0, f, 50)
-    d = open(os.path.join(MAPS, '../../../ports/build-dist/disc/PL%s_DAT.BIN' % j['id']), 'rb').read()
+    grid(a, x0, y0, f, 100 if d == 'shout' else 50)
+    dat = in_tree('ports/build-dist/disc/PL%s_DAT.BIN' % j['id'])
+    d = open(dat, 'rb').read()
     st = struct.unpack_from('<I', d, 8)[0]
     pal = [[tuple((v >> k & 15) * 17 for k in (8, 4, 0)) for v in struct.unpack_from('<32H', d, st + 256 * c)] for c in range(6)]
     folder = '%s/%s_codes' % (SCR, j['id'])
     txt = '%s/spr_%04x.txt' % (folder, j['idle'])
     if not os.path.exists(txt):
-        subprocess.run([os.path.join(MAPS, '../../../tools/c/build/sprite_export.exe'), '--dat', os.path.join(MAPS, '../../../ports/build-dist/disc/PL%s_DAT.BIN' % j['id']),
+        subprocess.run([in_tree('tools/c/build/sprite_export.exe'), '--dat', dat,
                         '--spr', str(j['idle']), '--out', folder, '--codes'], check=True, capture_output=True, creationflags=0x08000000)
     t = open(txt).read()
     sw, sh = map(int, re.search(r': (\d+)x(\d+)', t).groups())
@@ -251,7 +269,7 @@ def study(name, out):
 cmd, arg = sys.argv[1], sys.argv[2:]
 turn = queue()
 if cmd == 'study':
-    study(*arg)
+    study(*arg) if arg[0] != 'shout' else study(arg[1], arg[2], 'shout')
 elif cmd == 'proof':
     proof(*arg)
 elif cmd == 'zoom':

@@ -632,6 +632,12 @@ HK, HP, LK, LP order that gives a step gives it. A step is no reverse beat, so i
 a light; a cancel out of it compares with its button's strength. It sets no bit in `nml_used`, whose ids stop at level 2,
 and cannot repeat in a string: its start is a command normal, used once a string, and the tables never lead back.
 
+**Leaving a chain.** A step puts `RB_STEP` (0x80) into `rb_no`. When the next act is an attack other than the next step (a
+normal of level 0 to 2, a special, a hyper, the down-forward attack), `pl_chain_leave_ck` (`src/pl_act.c`, called by
+`pl_mod_move_start`) sets `full_hits` (`PLAYER_WORK` 0x581) on the fighter in the combo: who left, and three hits.
+`dm_calc` then leaves the combo's scaling and `rb_pen` out of that fighter's next three hits (`pl_full_hit_ck`). It
+happens once a combo; `combo_reset` clears it with `rb_pen`. PDS is not touched.
+
 After the normal starts, `rbeat_mark` marks a plain normal used in every stick class (the three ground ones, or all
 five in the air), so forward or back does not make `5LP` a new normal, nor up or down `j.LP`, except a class in which
 the character has a command normal of its own: `rbeat_cmd_nmls[]` (`pl_rbeat_cmd_ck`, `src/pl_com.c`; its rows are in `src/rules/rbeat_cmd_nmls.h`) lists them, and
@@ -669,7 +675,7 @@ which gives the plain normal, is not one. While `rb_cmd` is set,
 the gate before the reverse-beat path asks only for `hit_flag` (hit or block), so Strider's `2HK > 3HK > 5LP` works:
 the slide carries `CG_ATCK_NG` for its whole length. Plain normals keep their `CG_ATCK_NG`. `act_st_set` clears
 `rb_cmd` with `nml_used` when the string ends. `rb_no` (0x57e) keeps the strength the normal started with (a chain step's
-is its button's, 0 or 2), which the reverse-beat path compares instead of `nml_no`, since Guile's `4LK` and `4HK`
+is its button's, 0 or 2, with `RB_STEP`), which the reverse-beat path compares instead of `nml_no`, since Guile's `4LK` and `4HK`
 rewrite `nml_no` (0x61, 0x60).
 
 A ground command normal that has left the ground may be cancelled into an air normal. `rbeat_air_ck` is 1 while the
@@ -791,10 +797,15 @@ moved, `team_change_ck` (`src/pl_team.c`) carries out the requests:
   the incoming fighter's own portrait (`pl_tag_portrait_show`, `src/pl_tag.c`): the first picture of its picture file, the
   one `pl_pic_set` (`src/pl_pic_ef.c`) slides in beside a hyper combo's flash, sent into the same texture by `pl_pic_send`
   (`src/sel_sub.c`) and drawn by a work of list 11 that runs and is drawn during the freeze. On the desktop port what these
-  models show is the fighter's painting in the colours he wears, not that texture: as the work is drawn, `painting_named`
-  (`ports/port/game/disp_host.c`) finds the fighter from its `ef_w`, and `nl_painting_draw` (`ports/port/nl/nl_painting.c`)
-  gives the model a texture of the port's own. The team hyper's small pictures (`pl_pic_send2`, `src/sel_sub.c`) take the same
-  way.
+  models show is the fighter's shouting drawing in the colours he wears, not that texture: as the work is drawn,
+  `painting_named` (`ports/port/game/disp_host.c`) finds the fighter from its `ef_w`, and `nl_painting_draw`
+  (`ports/port/nl/nl_painting.c`) gives the model a texture of the port's own; while the colours are inverted
+  `nl_painting_turned` gives it a negative, so that the picture alone comes out in its own colours. The team hyper's small
+  pictures (`pl_pic_send2`, `src/sel_sub.c`) take the same way, and so do the versus screen's six (`painting_versus`, by
+  the model: `st_demo_ef1_set`) and the life bars' faces (`painting_face`, by the bar's `master_w`), which show the
+  fighter's calm painting. A variable counter has no picture in the game: the port alone draws the incoming fighter's
+  while `game_stop` is set and he is in it (`counter_picture`, `ports/port/game/disp_host.c`), with no work and no write:
+  `nl_painting_plain` leaves the model's light and fade colour out, so none is set, which the state would keep.
 - **Super tag** (the mod's). An assist button pressed while the human point is in its hyper combo (`act_st` at `N_SUPER`)
   and that partner is off the screen: `pl_super_tag_ck` (`src/pl_tag.c`), called from `pl_wait_com_ck` (`src/pl_act.c`), or,
   for a press in the hyper combo's flash, where no fighter runs its command check, `pl_active_tag_flash_input`
@@ -806,10 +817,10 @@ moved, `team_change_ck` (`src/pl_team.c`) carries out the requests:
   its hyper combo and leave as a tagged-out point. Like an active tag, it opens the one Delayed Assist Tag return to the
   old point (`active_tag_return`, read by `active_tag_kind`, `src/pl_tag.c`). The partner enters through the counter tag's machinery
   (`tag_partner_enter`, `src/pl_tag.c`): `N_CHANGE` with `change_type` 12 and `counter_tag_left` frames to go, but in view at
-  the edge, hittable and running, with a freeze of half the length and no colour inversion. A press in the first two displayed
+  the edge, hittable and running, with a freeze of half the length and no colour inversion. A press in the first three displayed
   frames after a hyper combo's flash is a **Gold Tag**: `pl_gold_tag_set` opens the window (`gold_tag_left`) as `pl_hyper_flash` or a
   delayed hyper combo's `pl_hyper_start` runs, `gold_tag_count` counts it down from the first frame after it, and `gold_tag_ck` asks for
-  a button that went down this frame, or in the two frames during a tag freeze, with no assist press since the move began (`gold_tag_lost`). It costs `GOLD_TAG_COST` and
+  a button that went down this frame, or in the three frames during a tag freeze, with no assist press since the move began (`gold_tag_lost`). It costs `GOLD_TAG_COST` and
   its spark is gold (`src/pl_tag.c`).
 - **Variable counter.** While guarding: back, down-back, down and an assist button, for one gauge level
   (`pl_vcounter_ck`). The partner appears and runs slot 19.
@@ -1038,9 +1049,17 @@ resets their routine steps, and initializes the victim's catch fields. A special
 links and initializes the victim without replacing the attacker's special routine with the ordinary catch state.
 
 Before a special grab, `pl_sp_catch_ck` (`src/pl_act.c`) asks whether the move's hit may become a hold: it hit, unguarded and
-without armour, the opponent is the point, alive, in `PL_DAMAGE` and not on the floor, and the last hit he took is the
-attacker's or a partner's of his (`pl_mate_hit_ck`). The partner counts because the test comes after the attacker's hit stop,
+without armour, the opponent is the point, alive, in `PL_DAMAGE`, not on the floor (but see below), and the last hit he took is
+the attacker's or a partner's of his (`pl_mate_hit_ck`). The partner counts because the test comes after the attacker's hit stop,
 in which others can still hit. A row with `catch_ng_time` closes that gap: its victim can be neither thrown nor hit for those frames.
+
+On the floor (`STANCE_DOWN`) only a hyper combo's hit (`A_HYPER` in its row) becomes a hold, and only when a partner of the
+attacker put the opponent there: `floor_no` (`PLAYER_WORK` 0x59e) holds 1 + the `work_no` of the fighter whose hit or throw
+last found him off the floor or lifted him from it (`dm_data_set`, `src/pl_dmg.c`). `pl_floor_catch_ck` asks this last and
+puts him into the reaction the hit gives one who stands, facing his opponent (`pl_floor_react`), so the hold goes on as with a
+standing opponent. A move's own conditions for the hold come before `pl_sp_catch_ck`: its 1 has already lifted him.
+From then on the attacker is the one who lifted him. Cammy's Killer Bee Assault asks at each of her dives; beside a
+partner's hyper combo a chase dive leaves the opponent lying and goes on (`killerbee_hit_ck`, `src/s_pl24.c`).
 
 During an ordinary throw, `pl_catch` dispatches the thrower's `TBL_CATCH` routine. `pl_caught` handles escape,
 release and victim-specific `catch_type` movement; while the pair is held, it can call the thrower's `TBL_HOLD`
@@ -1200,15 +1219,16 @@ counts. In the air the guard takes the air knock-back and `Char_Air_Guard` 2
 1. The row's `damage`. If the computer threw it, a rate of 75% is applied, and the computer takes 75% too. The rate
    tables have a row for each level of play, up to 125%, but they are read by `vs_sys_w->cpu_level`, which nothing sets,
    so it is always their first row.
-2. Combo scaling, from `dm_hit_rate_tbl`. The first four hits of a combo do full damage, then it steps down, to a half
-   by the ninth hit and to almost nothing by the seventeenth. Hyper combos use kinder rows.
+2. Combo scaling, from `dm_hit_rate_tbl`. The first three hits of a combo do full damage, then it steps down, to a half
+   by the eighth hit and to almost nothing by the sixteenth. Hyper combos use kinder rows.
 3. The defender's rate (`def_rate_tbl`). This is where characters differ: Ryu takes 32/32, Zangief 28/32, Morrigan
    38/32.
 4. A rate for low vital: at a quarter of the bar or less (50 points, the original's 36) the fighter takes three quarters, at 26 or fewer (the original's 19) five eighths.
 5. The operator's DAMAGE LEVEL setting (`damage_level`: 16, 32, 48 or 64 over 32), and any power-ups running on either
    side (`atck_pow`, `def_pow`).
 6. The mod's reverse-beat penalty: `rb_pen` percent of the result while the victim's combo has had a reverse beat
-   (see Reverse beat, under Deciding what to do).
+   (see Reverse beat, under Deciding what to do). It and the scaling of item 2 are left out of the three hits after a chain
+   is left (`full_hits`).
 7. The mod's PDS: a repeat of a flagged move in the combo deals 80% of its last use (see PDS, below).
 
 On the move after a wall splat (the mod; see the wall splat, under The reaction) layers 2, 6 and 7 are replaced by one

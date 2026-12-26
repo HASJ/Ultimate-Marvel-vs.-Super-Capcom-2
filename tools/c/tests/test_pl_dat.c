@@ -1040,6 +1040,7 @@ static void test_patch_refuses_malformed_archive(void)
 
 void suite_pl_dat(void)
 {
+    if (!test_disc()) return;
     test_pad32();
     test_lz_unpack();
     test_spread_and_twiddle();

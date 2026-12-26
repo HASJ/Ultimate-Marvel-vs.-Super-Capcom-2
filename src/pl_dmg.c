@@ -363,6 +363,7 @@ armor:
 	   || ( dm_w->dm_atck_no & ATCK_NO_MASK ) == pl29_at_headcrush_last ) ){
 		dm_w->pl_stance = STANCE_STAND ;
 		dm_w->down_hit_flag = 0 ;
+		dm_w->floor_no = at_w->work_no + 1 ;
 		pl_dir_set( dm_w ) ;
 	}
 	{
@@ -398,6 +399,23 @@ armor:
 	pl_wall_splat_on_damage( dm_w ) ;	/* at the stage's end the flying screen is a wall splat (src/pl_bounce.c) */
 	if( dm_w->fly_screen_flag || dm_w->snap_partner ) pl_se_req( dm_w, 40 ) ;
 	dm_hitmark_set( dm_w, at_w ) ;
+}
+
+/****************************************************************/
+/*			dm_w, on the floor, goes into the reaction at_w's	*/
+/*			attack gives one who stands, as pl_damage starts it	*/
+/*			(pl_floor_catch_ck: a hyper combo takes him up)		*/
+/****************************************************************/
+void pl_floor_react( PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
+{
+	dm_w->pl_stance = STANCE_STAND ;
+	pl_dir_set( dm_w ) ;	/* a hit on the floor leaves him facing as he fell */
+	dm_w->pos.y = dm_w->ground_y ;	/* the hop of a hit on the floor may have begun */
+	dm_w->down_hit_flag = 0 ;	/* or no later blow of the move could touch him */
+	dm_w->floor_no = at_w->work_no + 1 ;	/* at_w's fighter lifts him: if he falls again, it is that one's doing */
+	dm_w->dm_no = at_w->hit_data_tbl[at_w->atck_no & ATCK_NO_MASK].damage_type & DM_NO_MASK ;
+	dm_tbl[STANCE_STAND][dm_w->dm_no]( dm_w, at_w ) ;
+	dm_w->routine_2 = dm_w->routine_3 = 0 ;
 }
 
 /*==============================================================*/
@@ -453,6 +471,8 @@ static void dm_data_set( register PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
 	}
 	dm_w->dm_no = kind ;
 	if( dm_w->pl_stance == STANCE_DOWN && ( ( Uint16 )at_w->atck_attr & ATR_DOWN_LIFT ) ) dm_w->down_lift_flag = 0xff ;
+	if( dm_w->pl_stance != STANCE_DOWN || dm_w->pos.y > dm_w->ground_y	/* in the hop of a hit on the floor: struck in the air */
+	 || dm_w->down_lift_flag || dm_w->routine_1 == PL_CAUGHT ) dm_w->floor_no = dm_w->dm_at_w->work_no + 1 ;
 	if( hd->catch_ng_time ){
 		dm_w->catch_ng_timer = hd->catch_ng_time & CATCH_NG_MASK ;
 		dm_w->dm_flag = 0 ;
@@ -585,14 +605,17 @@ static Sint16 dm_calc( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, HIT_DATA *hd, Sint1
 	Uint8 *tbl ;
 	Uint8 lv ;
 	Float d, rate, def, f, rb_f ;
-	int i, ws_pct ;
+	int i, ws_pct, full ;
+	Uint8 pen ;
 
+	if( ( full = pl_full_hit_ck( dm_w, at_w ) ) ) dm_w->full_hits -- ;	/* one of the hits after a Plasma Combo is left: no scaling, no penalty */
+	pen = full || !dm_w->dm_hit_cnt ? 0 : dm_w->rb_pen ;
 	d = dmg ;
 	if( at_w->cpu_flag ) d *= cpu_atck_rate_tbl[vs_sys_w->cpu_level] / 32.0f ;
 	if( ( Uint8 )dm_w->dm_hit_cnt > 20 ){ }
 	if( ( lv = dm_w->dm_hit_cnt ) > 19 ) lv = 19 ;
 	rate = 32.0f ;
-	if( !( hd->hit_flag & NO_SCALE ) ){
+	if( !( hd->hit_flag & NO_SCALE ) && !full ){
 		if( hd->atck_kind & A_HYPER ) tbl = dm_lv_tbl[vs_sys_w->hyper_chain_cnt[at_w->pl_no]] ;
 		else tbl = dm_hit_rate_tbl[0] ;
 		rate = tbl[lv] ;
@@ -601,7 +624,7 @@ static Sint16 dm_calc( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, HIT_DATA *hd, Sint1
 	/* the move after a wall splat (src/pl_bounce.c): what the combo leaves this hit (this rate, the reverse beat's
 	   penalty and PDS's repeat percent, below) is raised to a step, which takes the place of all three */
 	ws_pct = pl_wall_splat_dmg_pct( dm_w, at_w, rate * 100.0f / 32.0f
-		* ( dm_w->rb_pen && dm_w->dm_hit_cnt ? dm_w->rb_pen / 100.0f : 1.0f )
+		* ( pen ? pen / 100.0f : 1.0f )
 		* ( dm_w->pds_pct && dm_w->pds_pct < 100 ? dm_w->pds_pct / 100.0f : 1.0f ), dmg ) ;
 	if( ws_pct ) rate = ws_pct * 32.0f / 100.0f ;
 	if( ( d = d * rate / 32.0f ) < 1.0f ) d = 1.0f ;
@@ -628,15 +651,15 @@ static Sint16 dm_calc( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, HIT_DATA *hd, Sint1
 	if( f < 1.0f ) f = 1.0f ;
 	rb_f = f ;
 	/* reverse beat (pl_act.c rbeat_mark): after a cancel into a lighter normal, the rest of the combo does rb_pen percent */
-	if( !ws_pct && dm_w->rb_pen && dm_w->dm_hit_cnt ){
-		if( ( f = f * dm_w->rb_pen / 100.0f ) < 1.0f ) f = 1.0f ;
+	if( !ws_pct && pen ){
+		if( ( f = f * pen / 100.0f ) < 1.0f ) f = 1.0f ;
 	}
 	if( ws_pct ) dm_w->pds_pct = 0 ;	/* the wall splat's step stands for the repeat's percent too: used up */
 	else f = pl_pds_dmg( dm_w, f ) ;	/* PDS: a repeat of a flagged move in the combo deals less */
 #ifdef HOST_PORT
 	{
 		if( host_env_on( "MVC2_RBEAT_TRACE" ) ) host_log( "RBEAT f=%u hit p%u atck=%02x row=%d hitcnt=%d pen=%u before=%d after=%d",
-			host_frame(), at_w->pl_no, dm_w->dm_atck_no & ATCK_NO_MASK, dmg, dm_w->dm_hit_cnt, dm_w->rb_pen, ( Sint16 )rb_f, ( Sint16 )f ) ;
+			host_frame(), at_w->pl_no, dm_w->dm_atck_no & ATCK_NO_MASK, dmg, dm_w->dm_hit_cnt, pen, ( Sint16 )rb_f, ( Sint16 )f ) ;
 	}
 #endif
 	return f ;

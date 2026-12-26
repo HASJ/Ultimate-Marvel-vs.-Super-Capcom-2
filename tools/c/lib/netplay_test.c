@@ -454,6 +454,7 @@ bool np_spawn_mvc2dc(const char *mvc2dc, const char *dist, const char *cfg, cons
     free(log);
     proc_env_set(&env, "SDL_WINDOW_ACTIVATE_WHEN_SHOWN", "0");
     proc_env_set(&env, "SDL_WINDOW_ACTIVATE_WHEN_RAISED", "0");
+    proc_env_set(&env, "MVC2_TEST_RUN", "1"); /* or the game does not start its self-checks (port/sdl/checks.c) */
     proc_env_set(&env, "MVC2_CONFIG", cfg_posix); /* --config alone is ignored today (A13) */
     for (size_t i = 0; i + 1 < nextra * 2; i += 2) proc_env_set(&env, env_extra[i], env_extra[i + 1]);
     argv[0] = mvc2dc;

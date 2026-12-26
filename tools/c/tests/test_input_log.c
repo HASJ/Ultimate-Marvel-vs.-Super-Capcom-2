@@ -1556,6 +1556,7 @@ void suite_input_log(void)
         cold_child_main(cold_spec);
         return;
     }
+    if (!test_disc()) return;
     test_normalised_dedup();
     test_stack_and_inactive();
     test_util_hooks();

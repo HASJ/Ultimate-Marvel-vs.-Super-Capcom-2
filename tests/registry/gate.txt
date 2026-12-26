@@ -1,0 +1,9 @@
+name     gate
+asks     Do the suites and the game's self-checks start through mvc2_test only, and everything else as before?
+kind     check
+run      test_mvc2_test gate
+reads    tool:test_mvc2_test tool:tools_c_tests tool:move_editor_tests tool:measure_movelists
+# It starts the game and measures one move of Strider.
+reads    game:shared game:all file:tools/movelist_measure_jobs/char_05.txt
+when     change
+limit    3 min

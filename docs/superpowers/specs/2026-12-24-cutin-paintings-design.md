@@ -2,7 +2,7 @@
 
 Bead `mvc2-naomi-dc-jrzs`. The user, 2026-12-24: "now we have to integrate the palette/art sync into the game". Shown a mockup in a game frame, they chose look A (the painting in the player's colours over the game's own orange glow, in the arrow-shaped panel) and "Yes, all of them": the hyper, the tag freeze and the team hyper's small pictures.
 
-Status: built and checked on `feat/cutin-paintings` (2026-12-24); it goes into main when the user has seen the 56 pictures. The game's own shouting drawings replace the paintings in the hyper later, fighter by fighter (bead `mvc2-naomi-dc-gdyy`).
+Status: in main since v0.6.86.40.0 (2026-12-24). The game's own shouting drawings replace the paintings in the hyper later, fighter by fighter (bead `mvc2-naomi-dc-gdyy`).
 
 ## What the player sees
 

@@ -38,6 +38,7 @@ Every test, measurement and review of this repo goes through `tools/c/build/mvc2
 - **To try something in the game**: `mvc2_test probe <jobs file>`, or `probe -- <game arguments>`. Start with one character and one move.
 - **In a review**: run `need` first, then read the recorded results with `show` and `compare`, and spend runs on cases nobody ran.
 - A result that stands is the answer, a failure too: cite it as `<test>/<part>` with its key. `--again "<reason>"` and `--long "<reason>"` are for a reason outside your own caution, such as a suspected flake you can describe; the user reads every reason.
+- Started by hand, the suites and the game's self-checks refuse (exit code 2) and name the command to use. Do not set `MVC2_TEST_RUN` to get around it: it is for work on the runners themselves.
 - It joins the PC's queue by itself: call it directly, not through `heavy.py`. Exit codes: 0 passed, 1 failed, 2 wrong usage, 3 refused, 4 no result.
 - A question no test answers yet: `mvc2_test new <name>`. A new measured row becomes the accepted one with `mvc2_test accept`, once the change behind it is known.
 

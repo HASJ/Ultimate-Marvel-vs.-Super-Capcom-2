@@ -56,6 +56,36 @@ int checks_run(int* rc) {
     return 0;
 }
 
+static int by_hand(int kind, const char* name) {
+    if (host_env_str("MVC2_TEST_RUN") != NULL || strcmp(name, "versus-rec-check") == 0) {
+        return 0;
+    }
+    if (strcmp(name, "measure-movelist") == 0) {
+        fprintf(stderr, "--%s starts through mvc2_test only: tools/c/build/mvc2_test probe JOBS, or mvc2_test run measure-cast/ID "
+                "(docs/TESTING.md)\n", name);
+    } else if (kind == CF_OPT) {     /* it takes a file, so it is no part of game-checks */
+        fprintf(stderr, "--%s starts through mvc2_test only: tools/c/build/mvc2_test probe -- --%s FILE (docs/TESTING.md)\n",
+                name, name);
+    } else {
+        fprintf(stderr, "--%s starts through mvc2_test only: tools/c/build/mvc2_test run game-checks/%s (docs/TESTING.md)\n",
+                name, name);
+    }
+    return 1;
+}
+
+int checks_refused(void) {
+#define CF_HAND_ROW(id, kind, name, args, tr, snd, var, run, what)                  \
+    {                                                                               \
+        int (*fn)(void) = run;                                                      \
+        if (fn != NULL && check_row_fires(kind, name, var) && by_hand(kind, name)) {\
+            return 1;                                                               \
+        }                                                                           \
+    }
+    CHECK_ROWS(CF_HAND_ROW)
+#undef CF_HAND_ROW
+    return 0;
+}
+
 static void list_row(FILE* f, const char* name, const char* var, const char* what) {
     if (var != NULL) {
         fprintf(f, "- `--%s` (or the variable `%s`): %s\n", name, var, what);

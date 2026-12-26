@@ -513,6 +513,7 @@ StrList measure_game_env(void)
     StrList env = proc_env_current();
     proc_env_set(&env, "SDL_WINDOW_ACTIVATE_WHEN_SHOWN", "0");
     proc_env_set(&env, "MVC2_DEV_PATCHES", "1");
+    proc_env_set(&env, "MVC2_TEST_RUN", "1"); /* or the game does not start --measure-movelist (port/sdl/checks.c) */
     /* The sound CPU is interpreted on every frame (two thirds of a measuring run's time) and most of that goes to the driver's
        slot-table scans. With this the scans run many turns at once (ports/port/snd/arm7.c, fast_run) and the driver's call
        (push, nop, branch) runs as one step with the same 7 cycles (arm7_run.h), leaving the CPU's registers, flags and cycle

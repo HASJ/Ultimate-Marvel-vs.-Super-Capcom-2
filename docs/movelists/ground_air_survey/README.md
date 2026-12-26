@@ -11,7 +11,7 @@ An entry is split when its strip has a ground-only state and an air-only state o
 
 "Air states the entry does not list" are the states the air routines set with `pl_char_set( pl_w, Char_X, n )` that the entry lacks. A form whose command check cannot start the air version lists none of those states while another form of the move does (Mecha Zangief's Lariats: `mecha_lariat_ck` refuses the air and keeps `routine_2` at 0); its air version is the other form's, so nothing is reported for it. "Air versions with an entry of their own" are air versions the code keeps as a move of their own (`sp_jhadou` beside `sp_hadou`): those entries were never mixed and stay as they are.
 
-Rewrite it with `MVC2_GROUND_AIR_SURVEY=docs/movelists/ground_air_survey tools/c/build/move_editor_tests.exe ground_air_survey` from the repository root.
+Rewrite it with `MVC2_TEST_RUN=1 MVC2_GROUND_AIR_SURVEY=docs/movelists/ground_air_survey tools/c/build/move_editor_tests.exe ground_air_survey` from the repository root.
 
 | Character | Split entries | Missing air states | Own air entries |
 |---|---|---|---|
