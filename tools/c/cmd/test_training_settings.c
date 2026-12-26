@@ -2,7 +2,8 @@
  * of the two states of the limitless counter-tags it writes a scratch config folder whose mvc2.cfg holds every keyed
  * setting at its highest value (tr_stance=3 ... tr_delay_hyper_free=1, training_gauge=infinite), starts
  * `mvc2dc.exe --training-char=XX` hidden and minimized without focus (a test run: MVC2_FRAMES set; plain --training
- * stops at the select, before any fight) with MVC2_TRAINING_PERSIST=1, and reads the line the host logs once at the
+ * stops at the select, before any fight) with MVC2_TRAINING_PERSIST=1 and, as no picture is read, the window noted as
+ * minimized after the first frame (MVC2_PRESS=1:minimize), and reads the line the host logs once at the
  * first live fight (ports/port/training/training_persist.c): the settings blob's length, an FNV-1a of all of it and the
  * 11 tail bytes. It checks the tail against the values it wrote and, with --baseline, the length and the hash against
  * the report of an earlier build: the blob must be byte for byte what that build gave (the oracle of B14's steps).
@@ -33,7 +34,7 @@
 
 #define N(a) (sizeof(a) / sizeof((a)[0]))
 
-#define FRAMES "1800"
+#define FRAMES "60" /* the host logs the settings at the first tick of the fight */
 #define CLOCK "1700000000"
 
 /* every keyed setting at its highest value, in the order of the blob's tail after the dummy mode (which a command
@@ -125,7 +126,9 @@ static void case_run(const Case *c, const char *tmp, const char *frames, const c
     env[5] = "soft";
     env[6] = "MVC2_TRAINING_PERSIST";
     env[7] = "1";
-    if (!np_run_mvc2dc(exe, g_dist, dir, args, nargs, env, 4, 300, &log, &err)) {
+    env[8] = "MVC2_PRESS";
+    env[9] = "1:minimize";
+    if (!np_run_mvc2dc(exe, g_dist, dir, args, nargs, env, 5, 300, &log, &err)) {
         o->why = err ? err : util_xstrdup("the game did not run to its end");
         goto done;
     }
