@@ -12,6 +12,7 @@
  *             `frame N differs`, count desyncs and end the session.
  *   stress    one process, no --host or --join, MVC2_NET_STRESS=8: GekkoNet's stress session runs 8 frames back and
  *             again each frame and compares the checksums.
+ *             It alone draws its frames; the others start with 1:minimize, and run and compare the same without.
  *
  *   layouts   rollback, side 1 with MVC2_SELECT_LAYOUT=2 and side 2 with 3: each side's cursor moves over the select by
  *             its own player's screen; both sides hold the same two layouts and stay in step.
@@ -27,7 +28,7 @@
  *             play different patches.
  *   play_mix  the host started with MVC2_PDS_TEST=1, one of the 14 MVC2_ switches that change play (the hello carries a hash of
  *             them, `settings_hash` in net_play.c), the joiner without: the host refuses the hello and the joiner says
- *             the two sides run with different MVC2_ switches; no session starts.
+ *             the two sides run with different MVC2_ switches; no session starts. The host is stopped once it has refused.
  *
  *   test_netplay_gekko [--game DIR] [--report FILE] [rollback|delay|lag|desync|stress|layouts|trace|patch|patch_old|patch_mix|play_mix ...]
  *                                                                                   (default: all)
@@ -267,7 +268,9 @@ static size_t build_env(const Scenario *s, int i, const Run *r, const char *fram
     out[n++] = "MVC2_RENDERER";
     out[n++] = "soft";
     out[n++] = "MVC2_PRESS";
-    out[n++] = PRESS;
+    /* nobody looks, so no frame is drawn, but in stress: its frames run again are not drawn and their sums must still be those
+       of the drawn ones, which finds a drawing that changes the state */
+    out[n++] = s->stress ? PRESS : "1:minimize," PRESS;
     out[n++] = "MVC2_NET_LOG";
     out[n++] = r->net[i];
     for (int k = 0; k < 2; k++)
@@ -381,18 +384,37 @@ static void scenario_run(const Scenario *s, const char *tmp, const char *frames,
     {
         /* wait for the two, one deadline for both; whichever has not ended is killed */
         double deadline = np_time() + s->timeout_s;
-        bool timed_out = false;
+        bool timed_out = false, stopped = false;
         for (int i = 0; i < sides; i++) {
             double left = deadline - np_time();
             char *werr = NULL;
             if (left < 1) left = 1;
+            if (i == 0 && s->refusal == REFUSE_PLAY) {
+                /* the joining side is refused and ends within seconds; the host waits a minute for somebody else, which patch_mix
+                   sits out, so this one is stopped once its log has the refusal */
+                if (np_child_wait(&r.proc[1], (int)left, &werr)) {
+                    char *log = side_log(&r, 0);
+                    bool refused = log && has(log, "refused: ");
+                    free(log);
+                    if (refused) {
+                        np_child_kill_wait(&r.proc[0]);
+                        stopped = true;
+                        continue;
+                    }
+                }
+                free(werr);
+                werr = NULL;
+                left = deadline - np_time();
+                if (left < 1) left = 1;
+            }
             if (!np_child_wait(&r.proc[i], (int)left, &werr)) {
                 timed_out = true;
                 free(werr);
                 np_child_kill_wait(&r.proc[i]);
             }
         }
-        check(&o->checks, !timed_out, "both sessions end by themselves within the time limit");
+        check(&o->checks, !timed_out, "%s", stopped ? "the joining side ends by itself within the time limit"
+                                                         : "both sessions end by themselves within the time limit");
     }
     for (int i = 0; i < sides && !s->refusal; i++) {
         char *code = np_fmt("side %d exits 0", i + 1);
