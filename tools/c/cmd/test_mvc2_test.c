@@ -315,6 +315,20 @@ typedef struct World World;
 static void set_times(const World *w, const char *test_part, double seconds, double cpu);
 static size_t logged(const World *w, const char *test, const char *kind, const char *reason, bool *whole);
 
+/* The program as ccache: it runs the command behind the settings (NAME=VALUE). */
+static int ccache_stand_in(int argc, char **argv)
+{
+    ProcResult r = {0};
+    char *err = NULL;
+    int i = 1, code;
+    while (i < argc && strchr(argv[i], '=')) i++;
+    if (i == argc || !proc_run((const char *const *)argv + i, (size_t)(argc - i), NULL, &r, &err, NULL)) return 1;
+    fputs(r.err, stderr);
+    code = r.code;
+    proc_result_free(&r);
+    return code;
+}
+
 /* The program as one of the commands of a small build. Its folders are relative, so main's arguments do. */
 static int stand_in(int argc, char **argv)
 {
@@ -396,7 +410,7 @@ static bool put_manifest(const Project *p, const char *cc, const char *gen_folde
     WideCharToMultiByte(CP_UTF8, 0, self, -1, exe, n, NULL, NULL);
     text = np_fmt("# a small build\n"
                   "self = \"%s\"\ncompiler = gcc\n"
-                  "rule cc\n  command = $compiler $FLAGS -MD -MF $out.d -c $in -o $out\n  depfile = $out.d\n  deps = gcc\n"
+                  "rule cc\n  command = $LAUNCHER$compiler $FLAGS -MD -MF $out.d -c $in -o $out\n  depfile = $out.d\n  deps = gcc\n"
                   "rule gen\n  command = $self --gen $in gen.c %s\n  restat = 1\n"
                   "rule link\n  command = gcc $in -o $out\n"
                   "rule configure\n  command = $self --configure %s\n  generator = 1\n"
@@ -775,6 +789,43 @@ static void build_library(Test *t)
     project_free(&p);
 }
 
+static char *cpu_self(void);
+
+/* Compiles that go through ccache, for which a copy of this program stands in: the list is that of the plain build. */
+static void build_ccache(Test *t, const BuildInputs *plain)
+{
+    Project p = project(t, "through ccache", "", "", "");
+    char *self = cpu_self(), *copy = np_join(p.dir, "ccache.exe"), *slashes = util_xstrdup(copy), *more, *why = NULL;
+    wchar_t *from = wide(self), *to = wide(copy);
+    BuildInputs in = {0};
+    const char *which = "";
+    bool ok;
+    for (char *c = slashes; *c; c++)
+        if (*c == '\\') *c = '/';
+    CopyFileW(from, to, FALSE);
+    more = np_fmt("LAUNCHER = \"%s\" base_dir=J:/x hash_dir=false $\n\n", slashes);
+    put_manifest(&p, "", "", "", more);
+    why = build_it(&p, NULL, NULL);
+    ok = !why && list_it(&p, &in, &why);
+    check(t, ok && differences(plain, &in, &which) == 0 && strcmp(plain->options, in.options) == 0, why ? why : which,
+          "compiles that go through ccache: the same files, hashes and options");
+    free(why);
+    free(more);
+    more = np_fmt("LAUNCHER = \"%s\" gcc $\n\n", slashes);
+    put_manifest(&p, "", "", "", more);
+    refused(t, &p, "through another program", "ccache with more than settings before the compiler");
+    put_manifest(&p, "", "", "", "LAUNCHER = distcc $\n\n");
+    refused(t, &p, "through another program", "a compiler started through a program that is not ccache");
+    build_inputs_free(&in);
+    project_free(&p);
+    free(self);
+    free(copy);
+    free(slashes);
+    free(more);
+    free(from);
+    free(to);
+}
+
 static void section_build(Test *t)
 {
     Project a = project(t, "one build", "", "", ""), b = project(t, "caf\xC3\xA9 menu", "", "", "");
@@ -963,6 +1014,7 @@ static void section_build(Test *t)
         put(&b, "build\\main.o", "x");
         refused(t, &b, "another build", "a record of another build of the object");
     }
+    build_ccache(t, &first);
     build_change_times(t);
     build_library(t);
     build_inputs_free(&first);
@@ -3981,12 +4033,13 @@ int main(int argc, char **argv)
     {
         char *self = cpu_self(), *name = np_name(self);
         bool game = strcmp(name, "mvc2dc.exe") == 0, suites = strcmp(name, "fake_suites.exe") == 0,
-             lists = strcmp(name, "fake_lists.exe") == 0;
+             lists = strcmp(name, "fake_lists.exe") == 0, ccache = strcmp(name, "ccache.exe") == 0;
         free(self);
         free(name);
         if (game) return game_stand_in(argc, argv);
         if (suites) return suites_stand_in(argc, argv);
         if (lists) return lists_stand_in(argc, argv);
+        if (ccache) return ccache_stand_in(argc, argv);
     }
     if (argc > 1 && (strcmp(argv[1], "--gen") == 0 || strcmp(argv[1], "--cc") == 0 || strcmp(argv[1], "--configure") == 0 ||
                      strcmp(argv[1], "--hold") == 0 || strcmp(argv[1], "--cpu") == 0 ||

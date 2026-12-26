@@ -13,6 +13,10 @@ cmake_minimum_required(VERSION 3.21)
 file(TOUCH ${CMAKE_BINARY_DIR}/CMakeFiles/configure_started)
 project(mvc2_ports C)
 
+# compile through ccache, when there is one
+get_filename_component(MVC2_CCACHE_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/.. ABSOLUTE)
+include(${CMAKE_CURRENT_SOURCE_DIR}/port/cmake/ccache.cmake)
+
 # the mod's training mode, netplay and measurement harness are built and tested on Windows only, so the 3DS, the PSP
 # and the Linux ARM ports are switched off: their sources and conditions stay, and this option builds them again
 option(MVC2_OTHER_PORTS "build the 3DS, PSP or Linux ARM port anyway (unsupported: the mod is built and tested on Windows only)" OFF)
@@ -708,8 +712,11 @@ function(mvc2_program NAME)
                 if(module IN_LIST FMAC_STEMS)
                     set(HDRS ${FMAC_HEADERS})
                 endif()
+                # the copy names its source in its first line, from the build folder: the same text in every checkout, so
+                # that ccache knows it
+                file(RELATIVE_PATH from_here ${CMAKE_CURRENT_BINARY_DIR} ${from})
                 add_custom_command(OUTPUT ${OUT}/fmac/${module}.c
-                    COMMAND Python3::Interpreter ${PORT}/tools/fmac.py rewrite ${SITES} ${from} ${OUT}/fmac/${module}.c
+                    COMMAND Python3::Interpreter ${PORT}/tools/fmac.py rewrite ${SITES} ${from_here} ${OUT}/fmac/${module}.c
                             --symbols=${MAP} ${EDITS}
                     DEPENDS ${from} ${HDRS} ${SITES} ${EDITS} ${MAP} ${PORT}/tools/fmac.py)
                 if(NOT module STREQUAL stem)

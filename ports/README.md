@@ -108,6 +108,11 @@ In a new git worktree one command does all of it, from nothing to an installed `
 
     pwsh -NoProfile -NonInteractive -File ports/tools/worktree_build.ps1
 
+When `ccache` is on the PATH at the first configure, both builds compile through it (`-DMVC2_CCACHE=OFF` turns it off): an
+object that any checkout on this PC has made from the same text and options is taken from its cache, so a new worktree, a
+merge or a branch switch compiles only what no checkout has compiled yet. The debug information of such an object names the
+folder that compiled it first. `ccache -s` shows how much came from the cache.
+
 The game's C, symbols and pointer tables come from the folder above. To use a separate checkout of the decomp, pass
 `-DMVC2_DECOMP=FOLDER` and make its tables with `tools/pointers.py` (and `PROGRAM=dc`).
 
