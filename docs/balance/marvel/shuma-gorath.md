@@ -14,7 +14,7 @@
   - [x] It sets off the Mystic Stare eyes stuck to the opponent (see Mystic Stare)
   - The eye turns in 3.75-degree steps through 37 poses. Shuma leans forward, straightens as he aims up, then draws back from each strength's final angle. The six tentacles and eye come from sprite 281 (`pl2d_special_21`, `pl2d_special_22`, `pl2d_special_23` and `pl2d_special_24`, `data/char_2d.c`, and `data/sprites/char_2d.txt`).
   - The torso and branching veins turn with the eye through the tentacle roots, easing back during recovery. The pupil and planted feet keep their original positions (`ray_00.png` through `ray_47.png` in `data/sprites/char_2d/`).
-  - Shuma calls "Mystic Ray!" as the beam fires, including on gamma assist (voice 24 in `sp_ray`, `src/s_pl2d.c`). The port adds both calls to the original voice bank in memory (`ray_voice_pack`, `ports/port/snd/ray_voice.h`).
+  - Shuma calls "Mystic Ray!" as the beam fires, including on gamma assist (voice 24 in `sp_ray`, `src/s_pl2d.c`). The port adds this call, the hyper's and the two of the Snipers to the original voice bank in memory (`ray_voice_pack`, `ports/port/snd/ray_voice.h`).
 - [x] Hyper Mystic Ray (new move)
   - Level 1 hyper combo on the ground with `214PP`, also available via DHC (`hray_ck`, `hray_delay_ck`, `sp_hray`, `src/s_pl2d.c`).
   - Fires two rapid upward sweeps from -45 to 90 degrees (`ray_move`, `src/s_pl2d.c`) with a 60% wider beam (`PL2D_HRAY_RADIUS` 19.2 vs `PL2D_RAY_RADIUS` 12.0, `include/pl2d_def.h`, `ray_disp`, `src/disp.c`).
@@ -37,6 +37,7 @@
     - Thin rays spread out from the eye, follow the opponent and narrow (`sniper_gather_disp`, `src/disp.c`). They do not hit
     - The white of his eye turns to his iris's colour, whichever costume he wears, keeps it through the shot and turns back afterwards, or at once if the move is cut short (`sniper_color`)
     - On frame 22 he closes his eye, the rays go out and the aim stays where it is, 10 frames before the shot (`sniper_lock`)
+    - Shuma calls "Mystic Sniper!" from the first frame, so that "Sniper" falls on the shot (voice 26 in `sniper_nml`, `sniper_move`, `src/s_pl2d.c`). A hit or a throw cuts the call short, as it does his other calls
   - The shot is one straight beam, wider than Mystic Ray's (`PL2D_SNIPER_RADIUS` 22, against 12), at the middle of the opponent's body, at any angle (`sniper_aim`, `sniper_ray_move`). His pose goes from 45 degrees down to straight up; past that only the beam turns
     - It stays out for 14 frames and hits once for 20 base damage. It can be blocked, and it hits an opponent who lies on the floor
     - A standing, crouching, walking or dashing opponent is hit. A jump begun around the blink gets over it
@@ -56,6 +57,7 @@
     - A release at the end of `214` or `236` gives the hyper combo of that motion
   - The startup, the aim and the three knockdowns are Mystic Sniper's (`sniper_move` with `sniper_hyp`, rows `pl2d_at_hsniper_wall`, `pl2d_at_hsniper_ground` and `pl2d_at_hsniper_down`, `data/hit_dt2d.c`), and so is what it does to stuck Mystic Stare eyes
     - The first part plays in the hyper combo's freeze: the rays narrow and the eye changes colour while the screen stands still (`pl2d_flash_move`, `src/s_pl2d.c`, called by `player_move`, `src/pl_main.c`)
+    - Shuma gives a longer "Mystic Sniper!" as the screen freezes, and it ends about as the shot fires (voice 27 in `sniper_hyp`, `sniper_move`)
     - After the freeze it takes 50 frames more, with the blink 10 before the shot (`HSNIPER_THAW` and `sniper_hyp`). That is longer than the hit stun of his normals, so it does not combo from them; it does from an assist or the explosion of his stuck eyes
     - While the opponent is still in the hit or the soft knockdown of any other move of his, Mystic Smash or an earlier Hyper Mystic Sniper say, the rays stay on them and the blink waits, for 60 frames at most, so it does not combo from those either (`hsniper_wait_ck`, `HSNIPER_WAIT`). A hit of an assist or of the partner before him does not hold it back
   - The beam is wider (`PL2D_HSNIPER_RADIUS` 40, against 22), stays out for 20 frames and hits once for 75 base damage, 9 when blocked

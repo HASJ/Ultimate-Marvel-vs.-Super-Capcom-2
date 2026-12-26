@@ -37,10 +37,18 @@
 # used by: Devitalization; throw
 23	use	Chaos Dimension
 # used by: Chaos Dimension
-24	use	empty
-25	use	empty
-26	use	empty
-27	use	empty
+24	use	Mystic Ray
+# used by: Mystic Ray
+# silent: the disc's bank has no sound of this number; the port adds it when it loads the bank (ports/port/snd/ray_voice.h)
+25	use	Hyper Mystic Ray
+# used by: Hyper Mystic Ray
+# silent: the disc's bank has no sound of this number; the port adds it when it loads the bank (ports/port/snd/ray_voice.h)
+26	use	Mystic Sniper
+# used by: Mystic Sniper
+# silent: the disc's bank has no sound of this number; the port adds it when it loads the bank (ports/port/snd/ray_voice.h)
+27	use	Hyper Mystic Sniper
+# used by: Hyper Mystic Sniper
+# silent: the disc's bank has no sound of this number; the port adds it when it loads the bank (ports/port/snd/ray_voice.h)
 28	use	empty
 29	use	empty
 30	use	in code: noki_init

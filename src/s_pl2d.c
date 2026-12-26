@@ -1869,14 +1869,14 @@ typedef struct {
 } SNIPER_DATA ;
 static const SNIPER_DATA sniper_nml = {
 	PL2D_RAY_SNIPER, pl2d_at_sniper_wall, pl2d_at_sniper_ground, pl2d_at_sniper_down, PL2D_SNIPER_RADIUS,
-	22, 29, 32, 14, 0, 24, 0,
+	22, 29, 32, 14, 0, 26, 0,
 } ;
 /* The hyper: its startup stands at HSNIPER_FLASH as the screen freezes, goes on in the freeze up to HSNIPER_THAW
    (pl2d_flash_move), and what is left after it is longer than the hit stun of his normals. The blink also waits for an
    opponent who is still in a hit of his own (hsniper_wait_ck). It rests as long as Hyper Mystic Ray */
 static const SNIPER_DATA sniper_hyp = {
 	PL2D_RAY_SNIPER, pl2d_at_hsniper_wall, pl2d_at_hsniper_ground, pl2d_at_hsniper_down, PL2D_HSNIPER_RADIUS,
-	88, 95, 98, 20, 1, 25, 64,
+	88, 95, 98, 20, 1, 27, 64,
 } ;
 #define HSNIPER_FLASH	4
 #define HSNIPER_THAW	48
@@ -2136,6 +2136,7 @@ static void sniper_move( PLAYER_WORK *pl, const SNIPER_DATA *d )
 		lw->sniper_pose = 0 ;
 		pl->timer0 = pl->timer1 = 0 ;
 		sniper_start( pl, lw, d ) ;
+		if( !d->hyper ) pl_voice_req( pl, d->voice ) ;	/* "Sniper" falls on the shot; the hyper calls at its flash */
 		break ;
 	case 1:
 		if( d->hyper && pl->timer0 < HSNIPER_FLASH ) pl->stop_move_timer = pl->team_type == 6 ? 2 : 0 ;
@@ -2149,7 +2150,6 @@ static void sniper_move( PLAYER_WORK *pl, const SNIPER_DATA *d )
 			pl->routine_2 = 2 ;
 			pl->timer0 = 0 ;
 			if( !d->hyper ) pl_gauge_add( pl, 5 ) ;
-			pl_voice_req( pl, d->voice ) ;
 			break ;
 		}
 		sniper_start( pl, lw, d ) ;
@@ -2167,6 +2167,7 @@ static void sniper_move( PLAYER_WORK *pl, const SNIPER_DATA *d )
 			ofs.y = DOT_Y( 50.0f ) ;
 			ofs.z = 0.0f ;
 			pl_hyper_start( pl, &ofs, 1 ) ;
+			pl_voice_req( pl, d->voice ) ;
 		}
 		break ;
 	case 2:
